@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">🎒 Mon Inventaire & Ratio d'Armée</h1>
+        <p class="text-sm text-slate-400">Ces stocks et ce ratio pilotent automatiquement tes optimiseurs Gov Gear, Charmes, Hero Gear et Événements.</p>
+    </div>
+    <span class="bg-slate-900 border border-slate-700 px-3 py-1.5 rounded-lg text-xs text-slate-300">
+        Game ID : <strong class="text-amber-400">{{ profil.game_id }}</strong>
+    </span>
+</div>
+
+<form method="post" action="{% url 'accounts:sauvegarder' %}" class="space-y-6">
+    {% csrf_token %}
+
+    <!-- Bloc Profil & Ratio d'Armée -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <h2 class="text-md font-semibold text-amber-400 mb-4">⚔️ Profil Joueur & Ratio d'Armée (%)</h2>
+        <div class="grid grid-cols-2 md:grid-cols-6 gap-4 text-sm">
+            <div>
+                <label class="block text-slate-400 mb-1">Pseudo en jeu</label>
+                <input type="text" name="pseudo_jeu" value="{{ profil.pseudo_jeu }}" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Tag Alliance</label>
+                <input type="text" name="tag_alliance" value="{{ profil.tag_alliance }}" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Niveau TC / TG</label>
+                <input type="text" name="niveau_tc" value="{{ profil.niveau_tc }}" placeholder="Ex: TC 30, TG 5" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">🛡️ Infanterie (%)</label>
+                <input type="number" name="ratio_infanterie" min="0" max="100" value="{{ profil.ratio_infanterie }}" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">🐎 Cavalerie (%)</label>
+                <input type="number" name="ratio_cavalerie" min="0" max="100" value="{{ profil.ratio_cavalerie }}" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">🏹 Archers (%)</label>
+                <input type="number" name="ratio_archers" min="0" max="100" value="{{ profil.ratio_archers }}" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
+            </div>
+        </div>
+        {% with total_ratio=profil.ratio_infanterie|add:profil.ratio_cavalerie|add:profil.ratio_archers %}
+            {% if total_ratio != 100 %}
+            <p class="mt-3 text-xs text-amber-400 bg-amber-950/40 border border-amber-700/60 px-3 py-2 rounded">
+                ⚠️ La somme actuelle de ton ratio vaut <strong>{{ total_ratio }}%</strong> (pense à l'ajuster à <strong>100%</strong> pour une pondération exacte).
+            </p>
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Grille des Ressources par Catégorie -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for cat, items in par_categorie.items %}
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+            <h2 class="text-md font-semibold text-amber-400 border-b border-slate-800 pb-2 mb-3">{{ cat }}</h2>
+            <div class="space-y-2.5 text-sm">
+                {% for it in items %}
+                <div class="flex justify-between items-center gap-2">
+                    <label for="stock_{{ it.id }}" class="text-slate-300 truncate" title="{{ it.item }}">{{ it.item }}</label>
+                    <input id="stock_{{ it.id }}" type="number" min="0" name="stock_{{ it.id }}" value="{{ it.stock_actuel }}"
+                           class="w-32 bg-slate-950 border border-slate-700 rounded px-2.5 py-1 text-right font-mono text-white focus:border-amber-500 focus:outline-none">
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-span-full bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-slate-400 text-sm">
+            Aucune ressource trouvée dans ton inventaire. (Si tu as créé ce compte avant d'ajouter le signal, crée un nouveau membre ou ajoute des lignes via /admin/.)
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="sticky bottom-4 flex justify-end">
+        <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-6 py-3 rounded-lg shadow-lg transition">
+            💾 Enregistrer mon Profil & Mon Inventaire
+        </button>
+    </div>
+</form>
+{% endblock %}

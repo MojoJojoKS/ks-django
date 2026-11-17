@@ -1,0 +1,325 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KingTrack — Événements</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/events.css' %}">
+  <style>
+    .event-switcher { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+    .event-pill { padding: 0.55rem 1rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .event-pill.active { border-color: var(--gold-primary); background: rgba(250, 204, 21, 0.14); color: var(--gold-soft); }
+    .symphony-grid { display: grid; gap: 0.65rem; margin-top: 1rem; }
+    .grid-cell { padding: 0.85rem 0.65rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.025); text-align: center; cursor: pointer; transition: all 0.15s ease; display: flex; flex-direction: column; justify-content: space-between; gap: 0.4rem; }
+    .grid-cell.done { border-color: rgba(250, 204, 21, 0.45); background: rgba(250, 204, 21, 0.12); }
+    .grid-cell input { accent-color: #facc15; width: 16px; height: 16px; margin: 0 auto; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.85rem; margin-top: 1rem; }
+    .shop-card { padding: 1rem; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: rgba(7,17,31,0.65); display: flex; flex-direction: column; justify-content: space-between; gap: 0.75rem; }
+    .btn-mini { padding: 0.45rem 0.75rem; border-radius: 8px; border: 1px solid rgba(250,204,21,0.35); background: rgba(250,204,21,0.12); color: var(--gold-soft); font-size: 11px; font-weight: 700; }
+    .btn-mini:disabled { opacity: 0.4; cursor: not-allowed; }
+    @media (max-width: 768px) { .symphony-grid { grid-template-columns: repeat(2, 1fr) !important; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <div class="logo-mark">👑</div>
+        <div>
+          <div class="brand-title">KING<span>TRACK</span></div>
+          <div class="brand-sub">Kingshot companion</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="/" class="tool-link">Tableau de bord</a>
+        <a href="{% url 'events:index' %}" class="tool-link active">Événements</a>
+        <a href="{% url 'accounts:inventaire' %}" class="tool-link">Mon Inventaire</a>
+        {% if user.is_staff or user.role_alliance in "R4,R5" %}
+          <a href="{% url 'accounts:officier' %}" class="tool-link">Vue Officier</a>
+        {% endif %}
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="raz-pill">Serveur · {{ server_time }}</span>
+        <div class="hq-badge">{{ headquarters_level }}</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> Calendrier & Stratégie</div>
+        <h1>Centre des Événements</h1>
+        <p class="subtitle">Planifiez vos dépenses d'items, validez vos grilles et gérez votre boutique d'événement.</p>
+      </div>
+      {% if current_event %}
+        <div class="season-badge">
+          {{ current_event.nom }} · Jour {{ jour_affiche }} / {{ current_event.duree_jours }}
+        </div>
+      {% endif %}
+    </div>
+
+    {% if messages %}
+      <div style="margin-bottom: 1.5rem;">
+        {% for message in messages %}
+          <div class="strategy-tip">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if not current_event %}
+      <div class="event-main-card">
+        <h2>Aucun événement actif pour le moment</h2>
+        <p class="subtitle" style="margin-top: 0.5rem;">
+          Déployez un événement depuis l'interface d'administration ou lancez <code>init_gouverneur</code> / <code>init_moonlight</code>.
+        </p>
+      </div>
+    {% else %}
+      <!-- Sélecteur d'événements actifs -->
+      {% if all_events|length > 1 %}
+        <div class="event-switcher">
+          {% for evt in all_events %}
+            <a href="?event={{ evt.id }}" class="event-pill {% if evt.id == current_event.id %}active{% endif %}">
+              {{ evt.nom }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- Frise des 4 prochains jours -->
+      <section class="days-grid">
+        {% for day in upcoming_days %}
+          <a href="?event={{ current_event.id }}&jour={{ day.jour_numero }}" class="day-card {% if day.is_today %}today{% endif %}">
+            <div>
+              <div class="day-header">
+                <div class="day-date">
+                  {{ day.weekday }}
+                  <strong>{{ day.day }} {{ day.month }}</strong>
+                </div>
+                <span class="tag-category">{{ day.category }}</span>
+              </div>
+              <h3>{{ day.title }}</h3>
+              <p>{{ day.description }}</p>
+            </div>
+            <div class="day-footer">
+              <span>Début : {{ day.start_time }}</span>
+              <strong>{{ day.bonus }}</strong>
+            </div>
+          </a>
+        {% endfor %}
+      </section>
+
+      <!-- Grille principale : Colonne gauche (Tâches, Grille, Boutique) + Colonne droite (Ressources & Paliers) -->
+      <div class="event-layout">
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+
+          <!-- 1. TÂCHES & MILESTONES DU JOUR -->
+          <section class="event-main-card">
+            <div class="event-top-bar">
+              <div>
+                <div class="eyebrow">Jour {{ jour_affiche }} · {{ theme_actuel }}</div>
+                <h2 class="section-title">{{ current_event.nom }}</h2>
+              </div>
+              <div class="timer-badge">
+                {{ current_event.nom_jeton_progression }} : <strong>{{ current_event.score_progression_actuel }}</strong>
+              </div>
+            </div>
+
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="save_day">
+
+              <div class="milestones-box">
+                <div class="section-header" style="margin-bottom: 0.5rem;">
+                  <span class="power-label" style="margin: 0;">Paliers de points du Jour {{ jour_affiche }}</span>
+                  <span class="delta-text">Cochez les paliers atteints</span>
+                </div>
+                <div class="instructions-list">
+                  {% for ms in milestones_jour %}
+                    <label class="instruction-row" style="cursor: pointer;">
+                      <input type="checkbox" name="milestones_valides" value="{{ ms.id }}" {% if ms.valide %}checked{% endif %}>
+                      <div class="instruction-body">
+                        <h4>{{ ms.libelle }}</h4>
+                        <p>Seuil requis : {{ ms.valeur_num }} pts</p>
+                      </div>
+                      {% if ms.recompense_jetons > 0 %}
+                        <span class="instruction-pts">+{{ ms.recompense_jetons }}</span>
+                      {% endif %}
+                    </label>
+                  {% empty %}
+                    <p class="delta-text">Aucun palier configuré pour ce jour.</p>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <h3 class="section-title">Actions rapportant des points (Jour {{ jour_affiche }})</h3>
+              <div class="instructions-list">
+                {% for tache in taches_jour %}
+                  <label class="instruction-row {% if 'Roulette' in tache.libelle or 'Lanterne' in tache.libelle %}has-synergy{% endif %}" style="cursor: pointer;">
+                    <input type="checkbox" name="taches_validees" value="{{ tache.id }}" {% if tache.valide %}checked{% endif %}>
+                    <span class="step-num">{{ forloop.counter }}</span>
+                    <div class="instruction-body">
+                      <h4>{{ tache.libelle }}</h4>
+                      <p>Catégorie : {{ tache.type_objectif }}</p>
+                    </div>
+                    <span class="instruction-pts">
+                      {% if tache.recompense_jetons > 0 %}+{{ tache.recompense_jetons }} pts{% else %}Variable{% endif %}
+                    </span>
+                  </label>
+                {% endfor %}
+              </div>
+
+              <button type="submit" class="btn-save" style="margin: 1.5rem 0 0; width: 100%;">
+                Enregistrer ma progression du Jour {{ jour_affiche }}
+              </button>
+            </form>
+          </section>
+
+          <!-- 2. GRILLE D'ÉVÉNEMENT (SYMPHONY OF FAME) -->
+          {% if current_event.a_grille and grille_cases %}
+            <section class="event-main-card">
+              <div class="event-top-bar" style="margin-bottom: 0.5rem;">
+                <div>
+                  <div class="eyebrow">Matrice d'objectifs</div>
+                  <h2 class="section-title">Symphony of Fame (Grille)</h2>
+                </div>
+                <span class="delta-text">Cochez les cases complétées</span>
+              </div>
+
+                            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_grid">
+                <div class="symphony-grid" style="grid-template-columns: repeat({{ grille_colonnes }}, 1fr);">
+                  {% for cell in grille_cases %}
+                    <label class="grid-cell {% if cell.valide %}done{% endif %}">
+                      <input type="checkbox" name="cases_validees" value="{{ cell.id }}" {% if cell.valide %}checked{% endif %}>
+                      <span style="font-size: 11px; font-weight: 700; color: #fff;">{{ cell.libelle }}</span>
+                      <span style="font-size: 10px; color: var(--gold-primary);">+{{ cell.recompense_jetons }} Lanternes</span>
+                    </label>
+                  {% endfor %}
+                </div>
+                <button type="submit" class="btn-save" style="margin: 1.25rem 0 0; width: 100%;">
+                  Valider la grille
+                </button>
+              </form>
+            </section>
+          {% endif %}
+
+          <!-- 3. BOUTIQUE D'ÉVÉNEMENT (MOONLIGHT SHOP) -->
+          {% if current_event.a_boutique and articles_boutique %}
+            <section class="event-main-card">
+              <div class="event-top-bar">
+                <div>
+                  <div class="eyebrow">Échange de récompenses</div>
+                  <h2 class="section-title">Boutique — {{ current_event.nom_monnaie_boutique }}</h2>
+                </div>
+                <form method="post" style="display: flex; align-items: center; gap: 0.5rem;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_shop_balance">
+                  <input type="number" name="solde_monnaie" value="{{ current_event.solde_monnaie_boutique }}" min="0"
+                         style="width: 90px; padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: #07111f; color: #fff; font-weight: 700;">
+                  <button type="submit" class="btn-mini">MàJ Solde</button>
+                </form>
+              </div>
+
+              <div class="shop-grid">
+                {% for art in articles_boutique %}
+                  <div class="shop-card">
+                    <div>
+                      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem;">
+                        <strong style="font-size: 13px; color: #fff;">{{ art.nom_article }}</strong>
+                        <span class="tag-category">{{ art.deja_achete }}/{{ art.limite_achat }}</span>
+                      </div>
+                      <p class="delta-text" style="margin-top: 0.35rem;">Coût : <strong style="color: var(--gold-primary);">{{ art.cout_monnaie }}</strong></p>
+                    </div>
+
+                    <form method="post">
+                      {% csrf_token %}
+                      <input type="hidden" name="action" value="buy_item">
+                      <input type="hidden" name="article_id" value="{{ art.id }}">
+                      <button type="submit" class="btn-mini" style="width: 100%;"
+                              {% if art.restant_achetable == 0 or current_event.solde_monnaie_boutique < art.cout_monnaie %}disabled{% endif %}>
+                        {% if art.restant_achetable == 0 %}Épuisé{% else %}Acheter ({{ art.cout_monnaie }}){% endif %}
+                      </button>
+                    </form>
+                  </div>
+                {% endfor %}
+              </div>
+            </section>
+          {% endif %}
+        </div>
+
+        <!-- COLONNE DROITE : RESSOURCES PRIORITAIRES + PROGRESSION CONTINUE -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+          <aside class="resources-panel">
+            <div class="eyebrow">Stock Personnel</div>
+            <h2 class="section-title">Ressources à prioriser</h2>
+            <p class="delta-text" style="margin-top: 0.25rem;">
+              Basé sur votre inventaire actuel pour le Jour {{ jour_affiche }}.
+            </p>
+
+            <div class="resource-list">
+              {% for res in priority_resources %}
+                <div class="resource-item">
+                  <div class="resource-code">{{ res.short_name }}</div>
+                  <div class="resource-info">
+                    <h3>{{ res.name }}</h3>
+                    <p>{{ res.advice }}</p>
+                  </div>
+                  <div class="resource-stock">{{ res.stock }}</div>
+                </div>
+              {% endfor %}
+            </div>
+
+            <a href="{% url 'accounts:inventaire' %}" class="btn-inventory">
+              Mettre à jour mon inventaire →
+            </a>
+          </aside>
+
+          {% if current_event.a_progression_continue and paliers_continus %}
+            <aside class="resources-panel">
+              <div class="eyebrow">Progression Cumulée</div>
+              <h2 class="section-title">{{ current_event.nom_jeton_progression }}</h2>
+              <p class="delta-text" style="margin-top: 0.25rem;">
+                Total actuel : <strong style="color: var(--gold-soft);">{{ current_event.score_progression_actuel }}</strong>
+              </p>
+
+              <div class="resource-list">
+                {% for palier in paliers_continus %}
+                  <div class="resource-item" style="justify-content: space-between;">
+                    <div class="resource-info">
+                      <h3>Seuil : {{ palier.seuil_jetons }}</h3>
+                      <p>{{ palier.recompense }}</p>
+                    </div>
+                    {% if palier.reclame %}
+                      <span class="badge-gain">Réclamé</span>
+                    {% elif current_event.score_progression_actuel >= palier.seuil_jetons %}
+                      <form method="post">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="claim_palier">
+                        <input type="hidden" name="palier_id" value="{{ palier.id }}">
+                        <button type="submit" class="btn-mini">Réclamer</button>
+                      </form>
+                    {% else %}
+                      <span class="tag-category">Verrouillé</span>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            </aside>
+          {% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    <footer class="footer">
+      <span>KingTrack · Centre des Événements</span>
+      <span>Non affilié à Kingshot</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-amber-400">🎖️ Quartier Général R4 / R5 — Alliance [{{ user.tag_alliance }}]</h1>
+        <p class="text-sm text-slate-400">Suivi des effectifs, de la puissance estimée et des réserves stratégiques KvK de tous les membres.</p>
+    </div>
+</div>
+
+{% if messages %}
+    <div class="mb-4 space-y-2">
+        {% for message in messages %}
+            <div class="bg-emerald-950 border border-emerald-600 text-emerald-200 px-4 py-2 rounded-lg text-sm">{{ message }}</div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Membres Inscrits</div>
+        <div class="text-2xl font-bold text-white mt-1">{{ nb_membres }}</div>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Puissance Cumulée Estimée</div>
+        <div class="text-2xl font-bold text-amber-400 mt-1">{{ tot_puissance|floatformat:0 }}</div>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Force de Frappe (Soldats Totaux)</div>
+        <div class="text-2xl font-bold text-sky-400 mt-1">{{ tot_soldats|floatformat:0 }}</div>
+    </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="text-xs text-slate-400">Réserve Truegold Alliance</div>
+        <div class="text-2xl font-bold text-emerald-400 mt-1">{{ tot_truegold|floatformat:0 }}</div>
+    </div>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-6">
+    <h2 class="text-md font-semibold text-amber-400 mb-3">➕ Créer un Accès Membre (GameID + Mot de passe)</h2>
+    <form method="post" action="{% url 'accounts:creer_membre' %}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 text-sm">
+        {% csrf_token %}
+        <input type="text" name="game_id" placeholder="Game ID (ex: 104859234)" required class="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
+        <input type="text" name="pseudo_jeu" placeholder="Pseudo en jeu" required class="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
+        <select name="role_alliance" class="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
+            <option value="R2">R2 — Membre</option>
+            <option value="R3">R3 — Vétéran</option>
+            <option value="R4">R4 — Officier</option>
+            <option value="R1">R1 — Recrue</option>
+            <option value="R5">R5 — Chef</option>
+        </select>
+        <input type="text" name="niveau_tc" value="TC 30" placeholder="Niveau TC/TG" class="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
+        <input type="text" name="password" placeholder="Mot de passe provisoire" required class="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
+        <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 px-4 rounded">Créer le Compte</button>
+    </form>
+</div>
+
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-5 overflow-x-auto">
+    <h2 class="text-md font-semibold text-amber-400 mb-4">📋 Classement & Préparation KvK des Membres</h2>
+    <table class="w-full text-sm text-left whitespace-nowrap">
+        <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+            <tr>
+                <th class="py-3 px-2">#</th>
+                <th class="py-3 px-2">Grade</th>
+                <th class="py-3 px-2">Pseudo (GameID)</th>
+                <th class="py-3 px-2">TC / TG</th>
+                <th class="py-3 px-2 text-right">Puissance Est.</th>
+                <th class="py-3 px-2">Armée (Inf / Cav / Arc)</th>
+                <th class="py-3 px-2 text-right">Truegold</th>
+                <th class="py-3 px-2 text-right">Accél. Univ.</th>
+                <th class="py-3 px-2 text-right">Éclats Or</th>
+                <th class="py-3 px-2 text-right">Visions</th>
+            </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/60">
+            {% for row in roster_data %}
+            <tr class="hover:bg-slate-800/40">
+                <td class="py-2.5 px-2 text-slate-400">{{ forloop.counter }}</td>
+                <td class="py-2.5 px-2">
+                    <span class="px-2 py-0.5 rounded text-xs font-bold {% if row.membre.role_alliance == 'R5' %}bg-amber-500/20 text-amber-300{% elif row.membre.role_alliance == 'R4' %}bg-purple-500/20 text-purple-300{% else %}bg-slate-800 text-slate-300{% endif %}">
+                        {{ row.membre.role_alliance }}
+                    </span>
+                </td>
+                <td class="py-2.5 px-2 font-medium text-white">
+                    {{ row.membre.pseudo_jeu|default:"Sans pseudo" }}
+                    <span class="text-xs text-slate-500 ml-1">({{ row.membre.game_id }})</span>
+                </td>
+                <td class="py-2.5 px-2">{{ row.membre.niveau_tc }}</td>
+                <td class="py-2.5 px-2 text-right font-mono text-amber-400">{{ row.puissance|floatformat:0 }}</td>
+                <td class="py-2.5 px-2 text-xs text-slate-300">{{ row.troupes_detail }}</td>
+                <td class="py-2.5 px-2 text-right font-mono">{{ row.truegold }}</td>
+                <td class="py-2.5 px-2 text-right font-mono">{{ row.acc_univ_h }}h</td>
+                <td class="py-2.5 px-2 text-right font-mono">{{ row.eclats_or }}</td>
+                <td class="py-2.5 px-2 text-right font-mono">{{ row.visions }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

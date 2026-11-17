@@ -1,0 +1,231 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page_title|default:"KingTrack — Tableau de commandement" }}</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
+        <div class="logo-mark">👑</div>
+        <div>
+          <div class="brand-title">KING<span>TRACK</span></div>
+          <div class="brand-sub">Kingshot companion</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="/" class="tool-link active">Tableau de bord</a>
+        <a href="{% url 'events:index' %}" class="tool-link">Événements</a>
+        <a href="{% url 'accounts:inventaire' %}" class="tool-link">Mon Inventaire</a>
+        {% if user.is_staff or user.role_alliance in "R4,R5" %}
+          <a href="{% url 'accounts:officier' %}" class="tool-link">Vue Officier</a>
+        {% endif %}
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="raz-pill">RAZ quotidienne · {{ reset_time|default:"14:32" }}</span>
+        <div class="hq-badge">{{ headquarters_level|default:"K30" }}</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> Tableau de commandement</div>
+        <h1>Bonjour, {{ commander_name|default:user.pseudo_jeu|default:"Commandant" }}.</h1>
+        <p class="subtitle">Suivez votre progression et gardez une longueur d’avance sur le champ de bataille.</p>
+      </div>
+      <a href="{% url 'events:index' %}" class="season-badge">
+        Saison {{ season|default:4 }} · Jour {{ season_day|default:18 }} →
+      </a>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- COLONNE GAUCHE : PUISSANCE & PROGRESSION -->
+      <div class="main-column">
+        <!-- Carte héroïque Puissance totale -->
+        <section class="hero-card">
+          <div class="hero-grid-bg"></div>
+          <div style="position: relative; z-index: 2;">
+            <div class="power-label">✨ Puissance totale estimée</div>
+            <div class="power-value">{{ total_power }}</div>
+            <div class="power-delta">
+              <span class="badge-gain">↑ {{ weekly_change_percent|default:"3,6" }}%</span>
+              <span class="delta-text">+{{ weekly_power_gain|default:"1 684 920" }} ces 7 derniers jours</span>
+            </div>
+          </div>
+
+          <div class="goal-box">
+            <div class="goal-header">
+              <span>Objectif {{ power_goal|default:"55M" }}</span>
+              <strong>{{ power_goal_percent }}%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: {{ power_goal_percent }}%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Détail de la puissance (4 cartes) -->
+        <section>
+          <div class="section-header">
+            <h2 class="section-title">Détail de la puissance</h2>
+            <a href="#progression" class="section-link">Voir l’historique ›</a>
+          </div>
+
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon building">🏛️</div>
+                <span class="badge-gain">↑ {{ building_change|default:"2,4" }}%</span>
+              </div>
+              <div class="stat-name">Bâtiments</div>
+              <div class="stat-val">{{ building_power }}</div>
+              <div class="mini-track">
+                <div class="mini-fill" style="width: {{ building_progress|default:76 }}%; background: #facc15;"></div>
+              </div>
+              <div class="stat-foot">
+                <span>Progression du palier</span>
+                <span>{{ building_progress|default:76 }}%</span>
+              </div>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon troops">⚔️</div>
+                <span class="badge-gain">↑ {{ troops_change|default:"5,8" }}%</span>
+              </div>
+              <div class="stat-name">Troupes</div>
+              <div class="stat-val">{{ troops_power }}</div>
+              <div class="mini-track">
+                <div class="mini-fill" style="width: {{ troops_progress|default:88 }}%; background: #fbbf24;"></div>
+              </div>
+              <div class="stat-foot">
+                <span>Progression du palier</span>
+                <span>{{ troops_progress|default:88 }}%</span>
+              </div>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon research">🔬</div>
+                <span class="badge-gain">↑ {{ research_change|default:"1,2" }}%</span>
+              </div>
+              <div class="stat-name">Recherche</div>
+              <div class="stat-val">{{ research_power }}</div>
+              <div class="mini-track">
+                <div class="mini-fill" style="width: {{ research_progress|default:61 }}%; background: #a78bfa;"></div>
+              </div>
+              <div class="stat-foot">
+                <span>Progression du palier</span>
+                <span>{{ research_progress|default:61 }}%</span>
+              </div>
+            </article>
+
+            <article class="stat-card">
+              <div class="stat-top">
+                <div class="stat-icon heroes">👑</div>
+                <span class="badge-gain">↑ {{ heroes_change|default:"3,1" }}%</span>
+              </div>
+              <div class="stat-name">Héros</div>
+              <div class="stat-val">{{ heroes_power }}</div>
+              <div class="mini-track">
+                <div class="mini-fill" style="width: {{ heroes_progress|default:69 }}%; background: #fb7185;"></div>
+              </div>
+              <div class="stat-foot">
+                <span>Progression du palier</span>
+                <span>{{ heroes_progress|default:69 }}%</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Graphique hebdomadaire -->
+        <section id="progression" class="chart-card">
+          <div class="section-header" style="margin-bottom: 0;">
+            <div>
+              <h2 class="section-title">Progression hebdomadaire</h2>
+              <p class="delta-text">Puissance gagnée sur les 7 derniers jours</p>
+            </div>
+            <span class="raz-pill">7 jours</span>
+          </div>
+
+          <div class="chart">
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 52%;"><span>+180k</span></div>
+              <span class="chart-day">Lun</span>
+            </div>
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 64%;"><span>+235k</span></div>
+              <span class="chart-day">Mar</span>
+            </div>
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 48%;"><span>+142k</span></div>
+              <span class="chart-day">Mer</span>
+            </div>
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 72%;"><span>+310k</span></div>
+              <span class="chart-day">Jeu</span>
+            </div>
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 62%;"><span>+245k</span></div>
+              <span class="chart-day">Ven</span>
+            </div>
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 83%;"><span>+346k</span></div>
+              <span class="chart-day">Sam</span>
+            </div>
+            <div class="chart-column">
+              <div class="chart-bar" style="height: 94%;"><span>+420k</span></div>
+              <span class="chart-day">Dim</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- COLONNE DROITE : OBJECTIFS JOURNALIERS -->
+      <aside class="objectives-panel">
+        <div class="objectives-header">
+          <div class="objectives-top">
+            <div>
+              <div class="eyebrow">🎯 Missions du jour</div>
+              <h2 class="section-title" style="font-size: 1.5rem;">Objectifs journaliers</h2>
+            </div>
+            <div class="percent-circle">{{ daily_percent|default:0 }}%</div>
+          </div>
+
+          <div style="margin-top: 1.25rem;">
+            <div class="goal-header">
+              <span>{{ completed_count|default:0 }} sur {{ objectives_count|default:0 }} terminés</span>
+              <span>RAZ {{ reset_time|default:"14:32" }}</span>
+            </div>
+            <div class="progress-track" style="height: 6px;">
+              <div class="progress-fill" style="width: {{ daily_percent|default:0 }}%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="title" value="Objectif personnel">
+          <input type="hidden" name="detail" value="Mission libre du jour">
+          <button type="submit" name="action" value="add_objective" class="btn-add-objective">
+            + Ajouter un objectif personnel
+          </button>
+        </form>
+      </aside>
+    </div>
+
+    <footer class="footer">
+      <span>KingTrack · Tableau de suivi personnel</span>
+      <span>Non affilié à Kingshot</span>
+    </footer>
+  </main>
+</body>
+</html>

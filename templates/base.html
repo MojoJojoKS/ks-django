@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr" data-theme="night">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KingShot — Alliance [{{ user.tag_alliance|default:"CNW" }}]</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
+    <link href="{% static 'vendor/daisyui.min.css' %}" rel="stylesheet" type="text/css" />
+    <script src="{% static 'vendor/tailwind.js' %}"></script>
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+    <style>
+        :root {
+            --rounded-box: 1.75rem;
+            --rounded-btn: 9999px;
+            --rounded-badge: 9999px;
+            --tab-radius: 9999px;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #111827;
+            background-image:
+                radial-gradient(circle at 15% 0%, rgba(251, 191, 36, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 85% 100%, rgba(56, 189, 248, 0.07) 0%, transparent 45%);
+        }
+        h1, h2, h3, .font-game {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .btn-warning, .btn-success, .btn-info {
+            border-bottom-width: 4px;
+            font-family: 'Fredoka', sans-serif;
+        }
+        .btn-warning:active, .btn-success:active, .btn-info:active {
+            transform: translateY(2px);
+            border-bottom-width: 2px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-base-content">
+
+    <!-- Navbar daisyUI flottante -->
+    <div class="sticky top-3 z-50 px-4">
+        <div class="navbar max-w-7xl mx-auto bg-base-200/95 backdrop-blur-md border-2 border-base-300 rounded-full px-4 shadow-xl min-h-0 py-2">
+            <div class="navbar-start gap-2">
+                <a href="{% url 'progression:dashboard' %}" class="flex items-center gap-2.5 pl-1">
+                    <div class="w-10 h-10 rounded-full bg-warning text-warning-content border-b-4 border-amber-700 flex items-center justify-center text-xl shadow">
+                        👑
+                    </div>
+                    <div class="leading-tight">
+                        <span class="font-game text-lg font-bold text-warning block">KingShot</span>
+                        <span class="text-[11px] font-semibold opacity-70">Alliance [{{ user.tag_alliance|default:"CNW" }}]</span>
+                    </div>
+                </a>
+            </div>
+
+            {% with url_name=request.resolver_match.url_name app_name=request.resolver_match.app_name %}
+            <div class="navbar-center hidden lg:flex">
+                <ul class="menu menu-horizontal gap-1 p-0 text-sm font-semibold">
+                    <li>
+                        <a href="{% url 'progression:dashboard' %}" class="rounded-full {% if app_name == 'progression' %}bg-warning text-warning-content font-bold{% endif %}">
+                            📊 Puissance
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'gear:dashboard' %}" class="rounded-full {% if app_name == 'gear' %}bg-warning text-warning-content font-bold{% endif %}">
+                            🛡️ Gear
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'events:dashboard' %}" class="rounded-full {% if app_name == 'events' %}bg-warning text-warning-content font-bold{% endif %}">
+                            🎯 Événements
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'accounts:inventaire' %}" class="rounded-full {% if app_name == 'accounts' and url_name == 'inventaire' %}bg-warning text-warning-content font-bold{% endif %}">
+                            🎒 Sac
+                        </a>
+                    </li>
+                    {% if user.is_staff or user.role_alliance == "R4" or user.role_alliance == "R5" %}
+                    <li>
+                        <a href="{% url 'alliance:dashboard' %}" class="rounded-full {% if app_name == 'alliance' %}bg-info text-info-content font-bold{% else %}text-info{% endif %}">
+                            🏛️ Alliance
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+            {% endwith %}
+
+            <div class="navbar-end gap-2">
+                <div class="badge badge-lg bg-base-300 border-base-content/10 gap-2 py-3.5 px-3">
+                    <span class="badge badge-warning badge-xs font-bold">{{ user.role_alliance }}</span>
+                    <span class="text-xs font-semibold max-w-[100px] truncate">{{ user.pseudo_jeu|default:user.game_id }}</span>
+                </div>
+                {% if user.is_staff %}
+                <a href="/admin/" class="btn btn-circle btn-ghost btn-sm text-success" title="Administration">⚙️</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-circle btn-ghost btn-sm hover:bg-error/20 hover:text-error" title="Déconnexion">✕</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+</body>
+</html>

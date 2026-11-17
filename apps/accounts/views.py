@@ -1,0 +1,135 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
+from .models import InventaireItem, MembreAlliance
+
+MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
+
+
+def _est_officier(user):
+    return user.is_staff or user.is_superuser or user.role_alliance in ("R4", "R5")
+
+
+def _estimer_puissance_membre(membre):
+    pwr_bat = sum((b.niveau_actuel * 85000) + (b.niveau_truegold * 450000) for b in membre.batiments.all())
+    pwr_trp = 0
+    soldats = 0
+    for t in membre.troupes.all():
+        pwr_trp += t.effectif_total * MULTIPLICATEURS_TIER.get(t.tier_actuel, 55)
+        soldats += t.effectif_total
+    pwr_heros = sum(int((h.niveau * 12000) + (h.etoiles * 280000) + (h.equipement_exclusif * 160000)) for h in membre.heros.filter(actif=True))
+    return pwr_bat + pwr_trp + pwr_heros, soldats
+
+
+@login_required
+def mon_inventaire(request):
+    items = InventaireItem.objects.filter(joueur=request.user)
+    par_categorie = {}
+    for it in items:
+        par_categorie.setdefault(it.categorie, []).append(it)
+    return render(request, "accounts/inventaire.html", {"profil": request.user, "par_categorie": par_categorie})
+
+
+@login_required
+@require_POST
+def sauvegarder_inventaire_et_profil(request):
+    user = request.user
+    user.pseudo_jeu = request.POST.get("pseudo_jeu", user.pseudo_jeu).strip()
+    user.tag_alliance = request.POST.get("tag_alliance", user.tag_alliance).strip()
+    user.niveau_tc = request.POST.get("niveau_tc", user.niveau_tc).strip()
+    user.ratio_infanterie = int(request.POST.get("ratio_infanterie") or 50)
+    user.ratio_cavalerie = int(request.POST.get("ratio_cavalerie") or 20)
+    user.ratio_archers = int(request.POST.get("ratio_archers") or 30)
+    user.save()
+
+    for key, val in request.POST.items():
+        if key.startswith("stock_"):
+            item_id = int(key.replace("stock_", ""))
+            InventaireItem.objects.filter(id=item_id, joueur=user).update(stock_actuel=max(0, int(val or 0)))
+
+    return redirect("accounts:inventaire")
+
+
+@login_required
+def vue_officier_alliance(request):
+    """Tableau de bord réservé aux R4/R5 pour suivre le roster, la puissance et les stocks KvK."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5 de l'alliance.")
+
+    membres = MembreAlliance.objects.filter(is_active=True).prefetch_related("batiments", "troupes", "heros", "inventaire_items")
+
+    roster_data = []
+    tot_puissance = 0
+    tot_soldats = 0
+    tot_truegold = 0
+
+    for m in membres:
+        pwr, soldats = _estimer_puissance_membre(m)
+        inv_map = {it.item: it.stock_actuel for it in m.inventaire_items.all()}
+        tg = inv_map.get("Truegold (Or Pur)", 0)
+        acc_univ = inv_map.get("Accélérateurs Universels (min)", 0)
+        eclats_or = inv_map.get("Éclats Héros Mythique (Or)", 0)
+        visions = inv_map.get("Visions d'Artisan (Artisan's Vision)", 0)
+
+        troupes_detail = " / ".join(f"{t.classe[:3]} {t.tier_actuel} ({t.effectif_total // 1000}k)" for t in m.troupes.all())
+
+        tot_puissance += pwr
+        tot_soldats += soldats
+        tot_truegold += tg
+
+        roster_data.append({
+            "membre": m,
+            "puissance": pwr,
+            "soldats": soldats,
+            "troupes_detail": troupes_detail,
+            "truegold": tg,
+            "acc_univ_h": acc_univ // 60,
+            "eclats_or": eclats_or,
+            "visions": visions,
+        })
+
+    roster_data.sort(key=lambda x: x["puissance"], reverse=True)
+
+    return render(
+        request,
+        "accounts/officier_alliance.html",
+        {
+            "roster_data": roster_data,
+            "nb_membres": len(roster_data),
+            "tot_puissance": tot_puissance,
+            "tot_soldats": tot_soldats,
+            "tot_truegold": tot_truegold,
+        },
+    )
+
+
+@login_required
+@require_POST
+def creer_membre_rapide(request):
+    """Permet à un R4/R5 de créer un compte membre (GameID + Mot de passe) directement depuis la vue officier."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Action réservée aux officiers R4/R5.")
+
+    game_id = request.POST.get("game_id", "").strip()
+    pseudo = request.POST.get("pseudo_jeu", "").strip()
+    role = request.POST.get("role_alliance", "R2")
+    niveau_tc = request.POST.get("niveau_tc", "TC 30").strip()
+    password = request.POST.get("password", "").strip()
+
+    if game_id and password:
+        if MembreAlliance.objects.filter(game_id=game_id).exists():
+            messages.error(request, f"Le GameID {game_id} existe déjà.")
+        else:
+            MembreAlliance.objects.create_user(
+                game_id=game_id,
+                password=password,
+                pseudo_jeu=pseudo or game_id,
+                role_alliance=role,
+                tag_alliance=request.user.tag_alliance,
+                niveau_tc=niveau_tc,
+            )
+            messages.success(request, f"Compte créé pour {pseudo or game_id} (ID: {game_id}).")
+
+    return redirect("accounts:officier")

@@ -1,0 +1,11 @@
+from django.urls import path
+from . import views
+
+app_name = "accounts"
+
+urlpatterns = [
+    path("", views.mon_inventaire, name="inventaire"),
+    path("sauvegarder/", views.sauvegarder_inventaire_et_profil, name="sauvegarder"),
+    path("officier/", views.vue_officier_alliance, name="officier"),
+    path("officier/creer-membre/", views.creer_membre_rapide, name="creer_membre"),
+]

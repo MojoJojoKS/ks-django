@@ -1,0 +1,75 @@
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    background-color: #111827;
+    color: #f1f5f9;
+    line-height: 1.5;
+}
+a { color: inherit; text-decoration: none; }
+
+/* Barre de navigation arrondie */
+.navbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    background-color: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 9999px;
+    padding: 0.6rem 1.5rem;
+    margin: 0.75rem auto;
+    max-width: 1200px;
+}
+.menu {
+    display: flex;
+    flex-wrap: wrap;
+    list-style: none;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+}
+.menu a {
+    padding: 0.45rem 1rem;
+    border-radius: 9999px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #cbd5e1;
+}
+.menu a:hover { background-color: #334155; color: #fff; }
+.menu a.bg-warning { background-color: #fbbf24; color: #1e1b08; }
+
+/* Conteneur principal & Cartes */
+main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem; }
+.card, form.bg-slate-900, div.bg-slate-900 {
+    background-color: #1e293b;
+    border: 2px solid #334155;
+    border-radius: 1.5rem;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+/* Inputs, Selects & Boutons 3D */
+input, select, textarea {
+    background-color: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 0.85rem;
+    color: #f8fafc;
+    padding: 0.45rem 0.75rem;
+}
+button, .btn {
+    cursor: pointer;
+    border: none;
+    border-radius: 9999px;
+    padding: 0.5rem 1.2rem;
+    font-weight: 700;
+    background-color: #fbbf24;
+    color: #1e1b08;
+    border-bottom: 4px solid #b45309;
+}
+button:hover, .btn:hover { filter: brightness(1.08); }
+
+/* Tableaux propres */
+table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid #334155; }
+th { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; }

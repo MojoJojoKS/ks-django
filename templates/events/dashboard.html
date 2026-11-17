@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold text-amber-400">🎯 Événements Modulaires, Boutiques (ROI) & Synergies</h1>
+        <p class="text-sm text-slate-400">Combine librement Grille, Milestones, Daily Drill, Progression Continue et Boutique d'Événement.</p>
+    </div>
+    <form method="get" class="flex items-center gap-2 text-xs bg-slate-900 border border-slate-800 p-2 rounded-lg">
+        <label class="text-slate-400">Fenêtre d'analyse :</label>
+        <input type="date" name="date_debut" value="{{ date_ref|date:'Y-m-d' }}" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+        <select name="fenetre" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+            <option value="7" {% if fenetre_jours == 7 %}selected{% endif %}>7 jours</option>
+            <option value="14" {% if fenetre_jours == 14 %}selected{% endif %}>14 jours</option>
+            <option value="30" {% if fenetre_jours == 30 %}selected{% endif %}>30 jours</option>
+        </select>
+        <button type="submit" class="bg-slate-800 hover:bg-slate-700 px-3 py-1 rounded text-white font-semibold">Filtrer</button>
+    </form>
+</div>
+
+{% if messages %}
+    <div class="mb-6 space-y-2">
+        {% for message in messages %}
+            <div class="bg-emerald-950 border border-emerald-500 text-emerald-100 px-4 py-3 rounded-lg text-sm font-medium">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<!-- ======================================================================= -->
+<!-- 1. SYNERGIES MULTI-ÉVÉNEMENTS DÉTECTÉES                                 -->
+<!-- ======================================================================= -->
+{% if synergies %}
+<div class="bg-slate-900 border border-amber-500/40 rounded-xl p-5 mb-8">
+    <h2 class="text-lg font-bold text-amber-400 mb-3">🔥 Synergies & Coups Doubles Détectés ({{ synergies|length }})</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+        {% for syn in synergies %}
+        <div class="bg-slate-950 border {% if syn.multiplicateur >= 2 %}border-amber-500/60{% else %}border-slate-800{% endif %} rounded-lg p-3.5">
+            <div class="flex justify-between items-start gap-2 mb-1.5">
+                <span class="font-bold text-white text-sm">{{ syn.type_objectif }}</span>
+                {% if syn.multiplicateur >= 2 %}
+                <span class="bg-amber-500 text-slate-950 font-extrabold px-2 py-0.5 rounded">×{{ syn.multiplicateur }}</span>
+                {% endif %}
+            </div>
+            <div class="text-sky-400 font-medium mb-1">📅 {{ syn.fenetre_optimale }}</div>
+            <div class="text-slate-400 mb-2">{{ syn.couverture_sac }}</div>
+            <ul class="space-y-0.5 text-slate-300 border-t border-slate-800 pt-1.5">
+                {% for src in syn.sources %}
+                <li>• {{ src }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ======================================================================= -->
+<!-- 2. CRÉATION D'ÉVÉNEMENT MODULAIRE & IMPORT JSON                         -->
+<!-- ======================================================================= -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+    <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-5">
+        <h2 class="text-md font-semibold text-amber-400 mb-3">➕ Créer un Événement Personnalisé & Combinable</h2>
+        <form method="post" action="{% url 'events:creer_evenement' %}" class="space-y-3 text-sm">
+            {% csrf_token %}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input type="text" name="nom" placeholder="Nom (ex: Buccaneer Bounty, KvK...)" required class="sm:col-span-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded text-white">
+                <input type="date" name="date_debut" value="{{ date_ref|date:'Y-m-d' }}" class="px-3 py-2 bg-slate-950 border border-slate-700 rounded text-white">
+                <div class="flex items-center gap-2">
+                    <input type="number" name="duree_jours" value="7" min="1" max="30" class="w-20 px-3 py-2 bg-slate-950 border border-slate-700 rounded text-white">
+                    <span class="text-xs text-slate-400">jours</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-4 bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs">
+                <label class="flex items-center gap-1.5"><input type="checkbox" name="a_grille" checked> 🧩 Grille</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" name="a_milestones"> 🏆 Milestones</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" name="a_daily_drill"> ⚡ Daily Drill</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" name="a_progression_continue"> 🏴‍☠️ Progression Continue</label>
+                <label class="flex items-center gap-1.5"><input type="checkbox" name="a_boutique"> 🛒 Boutique (Shop)</label>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div>
+                    <label class="block text-slate-400 mb-1">Grille (Lignes × Col.)</label>
+                    <div class="flex gap-1">
+                        <input type="number" name="grille_lignes" value="3" min="2" max="5" class="w-1/2 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded text-white">
+                        <input type="number" name="grille_colonnes" value="3" min="2" max="5" class="w-1/2 px-2 py-1.5 bg-slate-950 border border-slate-700 rounded text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">Nom Jeton Progression</label>
+                    <input type="text" name="nom_jeton_progression" value="Jetons d'Événement" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-700 rounded text-white">
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">Nom Monnaie Boutique</label>
+                    <input type="text" name="nom_monnaie_boutique" value="Pièces d'Événement" class="w-full px-2 py-1.5 bg-slate-950 border border-slate-700 rounded text-white">
+                </div>
+                <div class="flex items-end">
+                    <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 px-4 rounded">
+                        Créer l'Événement
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+            <h2 class="text-md font-semibold text-amber-400 mb-2">📥 Importer un JSON Événement Boutique</h2>
+            <p class="text-xs text-slate-400 mb-3">Charge automatiquement un événement (ex. <em>Moonlight_Shop</em>) avec ses packs, plafonds et jetons intermédiaires.</p>
+        </div>
+        <form method="post" action="{% url 'events:importer_json' %}" enctype="multipart/form-data" class="space-y-3 text-xs">
+            {% csrf_token %}
+            <input type="file" name="json_file" accept=".json" required class="w-full text-slate-300 bg-slate-950 border border-slate-700 rounded p-2">
+            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2 px-4 rounded">
+                Importer le Fichier JSON
+            </button>
+        </form>
+    </div>
+</div>
+<!-- ======================================================================= -->
+<!-- 3. LISTE INTERACTIVE DES ÉVÉNEMENTS ACTIFS                              -->
+<!-- ======================================================================= -->
+<div class="space-y-8">
+    {% for item in evenements_enrichis %}
+    {% with ev=item.ev %}
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-lg">
+        <!-- En-tête de l'événement -->
+        <div class="flex flex-wrap justify-between items-center gap-4 border-b border-slate-800 pb-4 mb-5">
+            <div>
+                <h3 class="text-xl font-bold text-white">{{ ev.nom }}</h3>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    Du <strong>{{ ev.date_debut }}</strong> ({{ ev.duree_jours }} jours)
+                </p>
+            </div>
+            <form method="post" action="{% url 'events:supprimer_evenement' ev.id %}" onsubmit="return confirm('Supprimer cet événement ?');">
+                {% csrf_token %}
+                <button type="submit" class="bg-red-950/60 hover:bg-red-900 border border-red-800 text-red-300 px-3 py-1 rounded text-xs">
+                    🗑️ Supprimer
+                </button>
+            </form>
+        </div>
+
+        <!-- MODULE A : PROGRESSION CONTINUE (TYPE BUCCANEER BOUNTY) -->
+        {% if ev.a_progression_continue %}
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-4 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-3">
+                <h4 class="text-sm font-bold text-amber-400">🏴‍☠️ Progression Continue ({{ ev.nom_jeton_progression }})</h4>
+                <form method="post" action="{% url 'events:maj_progression' ev.id %}" class="flex items-center gap-2 text-xs">
+                    {% csrf_token %}
+                    <label class="text-slate-400">Score actuel :</label>
+                    <input type="number" min="0" name="score_progression_actuel" value="{{ ev.score_progression_actuel }}" class="w-24 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-mono">
+                    <button type="submit" class="bg-amber-500 text-slate-950 font-bold px-2.5 py-1 rounded">OK</button>
+                </form>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
+                {% for pal in ev.paliers_progression.all %}
+                <div class="p-2.5 rounded border {% if ev.score_progression_actuel >= pal.seuil_jetons %}bg-emerald-950/50 border-emerald-500 text-emerald-200{% else %}bg-slate-900 border-slate-800 text-slate-400{% endif %}">
+                    <div class="font-bold">{{ pal.seuil_jetons }} {{ ev.nom_jeton_progression }}</div>
+                    <div class="text-[11px] mt-0.5 truncate">{{ pal.recompense }}</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- MODULE B : GRILLE D'OBJECTIFS (LIGNES × COLONNES INDÉPENDANTS) -->
+        {% if ev.a_grille and item.matrice_grille %}
+        <div class="mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                <h4 class="text-sm font-bold text-amber-400">
+                    🧩 Grille d'Objectifs ({{ ev.grille.taille_lignes }} lignes × {{ ev.grille.taille_colonnes }} colonnes)
+                </h4>
+                <form method="post" action="{% url 'events:redimensionner_grille' ev.id %}" class="flex items-center gap-2 text-xs">
+                    {% csrf_token %}
+                    <label class="text-slate-400">Lignes :</label>
+                    <input type="number" name="taille_lignes" value="{{ ev.grille.taille_lignes }}" min="1" max="12" class="w-14 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+                    <label class="text-slate-400">Colonnes :</label>
+                    <input type="number" name="taille_colonnes" value="{{ ev.grille.taille_colonnes }}" min="1" max="12" class="w-14 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white">
+                    <button type="submit" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 px-2.5 py-1 rounded text-white font-semibold">
+                        Appliquer taille
+                    </button>
+                </form>
+            </div>
+
+            <div class="overflow-x-auto pb-2">
+                <div class="grid gap-3" style="grid-template-columns: repeat({{ ev.grille.taille_colonnes }}, minmax(210px, 1fr));">
+                    {% for ligne in item.matrice_grille %}
+                        {% for case in ligne %}
+                        {% if case %}
+                        <div class="p-3 rounded-lg border {% if case.valide %}bg-emerald-950/40 border-emerald-500{% else %}bg-slate-950 border-slate-800{% endif %} text-xs space-y-2">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-mono text-slate-500">L{{ case.ligne|add:1 }} × C{{ case.colonne|add:1 }}</span>
+                                <form method="post" action="{% url 'events:toggle_case' case.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-2.5 py-1 rounded font-bold {% if case.valide %}bg-emerald-500 text-slate-950{% else %}bg-slate-800 hover:bg-slate-700 text-slate-200{% endif %}">
+                                        {% if case.valide %}✅ Validé{% else %}⬜ Valider{% endif %}
+                                    </button>
+                                </form>
+                            </div>
+                            <form method="post" action="{% url 'events:editer_case' case.id %}" class="space-y-1.5">
+                                {% csrf_token %}
+                                <input type="text" name="libelle" value="{{ case.libelle }}" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                                <select name="type_objectif" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                                    {% for t_opt in catalogue_types %}
+                                    <option value="{{ t_opt }}" {% if case.type_objectif == t_opt %}selected{% endif %}>{{ t_opt }}</option>
+                                    {% endfor %}
+                                </select>
+                                <div class="flex gap-1.5">
+                                    <input type="number" min="0" name="valeur_num" value="{{ case.valeur_num }}" placeholder="Qté" class="w-1/2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-mono">
+                                    <input type="number" min="0" name="recompense_jetons" value="{{ case.recompense_jetons }}" placeholder="+Jetons" class="w-1/2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono">
+                                    <button type="submit" class="bg-slate-800 hover:bg-slate-700 px-2 rounded text-white">💾</button>
+                                </div>
+                            </form>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <!-- MODULES C & D : MILESTONES ET DAILY DRILL -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            {% if ev.a_milestones %}
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                <h4 class="text-sm font-bold text-amber-400 mb-3">🏆 Milestones de l'Événement</h4>
+                <ul class="space-y-2 text-xs mb-3">
+                    {% for m in ev.milestones.all %}
+                    <li class="flex items-center justify-between gap-2 p-2 rounded border {% if m.valide %}bg-emerald-950/30 border-emerald-600{% else %}bg-slate-900 border-slate-800{% endif %}">
+                        <div>
+                            <div class="font-semibold text-white">{{ m.libelle }}</div>
+                            <div class="text-slate-400">{{ m.type_objectif }} ({{ m.valeur_num }}) • +{{ m.recompense_jetons }} jetons</div>
+                        </div>
+                        <form method="post" action="{% url 'events:toggle_milestone' m.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="px-2.5 py-1 rounded font-bold {% if m.valide %}bg-emerald-500 text-slate-950{% else %}bg-slate-800 text-slate-200{% endif %}">
+                                {% if m.valide %}✅{% else %}Valider{% endif %}
+                            </button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <form method="post" action="{% url 'events:ajouter_milestone' ev.id %}" class="grid grid-cols-2 gap-2 text-xs border-t border-slate-800 pt-3">
+                    {% csrf_token %}
+                    <input type="text" name="libelle" placeholder="Nouveau palier..." required class="col-span-2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                    <select name="type_objectif" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                        {% for t_opt in catalogue_types %}<option value="{{ t_opt }}">{{ t_opt }}</option>{% endfor %}
+                    </select>
+                    <div class="flex gap-1">
+                        <input type="number" name="valeur_num" placeholder="Qté" class="w-1/2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                        <input type="number" name="recompense_jetons" value="25" placeholder="+Jetons" class="w-1/2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-amber-300">
+                        <button type="submit" class="bg-amber-500 text-slate-950 font-bold px-2.5 rounded">+</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if ev.a_daily_drill %}
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                <h4 class="text-sm font-bold text-amber-400 mb-3">⚡ Daily Drill (Missions Quotidiennes)</h4>
+                <ul class="space-y-2 text-xs mb-3 max-h-64 overflow-y-auto">
+                    {% for dd in ev.daily_drills.all %}
+                    <li class="flex items-center justify-between gap-2 p-2 rounded border {% if dd.valide %}bg-emerald-950/30 border-emerald-600{% else %}bg-slate-900 border-slate-800{% endif %}">
+                        <div>
+                            <span class="bg-slate-800 text-amber-300 font-bold px-1.5 py-0.5 rounded mr-1">J{{ dd.jour_numero }}</span>
+                            <span class="font-semibold text-white">{{ dd.libelle }}</span>
+                            <div class="text-slate-400 mt-0.5">{{ dd.type_objectif }} ({{ dd.valeur_num }}) • +{{ dd.recompense_jetons }} jetons</div>
+                        </div>
+                        <form method="post" action="{% url 'events:toggle_daily_drill' dd.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="px-2.5 py-1 rounded font-bold {% if dd.valide %}bg-emerald-500 text-slate-950{% else %}bg-slate-800 text-slate-200{% endif %}">
+                                {% if dd.valide %}✅{% else %}Valider{% endif %}
+                            </button>
+                        </form>
+                    </li>
+                    {% endfor %}
+                </ul>
+                <form method="post" action="{% url 'events:ajouter_daily_drill' ev.id %}" class="grid grid-cols-3 gap-2 text-xs border-t border-slate-800 pt-3">
+                    {% csrf_token %}
+                    <select name="jour_numero" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                        {% for j in item.jours_range %}<option value="{{ j }}">Jour {{ j }}</option>{% endfor %}
+                    </select>
+                    <input type="text" name="libelle" placeholder="Mission quotidienne..." required class="col-span-2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                    <select name="type_objectif" class="col-span-2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                        {% for t_opt in catalogue_types %}<option value="{{ t_opt }}">{{ t_opt }}</option>{% endfor %}
+                    </select>
+                    <div class="flex gap-1">
+                        <input type="number" name="valeur_num" placeholder="Qté" class="w-1/2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                        <button type="submit" class="w-1/2 bg-amber-500 text-slate-950 font-bold rounded">+</button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- MODULE E : BOUTIQUE D'ÉVÉNEMENT & ANALYSE ROI -->
+        {% if ev.a_boutique %}
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                <h4 class="text-sm font-bold text-amber-400">🛒 Boutique d'Événement & Analyse du ROI</h4>
+                <form method="post" action="{% url 'events:maj_solde_boutique' ev.id %}" class="flex items-center gap-2 text-xs">
+                    {% csrf_token %}
+                    <label class="text-slate-400">Mon solde ({{ ev.nom_monnaie_boutique }}) :</label>
+                    <input type="number" min="0" name="solde_monnaie_boutique" value="{{ ev.solde_monnaie_boutique }}" class="w-28 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-amber-300 font-mono font-bold">
+                    <button type="submit" class="bg-amber-500 text-slate-950 font-bold px-2.5 py-1 rounded">Mettre à jour</button>
+                </form>
+            </div>
+
+            {% if item.analyses_shop %}
+            <div class="overflow-x-auto mb-4">
+                <table class="w-full text-xs text-left whitespace-nowrap">
+                    <thead class="text-slate-400 border-b border-slate-800">
+                        <tr>
+                            <th class="py-2 px-2">Article</th>
+                            <th class="py-2 px-2 text-right">Prix ({{ ev.nom_monnaie_boutique }})</th>
+                            <th class="py-2 px-2 text-right">Valeur Gemmes</th>
+                            <th class="py-2 px-2 text-right">ROI (Gemmes/Pièce)</th>
+                            <th class="py-2 px-2">Intérêt Stratégique</th>
+                            <th class="py-2 px-2 text-center">Stock Boutique</th>
+                            <th class="py-2 px-2 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for art in item.analyses_shop %}
+                        <tr>
+                            <td class="py-2 px-2 font-semibold text-white">{{ art.nom_article }}</td>
+                            <td class="py-2 px-2 text-right font-mono text-amber-300">{{ art.cout_monnaie }}</td>
+                            <td class="py-2 px-2 text-right font-mono text-sky-300">{{ art.valeur_gemmes }} 💎</td>
+                            <td class="py-2 px-2 text-right font-mono font-bold text-emerald-400">{{ art.roi_ratio }}</td>
+                            <td class="py-2 px-2">{{ art.interet }}</td>
+                            <td class="py-2 px-2 text-center font-mono">{{ art.restant }} restant(s)</td>
+                            <td class="py-2 px-2 text-right">
+                                {% if art.achetable_maintenant >= 1 %}
+                                <form method="post" action="{% url 'events:acheter_article' art.id %}" class="inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold px-2.5 py-1 rounded">
+                                        Acheter (×1)
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-slate-500">Solde / Stock insuffisant</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+            <form method="post" action="{% url 'events:ajouter_article_boutique' ev.id %}" class="grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs border-t border-slate-800 pt-3">
+                {% csrf_token %}
+                <input type="text" name="nom_article" placeholder="Nom article (ex: 10 Visions)" required class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                <select name="ressource_liee" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                    <option value="">-- Ressource inventaire --</option>
+                    {% for res in ressources_inventaire %}<option value="{{ res }}">{{ res }}</option>{% endfor %}
+                </select>
+                <input type="number" min="1" name="quantite_par_achat" value="1" placeholder="Qté/lot" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                <input type="number" min="1" name="cout_monnaie" value="100" placeholder="Coût monnaie" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                <div class="flex gap-1">
+                    <input type="number" min="0" name="limite_achat" value="10" placeholder="Limite" class="w-1/2 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white">
+                    <button type="submit" class="w-1/2 bg-amber-500 text-slate-950 font-bold rounded">+ Shop</button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400 text-sm">
+        Aucun événement actif. Crée ton premier événement ci-dessus ou importe un fichier JSON (<em>Moonlight_Shop</em>).
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

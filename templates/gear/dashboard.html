@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block content %}
+<div x-data="{ tab: 'gov' }" class="space-y-6">
+
+    <!-- En-tête & Badges Ratio -->
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-warning">🛡️ Équipements & Charmes</h1>
+            <p class="text-sm opacity-75">Optimisé selon ton ratio d'armée actuel.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="badge badge-lg badge-neutral gap-1.5 py-3.5">🛡️ Inf <strong>{{ ratios.Infanterie }}%</strong></span>
+            <span class="badge badge-lg badge-neutral gap-1.5 py-3.5">🐎 Cav <strong>{{ ratios.Cavalerie }}%</strong></span>
+            <span class="badge badge-lg badge-neutral gap-1.5 py-3.5">🏹 Arc <strong>{{ ratios.Archers }}%</strong></span>
+            <a href="{% url 'accounts:inventaire' %}" class="btn btn-sm btn-outline btn-warning">🎒 Stocks</a>
+        </div>
+    </div>
+
+    {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div role="alert" class="alert alert-success rounded-2xl shadow">
+                <span>{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Onglets daisyUI -->
+    <div role="tablist" class="tabs tabs-boxed bg-base-200 border-2 border-base-300 p-1.5 rounded-full inline-flex">
+        <button type="button" role="tab" @click="tab = 'gov'" :class="tab === 'gov' ? 'tab-active !bg-warning !text-warning-content font-bold' : ''" class="tab rounded-full px-5">
+            🛡️ Gov Gear
+        </button>
+        <button type="button" role="tab" @click="tab = 'charmes'" :class="tab === 'charmes' ? 'tab-active !bg-warning !text-warning-content font-bold' : ''" class="tab rounded-full px-5">
+            💎 18 Charmes
+        </button>
+        <button type="button" role="tab" @click="tab = 'hero'" :class="tab === 'hero' ? 'tab-active !bg-warning !text-warning-content font-bold' : ''" class="tab rounded-full px-5">
+            🔨 Hero Gear
+        </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 1 : GOV GEAR & QUOTAS                                        -->
+    <!-- =================================================================== -->
+    <div x-show="tab === 'gov'" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <form method="post" action="{% url 'gear:sauvegarder_gov' %}" class="card bg-base-200 border-2 border-base-300 shadow-xl">
+            <div class="card-body p-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title text-warning">Mes 6 Pièces Gouverneur</h2>
+                    <button type="submit" class="btn btn-warning btn-sm">💾 Sauver</button>
+                </div>
+                {% csrf_token %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for g in gov_gear %}
+                    <label class="form-control w-full bg-base-300/60 p-3 rounded-2xl">
+                        <div class="label py-0 pb-1">
+                            <span class="label-text font-semibold">{{ g.piece }}</span>
+                            <span class="badge badge-ghost badge-xs">{{ g.classe }}</span>
+                        </div>
+                        <select name="gov_palier_{{ g.id }}" class="select select-bordered select-sm w-full rounded-full">
+                            {% for lbl in labels_paliers %}
+                            <option value="{{ lbl }}" {% if g.palier_actuel == lbl %}selected{% endif %}>{{ lbl }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <div class="collapse collapse-arrow bg-base-300/50 rounded-2xl">
+                    <input type="checkbox" />
+                    <div class="collapse-title text-xs font-bold">⚖️ Quotas Atelier d'Échange (Semaine du {{ quotas.semaine_lundi }})</div>
+                    <div class="collapse-content space-y-3 text-xs">
+                        <div class="grid grid-cols-3 gap-2">
+                            <div><span class="opacity-70 block">500 Sat➡️1 Vis</span><input type="number" min="0" max="20" name="q100_sat_vis" value="{{ quotas.q100_sat_vis }}" class="input input-bordered input-xs w-full text-center"></div>
+                            <div><span class="opacity-70 block">5 Fils➡️1 Vis</span><input type="number" min="0" max="20" name="q100_fil_vis" value="{{ quotas.q100_fil_vis }}" class="input input-bordered input-xs w-full text-center"></div>
+                            <div><span class="opacity-70 block">100 Sat➡️1 Fil</span><input type="number" min="0" max="20" name="q100_sat_fil" value="{{ quotas.q100_sat_fil }}" class="input input-bordered input-xs w-full text-center"></div>
+                            <div><span class="opacity-70 block">1k Sat➡️1 Vis</span><input type="number" min="0" max="20" name="q50_sat_vis" value="{{ quotas.q50_sat_vis }}" class="input input-bordered input-xs w-full text-center"></div>
+                            <div><span class="opacity-70 block">10 Fils➡️1 Vis</span><input type="number" min="0" max="20" name="q50_fil_vis" value="{{ quotas.q50_fil_vis }}" class="input input-bordered input-xs w-full text-center"></div>
+                            <div><span class="opacity-70 block">200 Sat➡️1 Fil</span><input type="number" min="0" max="20" name="q50_sat_fil" value="{{ quotas.q50_sat_fil }}" class="input input-bordered input-xs w-full text-center"></div>
+                        </div>
+                        <div class="flex gap-4">
+                            <label class="label cursor-pointer gap-2"><input type="checkbox" name="autoriser_echange_100" class="checkbox checkbox-warning checkbox-xs" {% if quotas.autoriser_echange_100 %}checked{% endif %}><span class="label-text text-xs">Échanges 100%</span></label>
+                            <label class="label cursor-pointer gap-2"><input type="checkbox" name="autoriser_urgence_50" class="checkbox checkbox-warning checkbox-xs" {% if quotas.autoriser_urgence_50 %}checked{% endif %}><span class="label-text text-xs">Urgence KvK 50%</span></label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <div class="card bg-base-200 border-2 border-base-300 shadow-xl">
+            <div class="card-body p-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title text-success">✅ Étapes Faisables ({{ gov_faisables|length }})</h2>
+                    {% if gov_faisables %}
+                    <form method="post" action="{% url 'gear:appliquer_gov' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm">⚡ Valider #1</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div class="flex gap-2 flex-wrap text-xs">
+                    <span class="badge badge-outline">Satin: {{ stocks.satin }}</span>
+                    <span class="badge badge-outline">Fils: {{ stocks.threads }}</span>
+                    <span class="badge badge-outline">Visions: {{ stocks.vision }}</span>
+                </div>
+                <div class="space-y-2.5">
+                    {% for r in gov_faisables %}
+                    <div class="bg-base-300/70 p-3.5 rounded-2xl border border-success/30">
+                        <div class="font-bold text-sm">{{ forloop.counter }}. {{ r.action }}</div>
+                        <div class="text-xs text-success mt-0.5">{{ r.detail_gain }} • {{ r.echange_str }}</div>
+                    </div>
+                    {% empty %}
+                    <p class="text-sm opacity-60">Aucune amélioration faisable avec ton stock actuel.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 2 : LES 18 CHARMES                                           -->
+    <!-- =================================================================== -->
+    <div x-show="tab === 'charmes'" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <form method="post" action="{% url 'gear:sauvegarder_charmes' %}" class="card bg-base-200 border-2 border-base-300 shadow-xl">
+            <div class="card-body p-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title text-warning">Mes 18 Charmes</h2>
+                    <button type="submit" class="btn btn-warning btn-sm">💾 Sauver</button>
+                </div>
+                {% csrf_token %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {% for piece_info, slots in charmes_par_piece.items %}
+                    <div class="bg-base-300/60 p-3 rounded-2xl space-y-2">
+                        <div class="font-bold text-xs">{{ piece_info.0 }} <span class="opacity-60">({{ piece_info.1 }})</span></div>
+                        <div class="grid grid-cols-3 gap-2">
+                            {% for c in slots %}
+                            <input type="number" min="0" max="16" name="charme_niv_{{ c.id }}" value="{{ c.niveau }}" class="input input-bordered input-sm w-full text-center font-bold">
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </form>
+
+        <div class="card bg-base-200 border-2 border-base-300 shadow-xl">
+            <div class="card-body p-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title text-success">✅ Charmes Faisables ({{ charmes_faisables|length }})</h2>
+                    {% if charmes_faisables %}
+                    <form method="post" action="{% url 'gear:appliquer_charme' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm">⚡ Valider #1</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div class="flex gap-2 flex-wrap text-xs">
+                    <span class="badge badge-outline">Guides: {{ stocks.guides }}</span>
+                    <span class="badge badge-outline">Plans: {{ stocks.designs }}</span>
+                    <span class="badge badge-outline">Joyaux: {{ stocks.secrets }}</span>
+                </div>
+                <div class="space-y-2.5">
+                    {% for r in charmes_faisables %}
+                    <div class="bg-base-300/70 p-3.5 rounded-2xl border border-success/30">
+                        <div class="font-bold text-sm">{{ forloop.counter }}. {{ r.action }}</div>
+                        <div class="text-xs text-success mt-0.5">{{ r.gain_txt }} • {{ r.cout_str }}</div>
+                    </div>
+                    {% empty %}
+                    <p class="text-sm opacity-60">Aucun charme améliorable avec ton stock actuel.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- ONGLET 3 : HERO GEAR                                                -->
+    <!-- =================================================================== -->
+    <div x-show="tab === 'hero'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <form method="post" action="{% url 'gear:sauvegarder_hero' %}" class="card bg-base-200 border-2 border-base-300 shadow-xl lg:col-span-2">
+            <div class="card-body p-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title text-warning">Sets Équipement Héros</h2>
+                    <button type="submit" class="btn btn-warning btn-sm">💾 Sauver</button>
+                </div>
+                {% csrf_token %}
+                <div class="overflow-x-auto">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr><th>Pièce</th><th>Rareté</th><th>Niv.</th><th>Mastery</th><th>Porteur</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for hg in hero_gear %}
+                            <tr>
+                                <td class="font-semibold">{{ hg.classe }} • {{ hg.piece }}</td>
+                                <td>
+                                    <select name="hg_rar_{{ hg.id }}" class="select select-bordered select-xs rounded-full">
+                                        <option value="Épique" {% if hg.rarete == "Épique" %}selected{% endif %}>Épique</option>
+                                        <option value="Mythique" {% if hg.rarete == "Mythique" %}selected{% endif %}>Mythique</option>
+                                        <option value="Rouge" {% if hg.rarete == "Rouge" %}selected{% endif %}>🔴 Rouge</option>
+                                    </select>
+                                </td>
+                                <td><input type="number" min="0" max="200" name="hg_niv_{{ hg.id }}" value="{{ hg.niveau_amelioration }}" class="input input-bordered input-xs w-16 text-center"></td>
+                                <td><input type="number" min="0" max="20" name="hg_fg_{{ hg.id }}" value="{{ hg.niveau_forge }}" class="input input-bordered input-xs w-14 text-center"></td>
+                                <td><input type="text" name="hg_port_{{ hg.id }}" value="{{ hg.hero_porteur }}" class="input input-bordered input-xs w-24"></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </form>
+
+        <div class="card bg-base-200 border-2 border-base-300 shadow-xl">
+            <div class="card-body p-6 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="card-title text-success">✅ Priorités ({{ hero_faisables|length }})</h2>
+                    {% if hero_faisables %}
+                    <form method="post" action="{% url 'gear:appliquer_hero' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success btn-sm">⚡ Valider #1</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div class="space-y-2.5">
+                    {% for r in hero_faisables %}
+                    <div class="bg-base-300/70 p-3.5 rounded-2xl border border-success/30">
+                        <div class="font-bold text-sm">{{ forloop.counter }}. {{ r.action }}</div>
+                        <div class="text-xs text-success mt-0.5">{{ r.gain_stat }} • {{ r.cout_str }}</div>
+                    </div>
+                    {% empty %}
+                    <p class="text-sm opacity-60">Aucune amélioration Hero Gear faisable.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
