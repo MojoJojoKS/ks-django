@@ -59,7 +59,7 @@ DATABASES = {
 
 AUTH_USER_MODEL = "accounts.MembreAlliance"
 LOGIN_URL = "/accounts/login/"
-LOGIN_REDIRECT_URL = "/"
+LOGIN_REDIRECT_URL = "/accounts/profil/"
 LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 LANGUAGE_CODE = "fr-fr"

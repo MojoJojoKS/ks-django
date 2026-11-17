@@ -4,6 +4,9 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 from .models import InventaireItem, MembreAlliance
+from apps.alliance.views import _puissance_et_soldats_joueur
+from apps.alliance.models import EvenementAlliance
+
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
@@ -133,3 +136,76 @@ def creer_membre_rapide(request):
             messages.success(request, f"Compte créé pour {pseudo or game_id} (ID: {game_id}).")
 
     return redirect("accounts:officier")
+def _format_fr(valeur):
+    return f"{int(valeur):,}".replace(",", " ")
+@login_required
+def mon_profil_exploits(request):
+    user = request.user
+    fiche = getattr(user, "fiche_roster", None)
+
+    if fiche:
+        pwr_actuelle, soldats_actuels = _puissance_et_soldats_joueur(fiche)
+        participations = fiche.participations_alliance.select_related("evenement").order_by("-evenement__date_event")
+        releves = list(fiche.releves_puissance.all()[:7])
+    else:
+        pwr_actuelle, soldats_actuels = 0, 0
+        participations = []
+        releves = []
+
+    total_events = EvenementAlliance.objects.count()
+    nb_presents = sum(1 for p in participations if p.statut == "PRESENT")
+    taux_presence = int((nb_presents / total_events) * 100) if total_events > 0 else 100
+    meilleur_score_bear = max(
+        (p.score_degats for p in participations if p.evenement.type_event == "BEAR"),
+        default=0,
+    )
+
+    # Calcul automatique des exploits (badges) du joueur
+    exploits = [
+        {
+            "icone": "🏰",
+            "titre": "Bastion Élite (TC 30+)",
+            "description": f"Niveau actuel : {user.niveau_tc}",
+            "debloque": "30" in user.niveau_tc or "TG" in user.niveau_tc.upper(),
+        },
+        {
+            "icone": "⚔️",
+            "titre": "Seigneur de Guerre (50M+)",
+            "description": f"Puissance : {_format_fr(pwr_actuelle)}",
+            "debloque": pwr_actuelle >= 50_000_000,
+        },
+        {
+            "icone": "🐻",
+            "titre": "Chasseur d'Ours Assidu",
+            "description": f"{nb_presents} participation(s) validée(s)",
+            "debloque": nb_presents >= 3,
+        },
+        {
+            "icone": "🛡️",
+            "titre": "Pilier de l'Alliance (80%+ présence)",
+            "description": f"Assiduité actuelle : {taux_presence}%",
+            "debloque": total_events > 0 and taux_presence >= 80,
+        },
+        {
+            "icone": "👑",
+            "titre": "Cadre de l'Alliance",
+            "description": f"Grade : {user.get_role_alliance_display()}",
+            "debloque": user.role_alliance in ("R3", "R4", "R5"),
+        },
+    ]
+
+    context = {
+        "profil": user,
+        "fiche": fiche,
+        "puissance_formatee": _format_fr(pwr_actuelle),
+        "soldats_formates": _format_fr(soldats_actuels),
+        "nb_presents": nb_presents,
+        "total_events": total_events,
+        "taux_presence": taux_presence,
+        "meilleur_score_bear": _format_fr(meilleur_score_bear),
+        "participations": participations[:10],
+        "releves": releves,
+        "exploits": exploits,
+        "nb_exploits_debloques": sum(1 for e in exploits if e["debloque"]),
+    }
+    return render(request, "accounts/profil.html", context)

@@ -272,16 +272,16 @@ def ajouter_membre_roster_sans_compte(request):
 def capturer_releve_puissance(request):
     if not _est_officier(request.user):
         raise PermissionDenied("Action réservée aux officiers R4/R5.")
-        aujourd_hui = timezone.localdate()
-        joueurs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
-        for j in joueurs:
-            pwr, soldats = _puissance_et_soldats_joueur(j)
-            RelevePuissanceMembre.objects.update_or_create(
-                joueur=j,
-                date_releve=aujourd_hui,
-                defaults={"puissance_estimee": pwr, "soldats_totaux": soldats, "niveau_tc": j.niveau_tc},
-            )
-        messages.success(request, f"📸 Relevé capturé pour les {joueurs.count()} membres du roster au {aujourd_hui}.")
+    aujourd_hui = timezone.localdate()
+    joueurs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
+    for j in joueurs:
+        pwr, soldats = _puissance_et_soldats_joueur(j)
+        RelevePuissanceMembre.objects.update_or_create(
+            joueur=j,
+            date_releve=aujourd_hui,
+            defaults={"puissance_estimee": pwr, "soldats_totaux": soldats, "niveau_tc": j.niveau_tc},
+        )
+    messages.success(request, f"📸 Relevé capturé pour les {joueurs.count()} membres du roster au {aujourd_hui}.")
     return redirect("alliance:dashboard")
 
 @login_required
@@ -313,6 +313,6 @@ def sauvegarder_participations(request, event_id):
             part.statut = statut
         if score is not None:
             part.score_degats = max(0, int(score or 0))
-            part.commentaire = rem.strip()
-            part.save()
+        part.commentaire = rem.strip()
+        part.save()
     return redirect(f"/alliance/?event_id={ev.id}")

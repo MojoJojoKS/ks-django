@@ -66,16 +66,13 @@
                             🛡️ Gear
                         </a>
                     </li>
-                    <li>
-                        <a href="{% url 'events:dashboard' %}" class="rounded-full {% if app_name == 'events' %}bg-warning text-warning-content font-bold{% endif %}">
-                            🎯 Événements
-                        </a>
-                    </li>
+<!-- Event Tab Deactivated 
                     <li>
                         <a href="{% url 'accounts:inventaire' %}" class="rounded-full {% if app_name == 'accounts' and url_name == 'inventaire' %}bg-warning text-warning-content font-bold{% endif %}">
                             🎒 Sac
                         </a>
                     </li>
+-->
                     {% if user.is_staff or user.role_alliance == "R4" or user.role_alliance == "R5" %}
                     <li>
                         <a href="{% url 'alliance:dashboard' %}" class="rounded-full {% if app_name == 'alliance' %}bg-info text-info-content font-bold{% else %}text-info{% endif %}">
