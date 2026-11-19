@@ -1,0 +1,473 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Master Academy — Experts & Maîtres — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+        <!-- Radar d'anticipation des vagues de Maîtres selon l'âge du serveur -->
+    <div class="card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📡 Radar Serveur #{{ radar_serveur.kid }} · Jour {{ radar_serveur.age_serveur }}</span>
+                <h2 class="text-sm font-bold text-white">Calendrier d'arrivée des Maîtres & Préparation des Stocks</h2>
+            </div>
+            {% if not radar_serveur.academy_ouverte %}
+            <span class="px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-400 text-amber-400 text-xs font-extrabold">
+                ⏳ Ouverture Master Academy dans ~{{ radar_serveur.jours_avant_ouverture }} jour(s)
+            </span>
+            {% endif %}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            {% for v in radar_serveur.vagues %}
+            <div class="p-3.5 rounded-xl bg-[#141A27] border {% if v.etat_code == 'fenetre' %}border-amber-400{% elif v.etat_code == 'actif' %}border-emerald-500/30{% else %}border-slate-800{% endif %} space-y-1.5">
+                <div class="font-bold text-white">{{ v.vague }}</div>
+                <div class="text-[11px] font-extrabold {% if v.etat_code == 'actif' %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                    {{ v.statut }}
+                </div>
+                <div class="text-[11px] text-slate-400">Prérequis : {{ v.prerequis }}</div>
+                <div class="text-[11px] text-slate-300 pt-1 border-t border-slate-800">
+                    🎒 <strong class="text-white">À préparer :</strong> {{ v.stock_a_preparer }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- En-tête & Filtres Stratégiques -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Master Academy (TC 25 + Gen 3) · File Unique d'Apprentissage
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">🎓 Experts & Maîtres</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Ordre de priorité, paliers d'arrêt (<em>First Stops</em>) et optimisation de la file unique selon le guide <strong>Kingshot Mastery</strong>.
+            </p>
+        </div>
+
+        <form method="get" class="flex flex-wrap items-center gap-2 card-surface p-3 rounded-2xl text-xs">
+            {% if master_actif %}<input type="hidden" name="sel" value="{{ master_actif.id }}">{% endif %}
+            <select name="profil" onchange="this.form.submit()" class="font-bold">
+                {% for pr in profils_choices %}
+                <option value="{{ pr }}" {% if pr == profil_choisi %}selected{% endif %}>{{ pr }}</option>
+                {% endfor %}
+            </select>
+
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200">
+                <input type="hidden" name="caps" value="0">
+                <input type="checkbox" name="caps" value="1" {% if respect_caps %}checked{% endif %} onchange="this.form.submit()">
+                Soft Caps
+            </label>
+
+
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 text-amber-400 font-bold">
+                <input type="checkbox" name="kvk" value="1" {% if mode_kvk_strict %}checked{% endif %} onchange="this.form.submit()">
+                🛡️ Mode KvK Strict
+            </label>
+        </form>
+    </div>
+
+    {% if mode_kvk_strict %}
+    <div class="p-4 rounded-2xl bg-[#141A27] border border-amber-400 text-xs text-slate-200">
+        <strong class="text-amber-400">🛡️ Mode KvK Strict actif :</strong> Dépensez librement vos <strong>Journey Supplies</strong> (40/jour, plafond 100),
+        <strong>Adventure Supplies</strong> et <strong>Cadeaux d'Affinité</strong> (0 point KvK). Mettez en pause les <strong>Emblèmes</strong>,
+        <strong>Manuscrits</strong> et <strong>Master Skill Speedups</strong> (30 pts/min) jusqu'au KvK Prep !
+    </div>
+    {% endif %}
+
+    <!-- KPIs & Stocks en Sac -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Master Power Calculé</div>
+            <div class="text-xl font-extrabold text-amber-400">{{ bilan.total_master_power|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">{{ bilan.nb_debloques }} / {{ bilan.cartes|length }} installés</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Manuscrits en Sac</div>
+            <div class="text-xl font-extrabold text-white">{{ stocks.manuscrits|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Finissent les compétences</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Accél. Compétence</div>
+            <div class="text-xl font-extrabold text-white">{{ stocks.accel_min|intcomma }} min</div>
+            <div class="text-[11px] text-slate-400">File passive : 1 XP / sec</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Emblèmes Génériques</div>
+            <div class="text-xl font-extrabold text-amber-400">{{ stocks.emblemes_generiques|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Échangeables 1:1</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Bonus Escouade Cumulés</div>
+            <div class="text-sm font-extrabold text-emerald-400">
+                +{{ bilan.bonus_globaux.atk }}% Atk · +{{ bilan.bonus_globaux.def }}% Def
+            </div>
+            <div class="text-[11px] text-slate-300">
+                +{{ bilan.bonus_globaux.let }}% Lét. · +{{ bilan.bonus_globaux.hp }}% PV
+            </div>
+        </div>
+    </div>
+
+        <!-- ======================================================================= -->
+    <!-- GRILLE DES 10 MAÎTRES (GAUCHE) + PANNEAU LATÉRAL DE DÉTAIL (DROITE)     -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Grille des 10 cartes (7 colonnes) -->
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            {% for m in bilan.cartes %}
+            <a href="?profil={{ profil_choisi|urlencode }}&caps={% if respect_caps %}1{% else %}0{% endif %}&kvk={% if mode_kvk_strict %}1{% else %}0{% endif %}&sel={{ m.id }}"
+               class="block rounded-2xl p-3.5 transition border {% if master_actif and master_actif.id == m.id %}border-amber-400 bg-[#1B2234]{% elif m.debloque %}border-slate-800 bg-[#141A27]{% else %}border-slate-800/60 bg-[#0D121D] opacity-75{% endif %}">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-extrabold">
+                        #{{ m.rang_prio }}
+                    </span>
+                    {% if m.objectif_atteint %}
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">✓ Stop</span>
+                    {% endif %}
+                </div>
+
+                <div class="text-center py-2">
+                    <div class="text-sm font-extrabold text-white uppercase tracking-wide">{{ m.nom }}</div>
+                    <div class="text-[10px] text-slate-400 uppercase mt-0.5">{{ m.titre }}</div>
+                </div>
+
+                <div class="mt-2 pt-2 border-t border-slate-800/80 text-center space-y-1">
+                    {% if m.debloque %}
+                    <span class="inline-block px-2.5 py-0.5 rounded-lg bg-amber-500/10 text-amber-400 font-bold text-[11px]">
+                        Lv. {{ m.niveau_affinite }}
+                    </span>
+                    <div class="text-[11px] font-extrabold text-white">
+                        ⚡ {{ m.pwr_total|intcomma }}
+                    </div>
+                    {% else %}
+                    <span class="inline-block px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-400 font-bold text-[11px]">
+                        Lv. 0 · Locked
+                    </span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- Panneau latéral d'édition (5 colonnes) -->
+        {% if master_actif %}
+        
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-4 border-amber-400">
+            <div class="flex items-start justify-between">
+                <div>
+                    <h2 class="text-xl font-extrabold text-white uppercase">{{ master_actif.nom }}</h2>
+                    <div class="text-[11px] text-slate-400 uppercase">{{ master_actif.titre }}</div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold {% if master_actif.debloque %}bg-emerald-500/10 text-emerald-400{% else %}bg-slate-800 text-amber-400{% endif %}">
+                    {% if master_actif.debloque %}Installé{% else %}Locked{% endif %}
+                </span>
+            </div>
+            
+
+            <!-- Décomposition de la puissance du Maître sélectionné -->
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px] p-3 rounded-xl bg-[#090D16] border border-slate-800">
+                <div>
+                    <div class="text-slate-400">Affinité</div>
+                    <div class="font-bold text-white mt-0.5">{{ master_actif.pwr_affinite|intcomma }}</div>
+                </div>
+                <div>
+                    <div class="text-slate-400">Compétences</div>
+                    <div class="font-bold text-white mt-0.5">{{ master_actif.pwr_skills|intcomma }}</div>
+                </div>
+                <div>
+                    <div class="text-slate-400">Total Maître</div>
+                    <div class="font-extrabold text-amber-400 mt-0.5">{{ master_actif.pwr_total|intcomma }}</div>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] space-y-1">
+                <div class="text-amber-400 font-bold">🎯 Objectif Guide : {{ master_actif.first_stop.label }}</div>
+                <div class="text-slate-300">{{ master_actif.first_stop.role }}</div>
+            </div>
+
+            <form method="post" class="space-y-4 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_master">
+                <input type="hidden" name="expert_id" value="{{ master_actif.id }}">
+
+                <div class="flex items-center justify-between p-3 rounded-xl bg-[#141A27] border border-slate-800">
+                    <label class="flex items-center gap-2 font-bold text-white">
+                        <input type="checkbox" name="debloque" {% if master_actif.debloque %}checked{% endif %}>
+                        Maître débloqué (1 000 Affinité)
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Niv.</span>
+                        <input type="number" name="niveau_affinite" value="{{ master_actif.niveau_affinite|default:1 }}" min="1" max="100" class="w-16 text-right font-bold">
+                    </div>
+                </div>
+
+                                <!-- Stock d'Emblèmes Spécifiques + État Prochaine Porte -->
+                <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-slate-300 font-bold">Emblèmes spécifiques ({{ master_actif.nom }})</label>
+                        <input type="number" name="emblemes_specifiques" value="{{ master_actif.emblemes_specifiques }}" min="0" class="w-20 text-right font-bold">
+                    </div>
+
+                    {% if master_actif.prochaine_porte %}
+                    <div class="pt-2 border-t border-slate-800 text-[11px]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-slate-400">Prochaine porte (Lv. {{ master_actif.prochaine_porte.level }}) :</span>
+                            <strong class="text-white">{{ master_actif.prochaine_porte.emblems }} emblèmes</strong>
+                        </div>
+                        {% if master_actif.prochaine_porte.faisable %}
+                        <div class="text-emerald-400 font-bold mt-1">
+                            ✅ Franchissable ({{ master_actif.prochaine_porte.emb_spec }} spéc. + {{ master_actif.prochaine_porte.generiques_a_convertir }} génériques)
+                        </div>
+                        {% else %}
+                        <div class="text-amber-400 mt-1">
+                            ⏳ Manque {{ master_actif.prochaine_porte.manque }} emblème(s) au total
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+
+                <!-- Breakthroughs (Portes d'Emblèmes) -->
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Breakthroughs (Portes d'Emblèmes)</div>
+                    <div class="grid grid-cols-5 gap-1.5 text-center text-[10px]">
+                        {% for bt in master_actif.breakthroughs %}
+                        <div class="p-1.5 rounded-lg border {% if bt.atteint %}bg-amber-500/10 border-amber-400 text-amber-400 font-bold{% else %}bg-[#141A27] border-slate-800 text-slate-400{% endif %}">
+                            <div>Lv. {{ bt.level }}</div>
+                            <div class="text-[9px]">{{ bt.emblems }} emb.</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- 4 Compétences Actives -->
+                <div class="space-y-2">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Active Skills (Niveau & EXP accumulée)</div>
+                    {% for sk in master_actif.skills %}
+                    <div class="p-2.5 rounded-xl bg-[#141A27] border {% if sk.xp_pret %}border-emerald-500/40{% else %}border-slate-800{% endif %} space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <div class="font-bold text-white">{{ sk.nom }}</div>
+                                <div class="text-[10px] text-slate-400">{{ sk.effet_actuel }}</div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <span class="text-[10px] text-slate-400">Lv.</span>
+                                <input type="number" name="skill_{{ sk.index }}_niv" value="{{ sk.niveau|default:0 }}" min="0" max="20" class="w-14 text-right font-bold">
+                            </div>
+                        </div>
+
+                        {% if sk.xp_requis > 0 %}
+                        <div class="pt-2 border-t border-slate-800/80 space-y-2 text-[11px]">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="{% if sk.xp_pret %}text-emerald-400 font-bold{% else %}text-slate-400{% endif %}">
+                                    EXP : {{ sk.xp_actuel|intcomma }} / {{ sk.xp_requis|intcomma }}
+                                </span>
+                                <input type="number" name="skill_{{ sk.index }}_xp" value="{{ sk.xp_actuel|default:0 }}" min="0" step="600" class="w-24 text-right text-xs font-bold text-amber-400">
+                            </div>
+
+                            <!-- 6 sessions rapides d'apprentissage (1 XP / seconde) -->
+                            <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px;" class="text-center">
+                                <button type="submit" form="form-xp-{{ sk.index }}-600" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200" title="+600 XP">10m</button>
+                                <button type="submit" form="form-xp-{{ sk.index }}-7200" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200" title="+7 200 XP">2h</button>
+                                <button type="submit" form="form-xp-{{ sk.index }}-36000" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200" title="+36 000 XP">10h</button>
+                                <button type="submit" form="form-xp-{{ sk.index }}-82800" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200" title="+82 800 XP">23h</button>
+                                <button type="submit" form="form-xp-{{ sk.index }}-259200" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200" title="+259 200 XP">3j</button>
+                                <button type="submit" form="form-xp-{{ sk.index }}-432000" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200" title="+432 000 XP">5j</button>
+                            </div>
+
+                            {% if sk.xp_pret %}
+                            <button type="submit" form="form-finish-{{ sk.index }}" class="w-full py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]">
+                                ✅ Valider Niv. {{ sk.niveau|add:1 }} (-{{ sk.man_requis|intcomma }} Manuscrits)
+                            </button>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+
+                    </div>
+                    {% endfor %}
+                </div>
+
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                    💾 Enregistrer {{ master_actif.nom }}
+                </button>
+            </form>
+            <!-- Formulaires invisibles pour les boutons rapides de session XP & validation -->
+            {% for sk in master_actif.skills %}
+                {% if sk.xp_requis > 0 %}
+                <form id="form-xp-{{ sk.index }}-600" method="post" class="hidden">{% csrf_token %}<input type="hidden" name="action" value="add_session_xp"><input type="hidden" name="expert_id" value="{{ master_actif.id }}"><input type="hidden" name="skill_index" value="{{ sk.index }}"><input type="hidden" name="gain_xp" value="600"></form>
+                <form id="form-xp-{{ sk.index }}-7200" method="post" class="hidden">{% csrf_token %}<input type="hidden" name="action" value="add_session_xp"><input type="hidden" name="expert_id" value="{{ master_actif.id }}"><input type="hidden" name="skill_index" value="{{ sk.index }}"><input type="hidden" name="gain_xp" value="7200"></form>
+                <form id="form-xp-{{ sk.index }}-36000" method="post" class="hidden">{% csrf_token %}<input type="hidden" name="action" value="add_session_xp"><input type="hidden" name="expert_id" value="{{ master_actif.id }}"><input type="hidden" name="skill_index" value="{{ sk.index }}"><input type="hidden" name="gain_xp" value="36000"></form>
+                <form id="form-xp-{{ sk.index }}-82800" method="post" class="hidden">{% csrf_token %}<input type="hidden" name="action" value="add_session_xp"><input type="hidden" name="expert_id" value="{{ master_actif.id }}"><input type="hidden" name="skill_index" value="{{ sk.index }}"><input type="hidden" name="gain_xp" value="82800"></form>
+                <form id="form-xp-{{ sk.index }}-259200" method="post" class="hidden">{% csrf_token %}<input type="hidden" name="action" value="add_session_xp"><input type="hidden" name="expert_id" value="{{ master_actif.id }}"><input type="hidden" name="skill_index" value="{{ sk.index }}"><input type="hidden" name="gain_xp" value="259200"></form>
+                <form id="form-xp-{{ sk.index }}-432000" method="post" class="hidden">{% csrf_token %}<input type="hidden" name="action" value="add_session_xp"><input type="hidden" name="expert_id" value="{{ master_actif.id }}"><input type="hidden" name="skill_index" value="{{ sk.index }}"><input type="hidden" name="gain_xp" value="432000"></form>
+
+                <form id="form-finish-{{ sk.index }}" method="post" class="hidden">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="finish_skill_level">
+                    <input type="hidden" name="expert_id" value="{{ master_actif.id }}">
+                    <input type="hidden" name="skill_index" value="{{ sk.index }}">
+                    <input type="hidden" name="xp_requis" value="{{ sk.xp_requis }}">
+                    <input type="hidden" name="man_requis" value="{{ sk.man_requis }}">
+                </form>
+                {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+        <!-- ======================================================================= -->
+    <!-- PLAN D'OPTIMISATION DE LA FILE UNIQUE DE COMPÉTENCES                    -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-5">
+        <div>
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧭 File Unique d'Apprentissage</span>
+            <h2 class="text-lg font-bold text-white">Prochaines Compétences Recommandées</h2>
+        </div>
+
+        <!-- DROPDOWN 1 : ATTEIGNABLE IMMÉDIATEMENT (XP + Manuscrits prêts) -->
+        <details open class="rounded-xl bg-[#141A27] border border-emerald-500/30 p-4">
+            <summary class="cursor-pointer flex items-center justify-between text-xs font-extrabold text-emerald-400">
+                <span>✅ Atteignable immédiatement — EXP & Manuscrits prêts ({{ bilan.etapes_atteignables|length }})</span>
+                <span class="text-slate-400 text-[11px]">Cliquer pour réduire / développer</span>
+            </summary>
+
+            {% if bilan.etapes_atteignables %}
+            <div class="overflow-x-auto mt-3 pt-3 border-t border-slate-800">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2 pr-4">#</th>
+                            <th class="py-2 pr-4">Maître</th>
+                            <th class="py-2 pr-4">Compétence</th>
+                            <th class="py-2 pr-4">Progression</th>
+                            <th class="py-2 pr-4">Bonus</th>
+                            <th class="py-2 pr-4">Manuscrits</th>
+                            <th class="py-2">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for et in bilan.etapes_atteignables %}
+                        <tr>
+                            <td class="py-2.5 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
+                            <td class="py-2.5 pr-4 font-bold text-white">{{ et.nom_expert }}</td>
+                            <td class="py-2.5 pr-4 text-slate-200">{{ et.skill_nom }}</td>
+                            <td class="py-2.5 pr-4 text-amber-400 font-bold">Niv. {{ et.de }} ➡️ {{ et.vers }}</td>
+                            <td class="py-2.5 pr-4 text-slate-300">{{ et.effet }}</td>
+                            <td class="py-2.5 pr-4 font-bold text-white">{{ et.manuscrits|intcomma }}</td>
+                            <td class="py-2.5 font-bold">
+                                {% if mode_kvk_strict %}
+                                <span class="text-amber-400">⏸️ Attendre KvK</span>
+                                {% else %}
+                                <span class="text-emerald-400">✅ Instantané</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400 mt-3">Aucune compétence n'a encore atteint son quota d'EXP.</p>
+            {% endif %}
+        </details>
+
+        <!-- DROPDOWN 2 : APPRENTISSAGE NÉCESSAIRE (Manuscrits en sac, temps de file requis) -->
+        <details class="rounded-xl bg-[#141A27] border border-amber-400/30 p-4">
+            <summary class="cursor-pointer flex items-center justify-between text-xs font-extrabold text-amber-400">
+                <span>⏱️ Apprentissage nécessaire — Manuscrits en sac ({{ bilan.etapes_apprentissage|length }})</span>
+                <span class="text-slate-400 text-[11px]">Cliquer pour afficher toutes les étapes</span>
+            </summary>
+
+            {% if bilan.etapes_apprentissage %}
+            <div class="overflow-x-auto mt-3 pt-3 border-t border-slate-800">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2 pr-4">#</th>
+                            <th class="py-2 pr-4">Maître</th>
+                            <th class="py-2 pr-4">Compétence</th>
+                            <th class="py-2 pr-4">Progression</th>
+                            <th class="py-2 pr-4">Temps restant</th>
+                            <th class="py-2 pr-4">Manuscrits</th>
+                            <th class="py-2">Statut</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for et in bilan.etapes_apprentissage %}
+                        <tr>
+                            <td class="py-2.5 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
+                            <td class="py-2.5 pr-4 font-bold text-white">{{ et.nom_expert }}</td>
+                            <td class="py-2.5 pr-4 text-slate-200">{{ et.skill_nom }}</td>
+                            <td class="py-2.5 pr-4 text-amber-400 font-bold">Niv. {{ et.de }} ➡️ {{ et.vers }}</td>
+                            <td class="py-2.5 pr-4 text-slate-300">{{ et.duree_file }}</td>
+                            <td class="py-2.5 pr-4 font-bold text-white">{{ et.manuscrits|intcomma }}</td>
+                            <td class="py-2.5 font-bold">
+                                {% if mode_kvk_strict %}
+                                <span class="text-amber-400">⏸️ Attendre KvK</span>
+                                {% else %}
+                                <span class="text-emerald-400">✅ Manuscrits OK</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400 mt-3">Aucune étape en attente d'apprentissage dans la limite de votre stock actuel.</p>
+            {% endif %}
+        </details>
+
+        <!-- BLOC 3 : LES 5 PROCHAINES ÉTAPES NÉCESSITANT DES RESSOURCES -->
+        <div class="pt-2 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">
+                ⏳ 5 prochaines étapes nécessitant des ressources (Manuscrits)
+            </h3>
+
+            {% if bilan.etapes_manque_ressources %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2.5 pr-4">#</th>
+                            <th class="py-2.5 pr-4">Maître</th>
+                            <th class="py-2.5 pr-4">Compétence</th>
+                            <th class="py-2.5 pr-4">Progression</th>
+                            <th class="py-2.5 pr-4">File d'attente</th>
+                            <th class="py-2.5 pr-4">Coût</th>
+                            <th class="py-2.5">Manque</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for et in bilan.etapes_manque_ressources %}
+                        <tr>
+                            <td class="py-3 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
+                            <td class="py-3 pr-4 font-bold text-white">{{ et.nom_expert }}</td>
+                            <td class="py-3 pr-4 text-slate-200">{{ et.skill_nom }}</td>
+                            <td class="py-3 pr-4 text-amber-400 font-bold">Niv. {{ et.de }} ➡️ {{ et.vers }}</td>
+                            <td class="py-3 pr-4 text-slate-300">{{ et.duree_file }}</td>
+                            <td class="py-3 pr-4 font-bold text-white">{{ et.manuscrits|intcomma }}</td>
+                            <td class="py-3 font-bold text-rose-400">⏳ Manque {{ et.manque_m|intcomma }} man.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-xs text-emerald-400 font-bold">
+                🎉 Votre stock actuel de Manuscrits couvre l'intégralité des paliers rentables (Soft Caps) de vos Maîtres débloqués !
+            </p>
+            {% endif %}
+        </div>
+    </div>
+
+
+</div>
+{% endblock %}
+

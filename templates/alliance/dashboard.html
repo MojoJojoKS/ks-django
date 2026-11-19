@@ -1,182 +1,440 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-    <div>
-        <h1 class="text-2xl font-bold text-amber-400">🏛️ Roster Complet Alliance — Évolution & Participation</h1>
-        <p class="text-sm text-slate-400">Importe ton fichier CSV (<code class="text-slate-300">Name,ID,Rank,Current power,TG level</code>) et active en un clic les accès pour tes membres.</p>
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KingTrack — Gestion de l'Alliance</title>
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <style>
+    .alliance-table-wrapper {
+      overflow-x: auto;
+      margin-top: 1rem;
+    }
+    .alliance-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .alliance-table th,
+    .alliance-table td {
+      padding: 0.9rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      vertical-align: middle;
+    }
+    .alliance-table th {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .alliance-table tr:hover td {
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .role-badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(250, 204, 21, 0.14);
+      color: var(--gold-primary);
+      border: 1px solid rgba(250, 204, 21, 0.25);
+    }
+    .role-badge.r5 {
+      background: rgba(251, 113, 133, 0.16);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.35);
+    }
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .status-dot.online::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+    .status-dot.offline::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+    .form-input-sm,
+    .form-select-sm {
+      padding: 0.55rem 0.75rem;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(7, 17, 31, 0.85);
+      color: #fff;
+      font-size: 12px;
+      width: 100%;
+    }
+    .form-input-sm:focus,
+    .form-select-sm:focus {
+      outline: none;
+      border-color: var(--gold-primary);
+    }
+    .btn-action {
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      background: rgba(250, 204, 21, 0.1);
+      color: var(--gold-soft);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+    .btn-action:hover {
+      background: rgba(250, 204, 21, 0.2);
+    }
+    .btn-action.secondary {
+      border-color: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+    }
+    .btn-action.secondary:hover {
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+    .alert-banner {
+      padding: 0.95rem 1.25rem;
+      border-radius: 12px;
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      background: rgba(250, 204, 21, 0.1);
+      color: var(--gold-soft);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .delta-pos { color: var(--emerald); font-size: 11px; font-weight: 700; }
+    .delta-neg { color: var(--rose); font-size: 11px; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="{% url 'alliance:dashboard' %}" class="brand">
+        <div class="logo-mark">👑</div>
+        <div>
+          <div class="brand-title">KING<span>TRACK</span></div>
+          <div class="brand-sub">[{{ user.tag_alliance }}] Commandement R4/R5</div>
+        </div>
+      </a>
+
+      <nav class="nav-links">
+        <a href="{% url 'accounts:profil' %}" class="tool-link">Mon Profil & Exploits</a>
+        <a href="{% url 'accounts:inventaire' %}" class="tool-link">Mon Inventaire</a>
+        <a href="{% url 'alliance:dashboard' %}" class="tool-link active">Gestion Alliance</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="raz-pill">{{ suivi_membres|length }} Membres Actifs</span>
+        <div class="hq-badge">{{ user.role_alliance }}</div>
+      </div>
     </div>
-    <form method="post" action="{% url 'alliance:capturer_releve' %}">
+  </header>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-dot"></span> État-Major de l'Alliance</div>
+        <h1>Pilotage du Roster & Événements</h1>
+        <p class="subtitle">Gérez les accès des membres, suivez l'évolution de la puissance et décernez des distinctions.</p>
+      </div>
+
+      <form method="post" action="{% url 'alliance:capturer_releve' %}">
         {% csrf_token %}
-        <button type="submit" class="bg-sky-500 hover:bg-sky-600 text-slate-950 font-bold px-4 py-2 rounded-lg text-sm shadow">
-            📸 Capturer un Relevé Puissance (Aujourd'hui)
+        <button type="submit" class="season-badge" style="cursor: pointer;">
+          📸 Capturer un relevé de puissance
         </button>
-    </form>
-</div>
-
-{% if messages %}
-    <div class="mb-4 space-y-2">
-        {% for message in messages %}
-            <div class="bg-emerald-950 border border-emerald-500 text-emerald-100 px-4 py-3 rounded-lg text-sm font-medium select-all">
-                {{ message }}
-            </div>
-        {% endfor %}
-    </div>
-{% endif %}
-
-<!-- IMPORT CSV & AJOUT MANUEL -->
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <h2 class="text-md font-semibold text-amber-400 mb-2">📂 Importer le Fichier CSV de l'Alliance</h2>
-        <p class="text-xs text-slate-400 mb-3">Colonnes reconnues : <strong>Name, ID, Rank, Current power, TG level</strong> (convertit automatiquement « Leader » en R5 et crée le relevé du jour).</p>
-        <form method="post" action="{% url 'alliance:ajouter_roster' %}" enctype="multipart/form-data" class="space-y-3 text-sm">
-            {% csrf_token %}
-            <input type="file" name="csv_file" accept=".csv" required class="w-full text-slate-300 bg-slate-950 border border-slate-700 rounded p-2">
-            <label class="flex items-center gap-2 text-xs text-slate-300">
-                <input type="checkbox" name="desactiver_absents">
-                Marquer comme partis les joueurs absents de ce fichier CSV
-            </label>
-            <button type="submit" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2 px-4 rounded">
-                📥 Importer le CSV & Actualiser le Roster
-            </button>
-        </form>
+      </form>
     </div>
 
-    <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-        <h2 class="text-md font-semibold text-amber-400 mb-3">➕ Ajouter / Modifier un Membre Individuel</h2>
-        <form method="post" action="{% url 'alliance:ajouter_roster' %}" class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-            {% csrf_token %}
-            <input type="text" name="pseudo_jeu" placeholder="Pseudo en jeu" required class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
-            <input type="text" name="game_id" placeholder="Game ID" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
-            <select name="role_alliance" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
-                <option value="R2">R2 — Membre</option>
-                <option value="R3">R3 — Vétéran</option>
-                <option value="R4">R4 — Officier</option>
-                <option value="R1">R1 — Recrue</option>
-                <option value="R5">R5 — Chef</option>
-            </select>
-            <input type="text" name="niveau_tc" value="30" placeholder="Niveau TG (ex: 40 (TG2))" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
-            <input type="number" name="puissance_manuelle" placeholder="Puissance totale" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-white">
-            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-1.5 px-3 rounded">Enregistrer</button>
-        </form>
-    </div>
-</div>
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert-banner">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
 
-<!-- TABLEAU GLOBAL DU ROSTER -->
-<div class="bg-slate-900 border border-slate-800 rounded-xl p-5 mb-8 overflow-x-auto">
-    <h2 class="text-lg font-semibold text-amber-400 mb-4">📈 Évolution & Assiduité de Tous les Membres ({{ suivi_membres|length }})</h2>
-    <table class="w-full text-sm text-left whitespace-nowrap">
-        <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
+    <!-- 1. TABLEAU PRINCIPAL DU ROSTER -->
+    <section class="chart-card" style="margin-bottom: 2rem;">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Roster de l'Alliance ({{ suivi_membres|length }})</h2>
+          <p class="delta-text">Classé par puissance actuelle · Activez les accès en un clic pour générer un mot de passe</p>
+        </div>
+      </div>
+
+      <div class="alliance-table-wrapper">
+        <table class="alliance-table">
+          <thead>
             <tr>
-                <th class="py-3 px-2">#</th>
-                <th class="py-3 px-2">Grade</th>
-                <th class="py-3 px-2">Joueur</th>
-                <th class="py-3 px-2">Game ID</th>
-                <th class="py-3 px-2">TG Level</th>
-                <th class="py-3 px-2">Accès App</th>
-                <th class="py-3 px-2 text-right">Puissance</th>
-                <th class="py-3 px-2 text-right">Évolution</th>
-                <th class="py-3 px-2 text-center">Présence Events</th>
+              <th>Grade</th>
+              <th>Commandant / ID</th>
+              <th>TC</th>
+              <th>Puissance</th>
+              <th>Soldats</th>
+              <th>Assiduité</th>
+              <th>Compte App</th>
+              <th>Actions</th>
             </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-800/60">
-            {% for row in suivi_membres %}
-            <tr class="hover:bg-slate-800/40">
-                <td class="py-2.5 px-2 text-slate-400">{{ forloop.counter }}</td>
-                <td class="py-2.5 px-2">
-                    <span class="px-2 py-0.5 rounded text-xs font-bold {% if row.joueur.role_alliance == 'R5' %}bg-amber-500/20 text-amber-300{% elif row.joueur.role_alliance == 'R4' %}bg-purple-500/20 text-purple-300{% elif row.joueur.role_alliance == 'R3' %}bg-sky-500/20 text-sky-300{% else %}bg-slate-800 text-slate-300{% endif %}">
-                        {{ row.joueur.role_alliance }}
-                    </span>
+          </thead>
+          <tbody>
+            {% for item in suivi_membres %}
+              <tr>
+                <td>
+                  <span class="role-badge {% if item.joueur.role_alliance == 'R5' %}r5{% endif %}">
+                    {{ item.joueur.role_alliance }}
+                  </span>
                 </td>
-                <td class="py-2.5 px-2 font-medium text-white">{{ row.joueur.pseudo_jeu }}</td>
-                <td class="py-2.5 px-2 font-mono text-xs text-slate-400">{{ row.joueur.game_id|default:"—" }}</td>
-                <td class="py-2.5 px-2 text-xs text-sky-300">{{ row.joueur.niveau_tc }}</td>
-                <td class="py-2.5 px-2 text-xs">
-                    {% if row.utilise_app %}
-                        <div class="flex items-center gap-2">
-                            <span class="text-emerald-400 font-semibold">🟢 Actif</span>
-                            <form method="post" action="{% url 'alliance:reinit_mdp' row.joueur.id %}" class="inline" onsubmit="return confirm('Générer un nouveau mot de passe pour {{ row.joueur.pseudo_jeu }} ?');">
-                                {% csrf_token %}
-                                <button type="submit" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 px-2 py-0.5 rounded text-xs transition" title="Générer un nouveau mot de passe">
-                                    🔄 Réinit. MDP
-                                </button>
-                            </form>
-                        </div>
-                    {% elif row.joueur.game_id %}
-                        <form method="post" action="{% url 'alliance:activer_acces' row.joueur.id %}" class="inline">
-                            {% csrf_token %}
-                            <button type="submit" class="bg-amber-500/20 hover:bg-amber-500/40 border border-amber-500/50 text-amber-300 px-2.5 py-1 rounded text-xs font-semibold transition">
-                                🔑 Créer accès
-                            </button>
-                        </form>
-                    {% else %}
-                        <span class="text-slate-500">⚪ Sans ID</span>
-                    {% endif %}
+                <td>
+                  <strong style="color: #fff; display: block;">{{ item.joueur.pseudo_jeu }}</strong>
+                  <span class="delta-text">ID : {{ item.joueur.game_id|default:"Non renseigné" }}</span>
                 </td>
-                <td class="py-2.5 px-2 text-right font-mono text-amber-400">{{ row.puissance|floatformat:0 }}</td>
-                <td class="py-2.5 px-2 text-right font-mono {% if row.delta_pwr > 0 %}text-emerald-400{% elif row.delta_pwr < 0 %}text-red-400{% else %}text-slate-500{% endif %}">
-                    {% if row.delta_pwr > 0 %}+{% endif %}{{ row.delta_pwr|floatformat:0 }}
+                <td><span class="tag-category">{{ item.joueur.niveau_tc }}</span></td>
+                <td>
+                  <strong style="font-family: var(--font-display); font-size: 1.15rem; color: var(--gold-soft);">
+                    {{ item.puissance }}
+                  </strong>
+                  {% if item.delta_pwr > 0 %}
+                    <span class="delta-pos" style="display: block;">+{{ item.delta_pwr }}</span>
+                  {% elif item.delta_pwr < 0 %}
+                    <span class="delta-neg" style="display: block;">{{ item.delta_pwr }}</span>
+                  {% endif %}
                 </td>
-                <td class="py-2.5 px-2 text-center">
-                    <span class="px-2.5 py-0.5 rounded text-xs font-bold {% if row.taux_presence >= 75 %}bg-emerald-500/20 text-emerald-300{% elif row.taux_presence >= 40 %}bg-amber-500/20 text-amber-300{% else %}bg-red-500/20 text-red-300{% endif %}">
-                        {{ row.taux_presence }}% ({{ row.nb_pres }}/{{ row.total_events }})
-                    </span>
+                <td>
+                  <span>{{ item.soldats }}</span>
+                  {% if item.delta_trp > 0 %}
+                    <span class="delta-pos" style="display: block;">+{{ item.delta_trp }}</span>
+                  {% endif %}
                 </td>
-            </tr>
+                <td>
+                  <strong style="color: {% if item.taux_presence >= 80 %}var(--emerald){% else %}var(--text-main){% endif %};">
+                    {{ item.taux_presence }}%
+                  </strong>
+                  <span class="delta-text" style="display: block;">{{ item.nb_pres }}/{{ item.total_events }}</span>
+                </td>
+                <td>
+                  {% if item.utilise_app %}
+                    <span class="status-dot online" style="color: var(--emerald);">Actif</span>
+                  {% else %}
+                    <span class="status-dot offline" style="color: var(--text-dim);">Manuel</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if not item.utilise_app %}
+                    <form method="post" action="{% url 'alliance:activer_acces' item.joueur.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-action">🔑 Activer accès</button>
+                    </form>
+                  {% else %}
+                    <form method="post" action="{% url 'alliance:reinit_mdp' item.joueur.id %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn-action secondary">🔄 Réinit. MDP</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="8" class="delta-text" style="text-align: center; padding: 2rem;">
+                  Aucun membre dans le roster. Importez un fichier CSV ou ajoutez un joueur ci-dessous.
+                </td>
+              </tr>
             {% endfor %}
-        </tbody>
-    </table>
-</div>
+          </tbody>
+        </table>
+      </div>
+    </section>
+        <!-- 2. OUTILS DE GESTION : IMPORT CSV / AJOUT & MÉDAILLES -->
+    <div class="tools-grid">
+      <!-- Bloc A : Import CSV & Ajout manuel -->
+      <section class="chart-card">
+        <div class="eyebrow">Mise à jour Roster</div>
+        <h2 class="section-title">Importer CSV ou Ajouter un Membre</h2>
+        <p class="delta-text" style="margin: 0.35rem 0 1.25rem;">
+          Colonnes CSV acceptées : <code>Name, ID, Rank, Current power, TG level</code>
+        </p>
 
-<!-- FEUILLE DE PRÉSENCE AUX ÉVÉNEMENTS D'ALLIANCE -->
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="space-y-6">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-            <h2 class="text-md font-semibold text-amber-400 mb-3">➕ Nouvel Événement d'Alliance</h2>
-            <form method="post" action="{% url 'alliance:creer_evenement' %}" class="space-y-3 text-sm">
-                {% csrf_token %}
-                <select name="type_event" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
-                    <option value="BEAR">🐻 Chasse à l'Ours (Bear Trap)</option>
-                    <option value="SANCTUAIRE">⛩️ Sanctuaire / Forteresse</option>
-                    <option value="KVK">👑 KvK / Bataille du Château</option>
-                    <option value="FONDERIE">🏭 Bataille de la Fonderie / Canyon</option>
-                    <option value="AUTRE">⚔️ Autre Événement</option>
-                </select>
-                <input type="text" name="titre" placeholder="Ex: Bear Trap #18 ou Sanctuaire Niv.4" required class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
-                <input type="date" name="date_event" class="w-full bg-slate-950 border border-slate-700 rounded px-3 py-2 text-white">
-                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 rounded">Ouvrir la Feuille de Présence</button>
-            </form>
+        <form method="post" action="{% url 'alliance:ajouter_roster' %}" enctype="multipart/form-data" style="margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          {% csrf_token %}
+          <div style="margin-bottom: 0.75rem;">
+            <input type="file" name="csv_file" accept=".csv" class="form-input-sm">
+          </div>
+          <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 12px; color: var(--text-muted); margin-bottom: 0.85rem; cursor: pointer;">
+            <input type="checkbox" name="desactiver_absents" style="accent-color: #facc15;">
+            Désactiver les membres absents du fichier CSV
+          </label>
+          <button type="submit" class="btn-save" style="width: 100%; margin: 0;">Importer le CSV</button>
+        </form>
+
+        <form method="post" action="{% url 'alliance:ajouter_roster' %}">
+          {% csrf_token %}
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.65rem;">
+            <input type="text" name="pseudo_jeu" class="form-input-sm" placeholder="Pseudo en jeu" required>
+            <input type="text" name="game_id" class="form-input-sm" placeholder="Game ID (ex: 184920)">
+          </div>
+          <div style="display: grid; grid-template-columns: 90px 1fr 1fr; gap: 0.65rem; margin-bottom: 0.85rem;">
+            <select name="role_alliance" class="form-select-sm">
+              <option value="R2">R2</option>
+              <option value="R1">R1</option>
+              <option value="R3">R3</option>
+              <option value="R4">R4</option>
+              <option value="R5">R5</option>
+            </select>
+            <input type="text" name="niveau_tc" class="form-input-sm" value="TC 30" placeholder="Niveau TC">
+            <input type="number" name="puissance_manuelle" class="form-input-sm" placeholder="Puissance">
+          </div>
+          <button type="submit" class="btn-add-objective" style="width: 100%; margin: 0;">+ Ajouter un membre</button>
+        </form>
+      </section>
+
+      <!-- Bloc B : Création & Attribution de médailles -->
+      <section class="chart-card">
+        <div class="eyebrow">Distinctions & Hauts Faits</div>
+        <h2 class="section-title">Décerner un Exploit d'Alliance</h2>
+        <p class="delta-text" style="margin: 0.35rem 0 1.25rem;">
+          Les médailles attribuées s'affichent immédiatement sur le profil du membre.
+        </p>
+
+        <form method="post" action="{% url 'alliance:attribuer_medaille' %}" style="margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.06);">
+          {% csrf_token %}
+          <input type="hidden" name="action_medaille" value="attribuer">
+          <div style="display: grid; gap: 0.65rem; margin-bottom: 0.85rem;">
+            <select name="joueur_id" class="form-select-sm" required>
+              {% for item in suivi_membres %}
+                <option value="{{ item.joueur.id }}">[{{ item.joueur.role_alliance }}] {{ item.joueur.pseudo_jeu }}</option>
+              {% endfor %}
+            </select>
+            <select name="medaille_id" class="form-select-sm" required>
+              {% for med in medailles_catalogue %}
+                <option value="{{ med.id }}">{{ med.icone }} {{ med.titre }}</option>
+              {% empty %}
+                <option value="" disabled>Créez d'abord une médaille ci-dessous</option>
+              {% endfor %}
+            </select>
+            <input type="text" name="motif" class="form-input-sm" placeholder="Motif (ex: Top 1 Dégâts Ours)">
+          </div>
+          <button type="submit" class="btn-save" style="width: 100%; margin: 0;">🏅 Décerner la médaille</button>
+        </form>
+
+        <form method="post" action="{% url 'alliance:attribuer_medaille' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action_medaille" value="creer_medaille">
+          <div style="display: grid; grid-template-columns: 70px 1fr; gap: 0.65rem; margin-bottom: 0.65rem;">
+            <input type="text" name="icone" class="form-input-sm" value="🏆" maxlength="5" required>
+            <input type="text" name="titre" class="form-input-sm" placeholder="Nom (ex: MVP KvK)" required>
+          </div>
+          <input type="text" name="description" class="form-input-sm" placeholder="Description de la médaille" style="margin-bottom: 0.85rem;">
+          <button type="submit" class="btn-add-objective" style="width: 100%; margin: 0;">+ Créer dans le catalogue</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- 3. ÉVÉNEMENTS D'ALLIANCE & SUIVI DE PRÉSENCE -->
+    <section class="chart-card">
+      <div class="section-header" style="flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <div class="eyebrow">Présences & Scores</div>
+          <h2 class="section-title">Événements d'Alliance (Bear Trap, KvK, Sanctuaires)</h2>
         </div>
 
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
-            <h2 class="text-md font-semibold text-amber-400 mb-3">📅 Historique des Événements</h2>
-            <ul class="space-y-2 text-sm">
-                {% for ev in events_alliance %}
-                <li>
-                    <a href="?event_id={{ ev.id }}" class="block p-2.5 rounded border {% if event_actif and event_actif.id == ev.id %}bg-slate-800 border-amber-500{% else %}bg-slate-950 border-slate-800 hover:border-slate-700{% endif %}">
-                        <div class="font-semibold text-white">{{ ev.titre }}</div>
-Utilisez le code avec précaution.
-{{ ev.get_type_event_display }} • {{ ev.date_event }} • {{ ev.nb_presents }} présent(s)
+        <form method="post" action="{% url 'alliance:creer_evenement' %}" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+          {% csrf_token %}
+          <select name="type_event" class="form-select-sm" style="width: auto;">
+            <option value="BEAR">🐻 Chasse à l'Ours</option>
+            <option value="SANCTUAIRE">⛩️ Sanctuaire / Forteresse</option>
+            <option value="KVK">👑 KvK / Château</option>
+            <option value="FONDERIE">🏭 Fonderie / Canyon</option>
+            <option value="AUTRE">⚔️ Autre</option>
+          </select>
+          <input type="text" name="titre" class="form-input-sm" placeholder="Titre (ex: Ours #42)" style="width: 180px;" required>
+          <input type="date" name="date_event" class="form-input-sm" style="width: auto;">
+          <button type="submit" class="btn-action">+ Créer</button>
+        </form>
+      </div>
 
+      {% if events_alliance %}
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.5rem;">
+          {% for ev in events_alliance %}
+            <a href="?event_id={{ ev.id }}" class="raz-pill"
+               style="{% if event_actif and ev.id == event_actif.id %}border-color: var(--gold-primary); color: var(--gold-soft); background: rgba(250, 204, 21, 0.12);{% endif %}">
+              {{ ev.get_type_event_display }} · {{ ev.titre }} ({{ ev.date_event|date:"d/m" }})
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
 
-{% endfor %}
+      {% if event_actif %}
+        <form method="post" action="{% url 'alliance:sauvegarder_participations' event_actif.id %}">
+          {% csrf_token %}
+          <div class="alliance-table-wrapper">
+            <table class="alliance-table">
+              <thead>
+                <tr>
+                  <th>Membre</th>
+                  <th>Statut</th>
+                  <th>Score / Dégâts</th>
+                  <th>Commentaire R4</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for part in participations_actives %}
+                  <tr>
+                    <td>
+                      <span class="role-badge">{{ part.joueur.role_alliance }}</span>
+                      <strong style="color: #fff; margin-left: 0.4rem;">{{ part.joueur.pseudo_jeu }}</strong>
+                    </td>
+                    <td style="width: 160px;">
+                      <select name="statut_{{ part.id }}" class="form-select-sm">
+                        <option value="PRESENT" {% if part.statut == "PRESENT" %}selected{% endif %}>✅ Présent</option>
+                        <option value="ABSENT" {% if part.statut == "ABSENT" %}selected{% endif %}>❌ Absent</option>
+                        <option value="EXCUSE" {% if part.statut == "EXCUSE" %}selected{% endif %}>🟡 Excusé</option>
+                      </select>
+                    </td>
+                    <td style="width: 160px;">
+                      <input type="number" name="score_{{ part.id }}" value="{{ part.score_degats }}" min="0" class="form-input-sm">
+                    </td>
+                    <td>
+                      <input type="text" name="rem_{{ part.id }}" value="{{ part.commentaire }}" placeholder="Note..." class="form-input-sm">
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <button type="submit" class="btn-save" style="margin-top: 1.25rem; width: 100%;">
+            Enregistrer les participations ({{ event_actif.titre }})
+          </button>
+        </form>
+      {% else %}
+        <p class="delta-text">Créez un événement ci-dessus pour commencer le suivi des présences.</p>
+      {% endif %}
+    </section>
 
-
-{% if event_actif %}
-📋 Appel : {{ event_actif.titre }} ({{ event_actif.date_event }})
-
-{% csrf_token %}
-{% for p in participations_actives %}
-{% endfor %}
-
-Membre	Statut	Score / Dégâts Bear	Note R4
-{{ p.joueur.pseudo_jeu }} ({{ p.joueur.role_alliance }})
-			
-💾 Enregistrer l'Appel & Les Scores
-
-
-{% else %}
-Crée un événement d'alliance à gauche pour ouvrir sa feuille de présence.
-{% endif %}
-
-
-{% endblock %}
+    <footer class="footer">
+      <span>KingTrack · État-Major Alliance</span>
+      <span>Non affilié à Kingshot</span>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{{ meta.titre }} — Objectifs Rang S — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête & Retour -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Feuille de Route · Objectif Rang S
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">{{ meta.icone }} {{ meta.titre }}</h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+            {% if slug == "master_power" %}
+            <a href="{% url 'progression:masters_academy' %}" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">
+                🎓 Gérer mes Maîtres & Experts
+            </a>
+            {% elif slug == "hero_power" %}
+            <a href="{% url 'progression:heros_academy' %}" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold">
+                🦸‍♂️ Gérer mes Héros & Tier List
+            </a>
+            {% endif %}
+            <a href="{% url 'progression:gerer_piliers' %}" class="px-4 py-2 rounded-xl bg-slate-800 text-amber-400 text-xs font-bold">
+                ✏️ Ajuster mes valeurs
+            </a>
+            <a href="{% url 'progression:dashboard' %}" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">
+                ← Retour au Tableau de Bord
+            </a>
+        </div>
+    </div>
+
+    <!-- Cartes de synthèse chiffrée -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-5 space-y-1">
+            <div class="text-slate-400">Votre Puissance Actuelle</div>
+            <div class="text-2xl font-extrabold text-white">{{ val_actuelle|intcomma }}</div>
+            <div class="text-[11px] text-amber-400 font-bold">Rang estimé : {{ rang_estime }}</div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 space-y-1">
+            <div class="text-slate-400">Référence Serveur (Rang S)</div>
+            <div class="text-2xl font-extrabold text-amber-400">
+                {% if seuil_s > 0 %}{{ seuil_s|intcomma }}{% else %}Non calibré{% endif %}
+            </div>
+            <div class="text-[11px] text-slate-400">Complétion : {{ pct_s }}%</div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 space-y-1">
+            <div class="text-slate-400">Points requis pour Rang S</div>
+            {% if seuil_s == 0 %}
+            <div class="text-xl font-extrabold text-slate-400">À calibrer</div>
+            {% elif est_rang_s %}
+            <div class="text-2xl font-extrabold text-emerald-400">✅ Validé</div>
+            {% else %}
+            <div class="text-2xl font-extrabold text-amber-400">+{{ ecart_s|intcomma }}</div>
+            {% endif %}
+            <div class="text-[11px] text-slate-400">Palier d'excellence serveur</div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 space-y-1">
+            <div class="text-slate-400">Objectif Élite (Rang SS · +25%)</div>
+            {% if seuil_ss > 0 %}
+            <div class="text-2xl font-extrabold text-white">{{ seuil_ss|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">
+                {% if ecart_ss > 0 %}Reste +{{ ecart_ss|intcomma }} pts{% else %}🏆 Rang SS atteint{% endif %}
+            </div>
+            {% else %}
+            <div class="text-xl font-extrabold text-slate-400">—</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Barre de progression visuelle -->
+    {% if seuil_s > 0 %}
+    <div class="card-surface rounded-2xl p-6 space-y-3">
+        <div class="flex items-center justify-between text-xs">
+            <span class="font-bold text-white">Progression vers le Rang S</span>
+            <span class="font-extrabold {% if est_rang_s %}text-emerald-400{% else %}text-amber-400{% endif %}">{{ pct_s }}%</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden">
+            <div
+                class="h-full rounded-full"
+                style="width: {{ pct_barre }}%; background-color: {% if est_rang_s %}#34d399{% else %}#fbbf24{% endif %};"
+            ></div>
+        </div>
+    </div>
+    {% endif %}
+        <!-- Indicateurs de stocks liés à ce pilier -->
+    {% if diagnostic.indicateurs %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        {% for ind in diagnostic.indicateurs %}
+        <div class="card-surface rounded-2xl p-4 flex items-center justify-between border-slate-800">
+            <span class="text-slate-400">{{ ind.label }}</span>
+            <strong class="text-base font-extrabold text-amber-400">{{ ind.valeur }}</strong>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Roadmap dynamique calculée depuis les données du joueur -->
+    {% if diagnostic.etapes %}
+    <div class="card-surface rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧭 Roadmap Personnalisée</span>
+                <h2 class="text-lg font-bold text-white">Prochaines étapes optimales pour ce pilier</h2>
+            </div>
+            <a href="{% url 'accounts:inventaire' %}" class="text-xs text-amber-400 font-bold">
+                Mettre à jour mon sac ›
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">#</th>
+                        <th class="py-2.5 pr-4">Action / Amélioration</th>
+                        <th class="py-2.5 pr-4">Impact / Bonus</th>
+                        <th class="py-2.5 pr-4">Coût / Temps</th>
+                        <th class="py-2.5">Statut Sac</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for et in diagnostic.etapes %}
+                    <tr>
+                        <td class="py-3 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
+                        <td class="py-3 pr-4 font-bold text-white">{{ et.titre }}</td>
+                        <td class="py-3 pr-4 text-slate-300">{{ et.detail }}</td>
+                        <td class="py-3 pr-4 text-amber-400 font-bold">{{ et.cout }}</td>
+                        <td class="py-3 font-bold text-slate-200">{{ et.statut }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Plan d'action concret & Timing Événement -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div class="lg:col-span-8 card-surface rounded-2xl p-6 space-y-4">
+            <h2 class="text-lg font-bold text-white">🎯 Actions prioritaires pour monter ce pilier</h2>
+            <div class="space-y-3 text-xs">
+                {% for obj in meta.objectifs_rang_s %}
+                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 flex items-start gap-3">
+                    <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-extrabold">{{ forloop.counter }}</span>
+                    <p class="text-slate-200 leading-relaxed">{{ obj }}</p>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#090D16] border border-amber-400/30 text-xs text-slate-300">
+                <strong class="text-amber-400">💡 Conseil stratégique R4/R5 :</strong> {{ meta.astuce_r4 }}
+            </div>
+        </div>
+
+        <div class="lg:col-span-4 card-surface rounded-2xl p-6 space-y-4 border-amber-400">
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">⏱️ Timing Optimal</span>
+            <h3 class="text-base font-bold text-white">Quand dépenser vos ressources ?</h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Pour maximiser vos récompenses de classement, concentrez vos améliorations sur :
+            </p>
+            <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 text-xs font-bold text-amber-400">
+                🗓️ {{ meta.jour_optimal }}
+            </div>
+
+            <a href="{{ meta.lien_outil }}" class="block text-center py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                ⚡ Ouvrir : {{ meta.nom_outil }}
+            </a>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

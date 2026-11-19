@@ -13,9 +13,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    'django.contrib.humanize',  # <-- Pour le filtre humanize dans les templates
     # Applications KingShot Suite
     "apps.accounts",
-    #"apps.events",
+    "apps.events",
     "apps.progression",
     "apps.gear",
     "apps.alliance",

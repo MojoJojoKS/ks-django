@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Mes 9 Piliers de Puissance — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Bilan de Puissance & Seuils Serveur
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Mes 9 Piliers de Puissance</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Importez vos captures d'écran de l'onglet <strong>Power</strong> ou ajustez manuellement vos valeurs et les seuils du royaume.
+            </p>
+        </div>
+
+        <a href="{% url 'progression:dashboard' %}" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">
+            ← Retour au Tableau de Bord
+        </a>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- BLOC 1 : IMPORT OCR MULTI-CAPTURES                                      -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-4 border-amber-400">
+        <div>
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📸 Reconnaissance Automatique</span>
+            <h2 class="text-lg font-bold text-white">Importer depuis vos captures d'écran Power</h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+                Déposez vos 2 captures (haut et bas de la liste Power) pour remplir automatiquement vos puissances et les seuils S du serveur.
+            </p>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="ocr">
+            <input
+                type="file"
+                name="captures_power"
+                accept="image/png,image/jpeg"
+                multiple
+                required
+                class="flex-1 text-xs text-slate-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-800 file:text-amber-400"
+            >
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                🔍 Extraire et pré-remplir par OCR
+            </button>
+        </form>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- BLOC 2 : FORMULAIRE COMPLET DES 9 PILIERS & SEUILS SERVEUR              -->
+    <!-- ======================================================================= -->
+    <form method="post" class="card-surface rounded-2xl p-6 space-y-6">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="manuel">
+
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+            <div>
+                <h2 class="text-lg font-bold text-white">✏️ Saisie & Ajustement des 9 Piliers</h2>
+                <p class="text-xs text-slate-400">Vérifiez ou corrigez les valeurs extraites avant d'enregistrer.</p>
+            </div>
+            <div class="text-right text-xs">
+                <span class="text-slate-400">Puissance cumulée :</span>
+                <strong class="text-amber-400 text-base ml-1">{{ analyse.total_joueur|intcomma }}</strong>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            {% for champ in liste_champs %}
+            <div class="p-4 rounded-xl bg-[#141A27] border {% if champ.val_serveur > 0 and champ.val_joueur >= champ.val_serveur %}border-emerald-500/30{% else %}border-slate-800{% endif %} space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="font-bold text-white">{{ champ.icone }} {{ champ.label }}</span>
+                    {% if champ.val_serveur > 0 %}
+                    <span class="px-2 py-0.5 rounded {% if champ.val_joueur >= champ.val_serveur %}bg-emerald-500/10 text-emerald-400{% else %}bg-amber-500/10 text-amber-400{% endif %} font-extrabold text-[10px]">
+                        {{ champ.pct }}%
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="space-y-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Ma Puissance</label>
+                        <input type="number" name="j_{{ champ.cle }}" value="{{ champ.val_joueur }}" min="0" class="w-full font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">Référence Serveur (Seuil S)</label>
+                        <input type="number" name="s_{{ champ.cle }}" value="{{ champ.val_serveur }}" min="0" class="w-full text-slate-300">
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="flex justify-end pt-2">
+            <button type="submit" class="px-6 py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
+                💾 Enregistrer mes 9 piliers & seuils serveur
+            </button>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

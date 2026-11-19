@@ -1,0 +1,7207 @@
+[
+  {
+    "id": "valora",
+    "name": {
+      "EN": "Valora",
+      "FR": "Valora"
+    },
+    "title": {
+      "EN": "Hunting Master",
+      "FR": "Expert de Chasse"
+    },
+    "affinityBonus": {
+      "EN": "Squad Attack Bonus",
+      "FR": "Bonus d'Attaque d'Escouade"
+    },
+    "TextToInclude": {
+      "FR": "Attaque des escouades : + X%",
+      "EN": "Squads' Attack + X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 200,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 320,
+        "emblems": 5,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 520,
+        "emblems": 10,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 720,
+        "emblems": 15,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 920,
+        "emblems": 20,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 1120,
+        "emblems": 25,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 1320,
+        "emblems": 30,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 1520,
+        "emblems": 35,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 1720,
+        "emblems": 40,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 1920,
+        "emblems": 45,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 2120,
+        "emblems": 50,
+        "bonus": 15.0
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Hunter Instinct",
+        "FR": "Instinct de Chasseur"
+      },
+      "TextToInclude": {
+        "FR": "Valora est dotée de l'instinct d'une vraie guerrière. Inflige X points de dégâts supplémentaires en chasse à l'ours (valable uniquement pour elle-même)",
+        "EN": "Valora was born with the instincts of a true warrior and so inflicts X additional Bear Hunt Damage Points (effective for herself only)."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "+2%"
+        },
+        {
+          "level": 2,
+          "effect": "+4%"
+        },
+        {
+          "level": 3,
+          "effect": "+6%"
+        },
+        {
+          "level": 4,
+          "effect": "+9%"
+        },
+        {
+          "level": 5,
+          "effect": "+12%"
+        },
+        {
+          "level": 6,
+          "effect": "+15%"
+        },
+        {
+          "level": 7,
+          "effect": "+18%"
+        },
+        {
+          "level": 8,
+          "effect": "+21%"
+        },
+        {
+          "level": 9,
+          "effect": "+24%"
+        },
+        {
+          "level": 10,
+          "effect": "+27%"
+        },
+        {
+          "level": 11,
+          "effect": "+30%"
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "dance_of_the_hunt",
+        "name": {
+          "EN": "Dance of the Hunt",
+          "FR": "Danse de la Chasse"
+        },
+        "unlockRelLevel": 1,
+        "TextToInclude": {
+          "FR": "Valora danse selon les traditions des ancêtres avec brio, implorant leur bénédiction pour le festin. Augmente de X la capacité d'escouade contre l'ours enragé",
+          "EN": "Valora dances the ways of the ancestors to great effect, beseeching their blessing upon the feast and increasing Raging Bear Rally Squad Capacity by X."
+        },
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+30,000",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 3000
+          },
+          {
+            "level": 2,
+            "effect": "+60,000",
+            "xpCost": 3600,
+            "manuscripts": 70,
+            "power": 6000
+          },
+          {
+            "level": 3,
+            "effect": "+90,000",
+            "xpCost": 7200,
+            "manuscripts": 140,
+            "power": 9000
+          },
+          {
+            "level": 4,
+            "effect": "+120,000",
+            "xpCost": 10800,
+            "manuscripts": 210,
+            "power": 12000
+          },
+          {
+            "level": 5,
+            "effect": "+150,000",
+            "xpCost": 14400,
+            "manuscripts": 280,
+            "power": 15000
+          },
+          {
+            "level": 6,
+            "effect": "+180,000",
+            "xpCost": 18000,
+            "manuscripts": 350,
+            "power": 18000
+          },
+          {
+            "level": 7,
+            "effect": "+210,000",
+            "xpCost": 21600,
+            "manuscripts": 420,
+            "power": 21000
+          },
+          {
+            "level": 8,
+            "effect": "+240,000",
+            "xpCost": 25200,
+            "manuscripts": 490,
+            "power": 24000
+          },
+          {
+            "level": 9,
+            "effect": "+270,000",
+            "xpCost": 28800,
+            "manuscripts": 560,
+            "power": 27000
+          },
+          {
+            "level": 10,
+            "effect": "+300,000",
+            "xpCost": 32400,
+            "manuscripts": 630,
+            "power": 30000
+          }
+        ]
+      },
+      {
+        "id": "leader_by_example",
+        "name": {
+          "EN": "Leader by Example",
+          "FR": "Donner l'exemple"
+        },
+        "unlockRelLevel": 20,
+        "TextToInclude": {
+          "FR": " \"un dirigeant qui montre l'exemple ira toujours plus loin.\" Les conseils inspirants de Valora rapportent 100 points d'EXP d'amélioration *X bonus par chasse à l'ours.",
+          "EN": " \"A leader who leads by example travels farther.\" Valora's inspirational guidance provides X extra 100 Enhancement XP Part rewards per Bear Hunt."
+        },
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+1",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 13000
+          },
+          {
+            "level": 2,
+            "effect": "+2",
+            "xpCost": 27600,
+            "manuscripts": 400,
+            "power": 26000
+          },
+          {
+            "level": 3,
+            "effect": "+3",
+            "xpCost": 55200,
+            "manuscripts": 800,
+            "power": 39000
+          },
+          {
+            "level": 4,
+            "effect": "+4",
+            "xpCost": 110400,
+            "manuscripts": 1600,
+            "power": 52000
+          },
+          {
+            "level": 5,
+            "effect": "+5",
+            "xpCost": 220800,
+            "manuscripts": 3200,
+            "power": 65000
+          }
+        ]
+      },
+      {
+        "id": "weapon_obsession",
+        "name": {
+          "EN": "Weapon Obsession",
+          "FR": "Attrait pour les armes"
+        },
+        "unlockRelLevel": 30,
+        "TextToInclude": {
+          "FR": "\" Un chasseur doit connaître ses armes sur le bout des doigts.\" L'attention constante que Valora porte à son équipement permet d'obtenir X marteaux de forge bonus par chasse à l'ours.",
+          "EN": "\"A hunter must know their weapons like the back of their hand.\" Valora's constant focus on gear provides X additional Forgehammer rewards per Bear Hunt."
+        },
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+1",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 20000
+          },
+          {
+            "level": 2,
+            "effect": "+2",
+            "xpCost": 43200,
+            "manuscripts": 500,
+            "power": 40000
+          },
+          {
+            "level": 3,
+            "effect": "+3",
+            "xpCost": 86400,
+            "manuscripts": 1000,
+            "power": 60000
+          },
+          {
+            "level": 4,
+            "effect": "+4",
+            "xpCost": 172800,
+            "manuscripts": 2000,
+            "power": 80000
+          },
+          {
+            "level": 5,
+            "effect": "+5",
+            "xpCost": 345600,
+            "manuscripts": 4000,
+            "power": 100000
+          }
+        ]
+      },
+      {
+        "id": "savage_advantage",
+        "name": {
+          "EN": "Savage Advantage",
+          "FR": "Avantage primitif"
+        },
+        "unlockRelLevel": 40,
+        "TextToInclude": {
+          "FR": "L'instinct primitif de Valora enhardit ses soldats. Augmente de X la capacité d'escouades en chasse à l'ours.",
+          "EN": "Valora's wild instincts embolden her soldiers, increasing Bear Hunt Squad Capacity by X"
+        },
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+3,000",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 7000
+          },
+          {
+            "level": 2,
+            "effect": "+6,000",
+            "xpCost": 10200,
+            "manuscripts": 100,
+            "power": 14000
+          },
+          {
+            "level": 3,
+            "effect": "+9,000",
+            "xpCost": 20400,
+            "manuscripts": 200,
+            "power": 21000
+          },
+          {
+            "level": 4,
+            "effect": "+12,000",
+            "xpCost": 30600,
+            "manuscripts": 300,
+            "power": 28000
+          },
+          {
+            "level": 5,
+            "effect": "+15,000",
+            "xpCost": 41400,
+            "manuscripts": 400,
+            "power": 35000
+          },
+          {
+            "level": 6,
+            "effect": "+18,000",
+            "xpCost": 51600,
+            "manuscripts": 500,
+            "power": 42000
+          },
+          {
+            "level": 7,
+            "effect": "+21,000",
+            "xpCost": 61800,
+            "manuscripts": 600,
+            "power": 49000
+          },
+          {
+            "level": 8,
+            "effect": "+24,000",
+            "xpCost": 72600,
+            "manuscripts": 700,
+            "power": 56000
+          },
+          {
+            "level": 9,
+            "effect": "+27,000",
+            "xpCost": 82800,
+            "manuscripts": 800,
+            "power": 63000
+          },
+          {
+            "level": 10,
+            "effect": "+30,000",
+            "xpCost": 93000,
+            "manuscripts": 900,
+            "power": 70000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.18,
+        2.85,
+        2.93,
+        3.0,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6.0,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.33,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.68,
+        9.75,
+        9.83,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.03,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.38,
+        12.45,
+        12.53,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        12.98,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15.0
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 5,
+          "lockedBonus": 2.25
+        },
+        {
+          "level": 20,
+          "emblems": 10,
+          "lockedBonus": 3.6
+        },
+        {
+          "level": 30,
+          "emblems": 15,
+          "lockedBonus": 4.95
+        },
+        {
+          "level": 40,
+          "emblems": 20,
+          "lockedBonus": 6.3
+        },
+        {
+          "level": 50,
+          "emblems": 25,
+          "lockedBonus": 7.65
+        },
+        {
+          "level": 60,
+          "emblems": 30,
+          "lockedBonus": 9.0
+        },
+        {
+          "level": 70,
+          "emblems": 35,
+          "lockedBonus": 10.35
+        },
+        {
+          "level": 80,
+          "emblems": 40,
+          "lockedBonus": 11.7
+        },
+        {
+          "level": 90,
+          "emblems": 45,
+          "lockedBonus": 13.05
+        },
+        {
+          "level": 100,
+          "emblems": 50,
+          "lockedBonus": 14.33
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": null,
+          "EN": null
+        }
+      ]
+    }
+  },
+  {
+    "id": "pan",
+    "name": {
+      "EN": "Pan",
+      "FR": "Pan"
+    },
+    "title": {
+      "EN": "Prosperity Master",
+      "FR": "Expert de Prospérité"
+    },
+    "affinityBonus": {
+      "EN": "Squad Defense Bonus",
+      "FR": "Bonus de Défense d'Escouade"
+    },
+    "TextToInclude": {
+      "FR": "Défense des escouades : +X%",
+      "EN": "Squads Defense, up to +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 240,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 400,
+        "emblems": 5,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 600,
+        "emblems": 10,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 800,
+        "emblems": 15,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 1000,
+        "emblems": 20,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 1200,
+        "emblems": 25,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 1400,
+        "emblems": 30,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 1600,
+        "emblems": 35,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 1800,
+        "emblems": 40,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 2000,
+        "emblems": 45,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 2200,
+        "emblems": 50,
+        "bonus": 15.0
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Efficient Reserves",
+        "FR": "Réserves Efficaces"
+      },
+      "TextToInclude": {
+        "FR": "En tant que cueilleur vétéran, Pan accomplit ces tâches plus efficacement. Gagne X coffres de réserves toutes les 120 minutes de collecte. Limite quotidienne : X",
+        "EN": "As a crafty veteran gatherer, Pan handles such tasks more efficiently, gaining X Reserve Chests every 120 total gathering mins. Daily limits : X"
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "(1;10)"
+        },
+        {
+          "level": 2,
+          "effect": "(1;12)"
+        },
+        {
+          "level": 3,
+          "effect": "(2;14)"
+        },
+        {
+          "level": 4,
+          "effect": "(2;16)"
+        },
+        {
+          "level": 5,
+          "effect": "(2;18)"
+        },
+        {
+          "level": 6,
+          "effect": "(3;20)"
+        },
+        {
+          "level": 7,
+          "effect": "(3;22)"
+        },
+        {
+          "level": 8,
+          "effect": "(3;24)"
+        },
+        {
+          "level": 9,
+          "effect": "(4;26)"
+        },
+        {
+          "level": 10,
+          "effect": "(4;28)"
+        },
+        {
+          "level": 11,
+          "effect": "(5;30)"
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "falconer",
+        "name": {
+          "EN": "Falconer",
+          "FR": "Fauconnier"
+        },
+        "TextToInclude": {
+          "EN": "Pan' skilled falconry gives them grater range, increasing the number of daily Watchtower inter missions found by X",
+          "FR": "les talents de fauconnier de Pan lui confèrent une plus grande portée. Augmente de X le nombre de missions de renseignements de l'observatoire quotidiennes trouvées."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+2",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 20000
+          },
+          {
+            "level": 2,
+            "effect": "+3",
+            "xpCost": 43200,
+            "manuscripts": 500,
+            "power": 40000
+          },
+          {
+            "level": 3,
+            "effect": "+4",
+            "xpCost": 86400,
+            "manuscripts": 1000,
+            "power": 60000
+          },
+          {
+            "level": 4,
+            "effect": "+6",
+            "xpCost": 172800,
+            "manuscripts": 2000,
+            "power": 80000
+          },
+          {
+            "level": 5,
+            "effect": "+8",
+            "xpCost": 345600,
+            "manuscripts": 4000,
+            "power": 100000
+          }
+        ]
+      },
+      {
+        "id": "good_steward",
+        "name": {
+          "EN": "Good Steward",
+          "FR": "Bon Intendant"
+        },
+        "TextToInclude": {
+          "EN": "A good steward must be responsible for their master's needs. Pan increases the Storehouse's Governor Stamina replenishment by X",
+          "FR": "En tant que bon intendant, les besoins de son maître font partie de ses responsabilités. Pan augmente de X la récupération d'endurance du gouverneur de l'entrepôt."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+10",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 16000
+          },
+          {
+            "level": 2,
+            "effect": "+15",
+            "xpCost": 34200,
+            "manuscripts": 400,
+            "power": 32000
+          },
+          {
+            "level": 3,
+            "effect": "+20",
+            "xpCost": 69000,
+            "manuscripts": 800,
+            "power": 48000
+          },
+          {
+            "level": 4,
+            "effect": "+30",
+            "xpCost": 138000,
+            "manuscripts": 1600,
+            "power": 64000
+          },
+          {
+            "level": 5,
+            "effect": "+40",
+            "xpCost": 276000,
+            "manuscripts": 3200,
+            "power": 80000
+          }
+        ]
+      },
+      {
+        "id": "master_architect",
+        "name": {
+          "EN": "Master Architect",
+          "FR": "Maître-Architecte"
+        },
+        "TextToInclude": {
+          "EN": "Pan is a master of construction efficiency, speeding up construction by X hours on every new build",
+          "FR": "Pan est un expert efficace en matière de construction. Accélère de X heures chaque nouvelle construction."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "2",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 7000
+          },
+          {
+            "level": 2,
+            "effect": "3",
+            "xpCost": 13800,
+            "manuscripts": 200,
+            "power": 14000
+          },
+          {
+            "level": 3,
+            "effect": "4",
+            "xpCost": 27600,
+            "manuscripts": 400,
+            "power": 21000
+          },
+          {
+            "level": 4,
+            "effect": "6",
+            "xpCost": 55200,
+            "manuscripts": 800,
+            "power": 28000
+          },
+          {
+            "level": 5,
+            "effect": "8",
+            "xpCost": 110400,
+            "manuscripts": 1600,
+            "power": 35000
+          }
+        ]
+      },
+      {
+        "id": "ways_and_means",
+        "name": {
+          "EN": "Ways and Means",
+          "FR": "L'art et la manière"
+        },
+        "TextToInclude": {
+          "EN": "An experienced manager sees opportunities others don't. Pan gains X additional Mystery Badge(s) upon daily mission completion and X more free refreshes at the Mystery Shop.",
+          "FR": "Un administrateur expérimenté voit des opportunités là où d'autres n'en voient pas. Pan gagne X insignes mystères bonus en terminant des missions quotidiennes et X actualisations gratuites dans le magasin mystère."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(20;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 7000
+          },
+          {
+            "level": 2,
+            "effect": "(30;1)",
+            "xpCost": 10200,
+            "manuscripts": 100,
+            "power": 14000
+          },
+          {
+            "level": 3,
+            "effect": "(40;1)",
+            "xpCost": 20400,
+            "manuscripts": 200,
+            "power": 21000
+          },
+          {
+            "level": 4,
+            "effect": "(50;2)",
+            "xpCost": 30600,
+            "manuscripts": 300,
+            "power": 28000
+          },
+          {
+            "level": 5,
+            "effect": "(60;2)",
+            "xpCost": 41400,
+            "manuscripts": 400,
+            "power": 35000
+          },
+          {
+            "level": 6,
+            "effect": "(70;2)",
+            "xpCost": 51600,
+            "manuscripts": 500,
+            "power": 42000
+          },
+          {
+            "level": 7,
+            "effect": "(80;3)",
+            "xpCost": 61800,
+            "manuscripts": 600,
+            "power": 49000
+          },
+          {
+            "level": 8,
+            "effect": "(90;3)",
+            "xpCost": 72600,
+            "manuscripts": 700,
+            "power": 56000
+          },
+          {
+            "level": 9,
+            "effect": "(100;4)",
+            "xpCost": 82800,
+            "manuscripts": 800,
+            "power": 63000
+          },
+          {
+            "level": 10,
+            "effect": "(120;4)",
+            "xpCost": 93000,
+            "manuscripts": 900,
+            "power": 70000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.18,
+        2.85,
+        2.93,
+        3.0,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6.0,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.33,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.68,
+        9.75,
+        9.83,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.03,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.38,
+        12.45,
+        12.53,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        12.98,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15.0
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 5,
+          "lockedBonus": 2.25
+        },
+        {
+          "level": 20,
+          "emblems": 10,
+          "lockedBonus": 3.6
+        },
+        {
+          "level": 30,
+          "emblems": 15,
+          "lockedBonus": 4.95
+        },
+        {
+          "level": 40,
+          "emblems": 20,
+          "lockedBonus": 6.3
+        },
+        {
+          "level": 50,
+          "emblems": 25,
+          "lockedBonus": 7.65
+        },
+        {
+          "level": 60,
+          "emblems": 30,
+          "lockedBonus": 9.01
+        },
+        {
+          "level": 70,
+          "emblems": 35,
+          "lockedBonus": 10.36
+        },
+        {
+          "level": 80,
+          "emblems": 40,
+          "lockedBonus": 11.71
+        },
+        {
+          "level": 90,
+          "emblems": 45,
+          "lockedBonus": 13.06
+        },
+        {
+          "level": 100,
+          "emblems": 50,
+          "lockedBonus": 14.33
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "roman",
+    "name": {
+      "EN": "Roman",
+      "FR": "Roman"
+    },
+    "title": {
+      "EN": "Arena Champion",
+      "FR": "Champion d'Arène"
+    },
+    "affinityBonus": {
+      "EN": "Squad Atk & Def Bonus",
+      "FR": "Bonus Atk & Def d'Escouade"
+    },
+    "TextToInclude": {
+      "FR": "Attaque des escouades : +X%<br>Défense des escouades +X%",
+      "EN": "Squads' Attack & Defense : +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 960,
+        "emblems": 8,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 1560,
+        "emblems": 16,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 2190,
+        "emblems": 24,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 3120,
+        "emblems": 32,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 4350,
+        "emblems": 40,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 5850,
+        "emblems": 48,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 7350,
+        "emblems": 56,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 8850,
+        "emblems": 64,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 10350,
+        "emblems": 72,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 11850,
+        "emblems": 80,
+        "bonus": 15.0
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Star Belligerent",
+        "FR": "Étoile combative"
+      },
+      "TextToInclude": {
+        "FR": "Roman est tellement apprécié dans l'arène que ses fans le couvrent toujours de cadeaux. Octroie X de chances d'obtenir X coffre(s) d'étoile de l'arène après chaque match.",
+        "EN": "Roman is such a beloved arena star that his fans are always showering him with gifts, granting a X chance of getting X Arena Star Chest(s) after each match."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "(50%;1)",
+          "power": 58000
+        },
+        {
+          "level": 2,
+          "effect": "(55%;1)",
+          "power": 116000
+        },
+        {
+          "level": 3,
+          "effect": "(60%;1)",
+          "power": 174000
+        },
+        {
+          "level": 4,
+          "effect": "(65%;1)",
+          "power": 232000
+        },
+        {
+          "level": 5,
+          "effect": "(70%;1)",
+          "power": 290000
+        },
+        {
+          "level": 6,
+          "effect": "(75%;2)",
+          "power": 348000
+        },
+        {
+          "level": 7,
+          "effect": "(80%;2)",
+          "power": 406000
+        },
+        {
+          "level": 8,
+          "effect": "(85%;2)",
+          "power": 464000
+        },
+        {
+          "level": 9,
+          "effect": "(90%;2)",
+          "power": 522000
+        },
+        {
+          "level": 10,
+          "effect": "(95%;3)",
+          "power": 580000
+        },
+        {
+          "level": 11,
+          "effect": "(100%;3)",
+          "power": 638000
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "teacher_of_champions",
+        "name": {
+          "EN": "Teacher of Champions",
+          "FR": "Formateur de Champions"
+        },
+        "TextToInclude": {
+          "FR": "Roman forme les candidats à des compétences qui ne seront pas oubliées de sitôt. Augmente de X l'attaque et la santé des escortes en combat d'arène.",
+          "EN": "Roman trains candidates in skills that will not soon be forgot, increasing Escorts' Arena Battle Attack and Health by X."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+2%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 42000
+          },
+          {
+            "level": 2,
+            "effect": "+4%",
+            "xpCost": 82800,
+            "manuscripts": 600,
+            "power": 84000
+          },
+          {
+            "level": 3,
+            "effect": "+6%",
+            "xpCost": 165600,
+            "manuscripts": 1200,
+            "power": 126000
+          },
+          {
+            "level": 4,
+            "effect": "+8%",
+            "xpCost": 248400,
+            "manuscripts": 1800,
+            "power": 168000
+          },
+          {
+            "level": 5,
+            "effect": "+10%",
+            "xpCost": 331800,
+            "manuscripts": 2400,
+            "power": 210000
+          },
+          {
+            "level": 6,
+            "effect": "+12%",
+            "xpCost": 414600,
+            "manuscripts": 3000,
+            "power": 252000
+          },
+          {
+            "level": 7,
+            "effect": "+14%",
+            "xpCost": 497400,
+            "manuscripts": 3600,
+            "power": 294000
+          },
+          {
+            "level": 8,
+            "effect": "+16%",
+            "xpCost": 580200,
+            "manuscripts": 4200,
+            "power": 336000
+          },
+          {
+            "level": 9,
+            "effect": "+18%",
+            "xpCost": 663600,
+            "manuscripts": 4800,
+            "power": 378000
+          },
+          {
+            "level": 10,
+            "effect": "+20%",
+            "xpCost": 746400,
+            "manuscripts": 5400,
+            "power": 420000
+          }
+        ]
+      },
+      {
+        "id": "winner_take_all",
+        "name": {
+          "EN": "Winner Take All",
+          "FR": "Le Gagnant Rafle Tout"
+        },
+        "TextToInclude": {
+          "FR": "\"il ne peut en rester qu'un !\" déclare souvent Roman. Fidèle à lui-même, il augmente de X les récompenses quotidiennes et hebdomadaires en jetons d'arène.",
+          "EN": "\"There can be only one!\" Roman often declares. True to form, he increases the Daily and Weekly Arena Token rewards by X."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+5%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "+10%",
+            "xpCost": 30600,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "+15%",
+            "xpCost": 61800,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "+20%",
+            "xpCost": 93000,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "+25%",
+            "xpCost": 124200,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "+30%",
+            "xpCost": 155400,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "+35%",
+            "xpCost": 186600,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "+40%",
+            "xpCost": 217200,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "+45%",
+            "xpCost": 248400,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "+50%",
+            "xpCost": 279600,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "crowd_favorite",
+        "name": {
+          "EN": "Crowd Favorite",
+          "FR": "Favori du public"
+        },
+        "TextToInclude": {
+          "FR": "Les avantages liés à la popularité de Roman ne se limitent pas à ses tenues élégantes et à ses phrases cultes. Ils octroient aussi X objets bonus dans le magasin d'arène à moins X",
+          "EN": "The perks of Roman's popularity aren't limited to stylish outfits and catchphrases, but also X extra Arena Shop items discounted by X."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(1;5%)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "(1;10%)",
+            "xpCost": 30600,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "(1;15%)",
+            "xpCost": 61800,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "(2;20%)",
+            "xpCost": 93000,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "(2;25%)",
+            "xpCost": 124200,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "(2;30%)",
+            "xpCost": 155400,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "(3;35%)",
+            "xpCost": 186600,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "(3;40%)",
+            "xpCost": 217200,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "(3;45%)",
+            "xpCost": 248400,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "(3;50%)",
+            "xpCost": 279600,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "one_desire",
+        "name": {
+          "EN": "One Desire",
+          "FR": "Unique souhait"
+        },
+        "TextToInclude": {
+          "FR": "Recevoir honneur et gloire sur le même podium que Roman est le rêve de tout héros dans l'arène. Augmente de X l'attaque et la santé en combat d'arène.",
+          "EN": "To receive honor and glory upon the same podium on which Roman stands is the dream of every hero in the Arena, boosting Arena Battle Attack and Health by X."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+2%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 42000
+          },
+          {
+            "level": 2,
+            "effect": "+4%",
+            "xpCost": 82800,
+            "manuscripts": 600,
+            "power": 84000
+          },
+          {
+            "level": 3,
+            "effect": "+6%",
+            "xpCost": 165600,
+            "manuscripts": 1200,
+            "power": 126000
+          },
+          {
+            "level": 4,
+            "effect": "+8%",
+            "xpCost": 248400,
+            "manuscripts": 1800,
+            "power": 168000
+          },
+          {
+            "level": 5,
+            "effect": "+10%",
+            "xpCost": 331800,
+            "manuscripts": 2400,
+            "power": 210000
+          },
+          {
+            "level": 6,
+            "effect": "+12%",
+            "xpCost": 414600,
+            "manuscripts": 3000,
+            "power": 252000
+          },
+          {
+            "level": 7,
+            "effect": "+14%",
+            "xpCost": 497400,
+            "manuscripts": 3600,
+            "power": 294000
+          },
+          {
+            "level": 8,
+            "effect": "+16%",
+            "xpCost": 580200,
+            "manuscripts": 4200,
+            "power": 336000
+          },
+          {
+            "level": 9,
+            "effect": "+18%",
+            "xpCost": 663600,
+            "manuscripts": 4800,
+            "power": 378000
+          },
+          {
+            "level": 10,
+            "effect": "+20%",
+            "xpCost": 746400,
+            "manuscripts": 5400,
+            "power": 420000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.18,
+        2.85,
+        2.93,
+        3.0,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6.0,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.33,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.68,
+        9.75,
+        9.83,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.03,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.38,
+        12.45,
+        12.53,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        13.05,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15.0
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 8,
+          "lockedBonus": 2.26
+        },
+        {
+          "level": 20,
+          "emblems": 16,
+          "lockedBonus": 3.61
+        },
+        {
+          "level": 30,
+          "emblems": 24,
+          "lockedBonus": 4.96
+        },
+        {
+          "level": 40,
+          "emblems": 32,
+          "lockedBonus": 6.31
+        },
+        {
+          "level": 50,
+          "emblems": 40,
+          "lockedBonus": 7.65
+        },
+        {
+          "level": 60,
+          "emblems": 48,
+          "lockedBonus": 9.01
+        },
+        {
+          "level": 70,
+          "emblems": 56,
+          "lockedBonus": 10.36
+        },
+        {
+          "level": 80,
+          "emblems": 64,
+          "lockedBonus": 11.71
+        },
+        {
+          "level": 90,
+          "emblems": 72,
+          "lockedBonus": 13.2
+        },
+        {
+          "level": 100,
+          "emblems": 80,
+          "lockedBonus": 14.33
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cassia",
+    "name": {
+      "EN": "Cassia",
+      "FR": "Cassia"
+    },
+    "title": {
+      "EN": "Battle Master",
+      "FR": "Expert de Combat"
+    },
+    "affinityBonus": {
+      "EN": "Squad Lethality & Health Bonus",
+      "FR": "Bonus Létalité & Santé d'Escouade"
+    },
+    "TextToInclude": {
+      "FR": "Létalité des escouades : +X%<br>Santé des escouades +X%",
+      "EN": "Squads' Lethality and Health, up to +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1320,
+        "emblems": 0,
+        "bonus": 2.1
+      },
+      {
+        "level": 10,
+        "affinity": 1760,
+        "emblems": 20,
+        "bonus": 3.8
+      },
+      {
+        "level": 20,
+        "affinity": 2860,
+        "emblems": 40,
+        "bonus": 5.6
+      },
+      {
+        "level": 30,
+        "affinity": 4020,
+        "emblems": 80,
+        "bonus": 7.4
+      },
+      {
+        "level": 40,
+        "affinity": 5290,
+        "emblems": 120,
+        "bonus": 9.2
+      },
+      {
+        "level": 50,
+        "affinity": 7180,
+        "emblems": 160,
+        "bonus": 11.0
+      },
+      {
+        "level": 60,
+        "affinity": 9890,
+        "emblems": 200,
+        "bonus": 12.8
+      },
+      {
+        "level": 70,
+        "affinity": 13320,
+        "emblems": 240,
+        "bonus": 14.6
+      },
+      {
+        "level": 80,
+        "affinity": 16380,
+        "emblems": 280,
+        "bonus": 16.4
+      },
+      {
+        "level": 90,
+        "affinity": 19560,
+        "emblems": 320,
+        "bonus": 18.2
+      },
+      {
+        "level": 100,
+        "affinity": 23010,
+        "emblems": 360,
+        "bonus": 20.0
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Horn of Valor",
+        "FR": "Cor du courage"
+      },
+      "TextToInclude": {
+        "FR": "Cassia souffle dans son cor avec suffisamment de courage pour motiver la plus grande des armées. Augmente de X la limite de l'escouade",
+        "EN": "Cassia sounds her horn with enough valor to inspire a vast army, increasing Squad size limit by X."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "+300"
+        },
+        {
+          "level": 2,
+          "effect": "+600"
+        },
+        {
+          "level": 3,
+          "effect": "+1 000"
+        },
+        {
+          "level": 4,
+          "effect": "+1 500"
+        },
+        {
+          "level": 5,
+          "effect": "+2 000"
+        },
+        {
+          "level": 6,
+          "effect": "+3 000"
+        },
+        {
+          "level": 7,
+          "effect": "+4 000"
+        },
+        {
+          "level": 8,
+          "effect": "+5 500"
+        },
+        {
+          "level": 9,
+          "effect": "+7 000"
+        },
+        {
+          "level": 10,
+          "effect": "+8 500"
+        },
+        {
+          "level": 11,
+          "effect": "+10 000"
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "Recruiter_in_Chief",
+        "name": {
+          "EN": "Recruiter in Chief",
+          "FR": "Recruteuse en Chef"
+        },
+        "TextToInclude": {
+          "FR": "Cassia a trouvé d'autres façons d'améliorer le recrutement au-delà des quartiers, permettant le recrutement gratuit de X soldats de haut niveau supplémentaires de n'importe quel Camp, ainsi que des X médaillon(s) du soldat additionnels du bureau d'enrôlement.",
+          "EN": "Cassia has found new ways to boost recruitment beyond the barracks, allowing free recruitment of X additional high-level soldiers from any Camp, as well as an additional X Soldier's Medallion(s) from the Enlistment Office."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(1;150)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "(2;200)",
+            "xpCost": 30600,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "(3;250)",
+            "xpCost": 61800,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "(4;300)",
+            "xpCost": 93000,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "(5;350)",
+            "xpCost": 124200,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "(6;400)",
+            "xpCost": 155400,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "(7;450)",
+            "xpCost": 186600,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "(8;500)",
+            "xpCost": 217200,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "(9;550)",
+            "xpCost": 248400,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "(10;600)",
+            "xpCost": 279600,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "firepower_to_win",
+        "name": {
+          "EN": "Firepower to Win",
+          "FR": "La puissance pour gagner"
+        },
+        "TextToInclude": {
+          "FR": "Cassia a acquis beaucoup d'expérience sur le terrain au cours de sa longue carrière. Augmente de X l'attaque et la défense de l'escouade.",
+          "EN": "Cassia's lifetime of battlefield experience equates to X increased Squad Attack and Defense."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+0.5%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 108000
+          },
+          {
+            "level": 2,
+            "effect": "+1%",
+            "xpCost": 86400,
+            "manuscripts": 500,
+            "power": 216000
+          },
+          {
+            "level": 3,
+            "effect": "+1.5%",
+            "xpCost": 172800,
+            "manuscripts": 1000,
+            "power": 324000
+          },
+          {
+            "level": 4,
+            "effect": "+2%",
+            "xpCost": 259200,
+            "manuscripts": 1500,
+            "power": 432000
+          },
+          {
+            "level": 5,
+            "effect": "+2.5%",
+            "xpCost": 345600,
+            "manuscripts": 2000,
+            "power": 540000
+          },
+          {
+            "level": 6,
+            "effect": "+3%",
+            "xpCost": 432000,
+            "manuscripts": 2500,
+            "power": 648000
+          },
+          {
+            "level": 7,
+            "effect": "+3.5%",
+            "xpCost": 518400,
+            "manuscripts": 3000,
+            "power": 756000
+          },
+          {
+            "level": 8,
+            "effect": "+4%",
+            "xpCost": 604800,
+            "manuscripts": 3500,
+            "power": 864000
+          },
+          {
+            "level": 9,
+            "effect": "+4.5%",
+            "xpCost": 691200,
+            "manuscripts": 4000,
+            "power": 972000
+          },
+          {
+            "level": 10,
+            "effect": "+5%",
+            "xpCost": 777600,
+            "manuscripts": 4500,
+            "power": 1080000
+          },
+          {
+            "level": 11,
+            "effect": "+5.5%",
+            "xpCost": 864000,
+            "manuscripts": 5000,
+            "power": 1188000
+          },
+          {
+            "level": 12,
+            "effect": "+6%",
+            "xpCost": 950400,
+            "manuscripts": 5500,
+            "power": 1296000
+          },
+          {
+            "level": 13,
+            "effect": "+6.5%",
+            "xpCost": 1036800,
+            "manuscripts": 6000,
+            "power": 1404000
+          },
+          {
+            "level": 14,
+            "effect": "+7%",
+            "xpCost": 1209600,
+            "manuscripts": 7000,
+            "power": 1512000
+          },
+          {
+            "level": 15,
+            "effect": "+7.5%",
+            "xpCost": 1382400,
+            "manuscripts": 8000,
+            "power": 1620000
+          },
+          {
+            "level": 16,
+            "effect": "+8%",
+            "xpCost": 1382400,
+            "manuscripts": 8000,
+            "power": 1728000
+          },
+          {
+            "level": 17,
+            "effect": "+8.5%",
+            "xpCost": 1555200,
+            "manuscripts": 9000,
+            "power": 1836000
+          },
+          {
+            "level": 18,
+            "effect": "+9%",
+            "xpCost": 1555200,
+            "manuscripts": 9000,
+            "power": 1944000
+          },
+          {
+            "level": 19,
+            "effect": "+9.5%",
+            "xpCost": 1728000,
+            "manuscripts": 10000,
+            "power": 2052000
+          },
+          {
+            "level": 20,
+            "effect": "+10%",
+            "xpCost": 1728000,
+            "manuscripts": 10000,
+            "power": 2160000
+          }
+        ]
+      },
+      {
+        "id": "commando",
+        "name": {
+          "EN": "Commando",
+          "FR": "Commando"
+        },
+        "TextToInclude": {
+          "FR": "Cassia a pour habitude de choisir elle-même les escouades d'élite. Augmente de X la létalité et la santé de l'escouade.",
+          "EN": "Cassia's habit of handpicking elite squads increases Squad Lethality and Health by X."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+0.5%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 135000
+          },
+          {
+            "level": 2,
+            "effect": "+1%",
+            "xpCost": 159000,
+            "manuscripts": 800,
+            "power": 270000
+          },
+          {
+            "level": 3,
+            "effect": "+1.5%",
+            "xpCost": 297600,
+            "manuscripts": 1500,
+            "power": 405000
+          },
+          {
+            "level": 4,
+            "effect": "+2%",
+            "xpCost": 436800,
+            "manuscripts": 2200,
+            "power": 540000
+          },
+          {
+            "level": 5,
+            "effect": "+2.5%",
+            "xpCost": 595800,
+            "manuscripts": 3000,
+            "power": 675000
+          },
+          {
+            "level": 6,
+            "effect": "+3%",
+            "xpCost": 754800,
+            "manuscripts": 3800,
+            "power": 810000
+          },
+          {
+            "level": 7,
+            "effect": "+3.5%",
+            "xpCost": 894000,
+            "manuscripts": 4500,
+            "power": 945000
+          },
+          {
+            "level": 8,
+            "effect": "+4%",
+            "xpCost": 1033200,
+            "manuscripts": 5200,
+            "power": 1080000
+          },
+          {
+            "level": 9,
+            "effect": "+4.5%",
+            "xpCost": 1192200,
+            "manuscripts": 6000,
+            "power": 1215000
+          },
+          {
+            "level": 10,
+            "effect": "+5%",
+            "xpCost": 1351200,
+            "manuscripts": 6800,
+            "power": 1350000
+          },
+          {
+            "level": 11,
+            "effect": "+5.5%",
+            "xpCost": 1490400,
+            "manuscripts": 7500,
+            "power": 1485000
+          },
+          {
+            "level": 12,
+            "effect": "+6%",
+            "xpCost": 1629000,
+            "manuscripts": 8200,
+            "power": 1620000
+          },
+          {
+            "level": 13,
+            "effect": "+6.5%",
+            "xpCost": 1788000,
+            "manuscripts": 9000,
+            "power": 1755000
+          },
+          {
+            "level": 14,
+            "effect": "+7%",
+            "xpCost": 2086200,
+            "manuscripts": 10500,
+            "power": 1890000
+          },
+          {
+            "level": 15,
+            "effect": "+7.5%",
+            "xpCost": 2384400,
+            "manuscripts": 12000,
+            "power": 2025000
+          },
+          {
+            "level": 16,
+            "effect": "+8%",
+            "xpCost": 2384400,
+            "manuscripts": 12000,
+            "power": 2160000
+          },
+          {
+            "level": 17,
+            "effect": "+8.5%",
+            "xpCost": 2682600,
+            "manuscripts": 13500,
+            "power": 2295000
+          },
+          {
+            "level": 18,
+            "effect": "+9%",
+            "xpCost": 2682600,
+            "manuscripts": 13500,
+            "power": 2430000
+          },
+          {
+            "level": 19,
+            "effect": "+9.5%",
+            "xpCost": 2980800,
+            "manuscripts": 15000,
+            "power": 2565000
+          },
+          {
+            "level": 20,
+            "effect": "+10%",
+            "xpCost": 2980800,
+            "manuscripts": 15000,
+            "power": 2700000
+          }
+        ]
+      },
+      {
+        "id": "inspiring_mobilization",
+        "name": {
+          "EN": "Inspiring Mobilization",
+          "FR": "Mobilisation Inspirante"
+        },
+        "TextToInclude": {
+          "FR": "Cassia a des visions enthousiastes d'une société post-or véritable. Augmente de X la capacité d'escouade de ralliement.",
+          "EN": "Cassia's inspiring visions of a post-Truegold society have helped her boost Rally Squad Capacity by X."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+5,000",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 150000
+          },
+          {
+            "level": 2,
+            "effect": "+10,000",
+            "xpCost": 179400,
+            "manuscripts": 800,
+            "power": 300000
+          },
+          {
+            "level": 3,
+            "effect": "+15,000",
+            "xpCost": 336600,
+            "manuscripts": 1500,
+            "power": 450000
+          },
+          {
+            "level": 4,
+            "effect": "+20,000",
+            "xpCost": 493800,
+            "manuscripts": 2200,
+            "power": 600000
+          },
+          {
+            "level": 5,
+            "effect": "+25,000",
+            "xpCost": 673800,
+            "manuscripts": 3000,
+            "power": 750000
+          },
+          {
+            "level": 6,
+            "effect": "+30,000",
+            "xpCost": 853200,
+            "manuscripts": 3800,
+            "power": 900000
+          },
+          {
+            "level": 7,
+            "effect": "+35,000",
+            "xpCost": 1010400,
+            "manuscripts": 4500,
+            "power": 1050000
+          },
+          {
+            "level": 8,
+            "effect": "+40,000",
+            "xpCost": 1167600,
+            "manuscripts": 5200,
+            "power": 1200000
+          },
+          {
+            "level": 9,
+            "effect": "+45,000",
+            "xpCost": 1347600,
+            "manuscripts": 6000,
+            "power": 1350000
+          },
+          {
+            "level": 10,
+            "effect": "+50,000",
+            "xpCost": 1527600,
+            "manuscripts": 6800,
+            "power": 1500000
+          },
+          {
+            "level": 11,
+            "effect": "+55,000",
+            "xpCost": 1684800,
+            "manuscripts": 7500,
+            "power": 1650000
+          },
+          {
+            "level": 12,
+            "effect": "+60,000",
+            "xpCost": 1842000,
+            "manuscripts": 8200,
+            "power": 1800000
+          },
+          {
+            "level": 13,
+            "effect": "+65,000",
+            "xpCost": 2021400,
+            "manuscripts": 9000,
+            "power": 1950000
+          },
+          {
+            "level": 14,
+            "effect": "+70,000",
+            "xpCost": 2358600,
+            "manuscripts": 10500,
+            "power": 2100000
+          },
+          {
+            "level": 15,
+            "effect": "+75,000",
+            "xpCost": 2695200,
+            "manuscripts": 12000,
+            "power": 2250000
+          },
+          {
+            "level": 16,
+            "effect": "+80,000",
+            "xpCost": 2695200,
+            "manuscripts": 12000,
+            "power": 2400000
+          },
+          {
+            "level": 17,
+            "effect": "+85,000",
+            "xpCost": 3032400,
+            "manuscripts": 13500,
+            "power": 2550000
+          },
+          {
+            "level": 18,
+            "effect": "+90,000",
+            "xpCost": 3032400,
+            "manuscripts": 13500,
+            "power": 2700000
+          },
+          {
+            "level": 19,
+            "effect": "+95,000",
+            "xpCost": 3369600,
+            "manuscripts": 15000,
+            "power": 2850000
+          },
+          {
+            "level": 20,
+            "effect": "+100,000",
+            "xpCost": 3369600,
+            "manuscripts": 15000,
+            "power": 3000000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        2.1,
+        2.2,
+        2.3,
+        2.4,
+        2.5,
+        2.6,
+        2.7,
+        2.8,
+        2.9,
+        3.8,
+        3.9,
+        4.0,
+        4.1,
+        4.2,
+        4.3,
+        4.4,
+        4.5,
+        4.6,
+        4.7,
+        5.6,
+        5.7,
+        5.8,
+        5.9,
+        6.0,
+        6.1,
+        6.2,
+        6.3,
+        6.4,
+        6.5,
+        7.4,
+        7.5,
+        7.6,
+        7.7,
+        7.8,
+        7.9,
+        8.0,
+        8.1,
+        8.2,
+        8.3,
+        9.2,
+        9.3,
+        9.4,
+        9.5,
+        9.6,
+        9.7,
+        9.8,
+        9.9,
+        10.0,
+        10.1,
+        11.0,
+        11.1,
+        11.2,
+        11.3,
+        11.4,
+        11.5,
+        11.6,
+        11.7,
+        11.8,
+        11.9,
+        12.8,
+        12.9,
+        13.0,
+        13.1,
+        13.2,
+        13.3,
+        13.4,
+        13.5,
+        13.6,
+        13.7,
+        14.6,
+        14.7,
+        14.8,
+        14.9,
+        15.0,
+        15.1,
+        15.2,
+        15.3,
+        15.4,
+        15.5,
+        16.4,
+        16.5,
+        16.6,
+        16.7,
+        16.8,
+        16.9,
+        17.0,
+        17.1,
+        17.2,
+        17.3,
+        18.2,
+        18.3,
+        18.4,
+        18.5,
+        18.6,
+        18.7,
+        18.8,
+        18.9,
+        19.0,
+        19.1,
+        20.0
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 20,
+          "lockedBonus": 3.0
+        },
+        {
+          "level": 20,
+          "emblems": 40,
+          "lockedBonus": 4.8
+        },
+        {
+          "level": 30,
+          "emblems": 80,
+          "lockedBonus": 6.6
+        },
+        {
+          "level": 40,
+          "emblems": 120,
+          "lockedBonus": 8.4
+        },
+        {
+          "level": 50,
+          "emblems": 160,
+          "lockedBonus": 10.2
+        },
+        {
+          "level": 60,
+          "emblems": 200,
+          "lockedBonus": 12.0
+        },
+        {
+          "level": 70,
+          "emblems": 240,
+          "lockedBonus": 13.8
+        },
+        {
+          "level": 80,
+          "emblems": 280,
+          "lockedBonus": 15.6
+        },
+        {
+          "level": 90,
+          "emblems": 320,
+          "lockedBonus": 17.4
+        },
+        {
+          "level": 100,
+          "emblems": 360,
+          "lockedBonus": 19.1
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "guinevere",
+    "name": {
+      "EN": "Guinevere",
+      "FR": "Guinevere"
+    },
+    "title": {
+      "EN": "Queen of Holy Sword",
+      "FR": "Reine de l'Épée Sacrée"
+    },
+    "affinityBonus": {
+      "EN": "Squad Lethality & Health Bonus",
+      "FR": "Bonus Létalité & Santé d'Escouade"
+    },
+    "TextToInclude": {
+      "FR": "Létalité des escouades : +X%<br>Santé des escouades +X%",
+      "EN": "Squads' Lethality and Health, up to +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 1600,
+        "emblems": 12,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 2600,
+        "emblems": 24,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 3650,
+        "emblems": 36,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 5200,
+        "emblems": 48,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 7250,
+        "emblems": 60,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 9750,
+        "emblems": 72,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 12250,
+        "emblems": 84,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 14750,
+        "emblems": 96,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 17250,
+        "emblems": 108,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 19750,
+        "emblems": 120,
+        "bonus": 15
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Holy Sword Domain",
+        "FR": "Domaine de l'Épée Sacrée"
+      },
+      "TextToInclude": {
+        "FR": "Guinevere peut utiliser une puissance accrue à proximité de l'Épée sacrée, augmentant l'Attaque des troupes de +X% et la Défense de +X% lors du Choc du Glaive sacré et de la Ligue d'élite de l'Épée sacrée.",
+        "EN": "When near the Holy Sword, Guinevere channels immense power, granting Squads +X% Attack and +X% Defense during the Swordland Showdown and Swordland Summit League."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "2"
+        },
+        {
+          "level": 2,
+          "effect": "4"
+        },
+        {
+          "level": 3,
+          "effect": "6"
+        },
+        {
+          "level": 4,
+          "effect": "9"
+        },
+        {
+          "level": 5,
+          "effect": "12"
+        },
+        {
+          "level": 6,
+          "effect": "15"
+        },
+        {
+          "level": 7,
+          "effect": "18"
+        },
+        {
+          "level": 8,
+          "effect": "21"
+        },
+        {
+          "level": 9,
+          "effect": "24"
+        },
+        {
+          "level": 10,
+          "effect": "27"
+        },
+        {
+          "level": 11,
+          "effect": "30"
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "max_efficiency",
+        "name": {
+          "EN": "Max Efficiency",
+          "FR": "Efficacité décuplée"
+        },
+        "TextToInclude": {
+          "FR": "Guinevere prend toujours les meilleures décisions. Quantité de pièces de relique obtenue +X%.",
+          "EN": "Guinevere always makes the right choice. Relic Coins gains are increased by X%."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "10",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "20",
+            "xpCost": 25800,
+            "manuscripts": 300,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "30",
+            "xpCost": 51600,
+            "manuscripts": 600,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "40",
+            "xpCost": 77400,
+            "manuscripts": 900,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "50",
+            "xpCost": 103200,
+            "manuscripts": 1200,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "60",
+            "xpCost": 129200,
+            "manuscripts": 1500,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "70",
+            "xpCost": 155143,
+            "manuscripts": 1800,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "80",
+            "xpCost": 181050,
+            "manuscripts": 2100,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "90",
+            "xpCost": 206933,
+            "manuscripts": 2400,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "100",
+            "xpCost": 232800,
+            "manuscripts": 2700,
+            "power": 0
+          }
+        ]
+      },
+      {
+        "id": "merciful_heart",
+        "name": {
+          "EN": "Merciful Heart",
+          "FR": "Cœur Miséricordieux"
+        },
+        "TextToInclude": {
+          "FR": "Guinevere ne peut ignorer les blessés. A chaque Choc du Glaive sacré et Ligue d'élite de l'Épée sacrée, X soldats peuvent être soignés gratuitement immédiatement.",
+          "EN": "Guinevere cannot turn a blind eye to the wounded. She instantly heals X soldiers for free in every Swordland Showdown and Swordland Summit League."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "100,000",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "200,000",
+            "xpCost": 53400,
+            "manuscripts": 500,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "300,000",
+            "xpCost": 107200,
+            "manuscripts": 1000,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "400,000",
+            "xpCost": 160800,
+            "manuscripts": 1500,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "500,000",
+            "xpCost": 214560,
+            "manuscripts": 2000,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "600,000",
+            "xpCost": 268400,
+            "manuscripts": 2500,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "700,000",
+            "xpCost": 322114,
+            "manuscripts": 3000,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "800,000",
+            "xpCost": 375900,
+            "manuscripts": 3500,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "900,000",
+            "xpCost": 429600,
+            "manuscripts": 4000,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "1,000,000",
+            "xpCost": 483360,
+            "manuscripts": 4500,
+            "power": 0
+          }
+        ]
+      },
+      {
+        "id": "royal_guidance",
+        "name": {
+          "EN": "Royal Guidance",
+          "FR": "Guidance de l'autorité royale"
+        },
+        "TextToInclude": {
+          "FR": "Guinevere donne les ordres de combats les plus clairs à ses troupes, augmentant la Létalité des troupes de +X% et leurs PV de +X% lors du Choc du Glaive sacré et de la ligue d'élite de l'Épée sacrée.",
+          "EN": "Guinevere issues precise combat orders, granting Squads participating in Swordland Showdown and Swordland Summit League +X% Lethality and +X% Health."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "1.5",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "3",
+            "xpCost": 27600,
+            "manuscripts": 200,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "4.5",
+            "xpCost": 64400,
+            "manuscripts": 500,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "6",
+            "xpCost": 96600,
+            "manuscripts": 700,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "7.5",
+            "xpCost": 132480,
+            "manuscripts": 1000,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "9",
+            "xpCost": 165600,
+            "manuscripts": 1200,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "10.5",
+            "xpCost": 201086,
+            "manuscripts": 1500,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "12",
+            "xpCost": 234600,
+            "manuscripts": 1700,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "13.5",
+            "xpCost": 269867,
+            "manuscripts": 2000,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "15",
+            "xpCost": 306480,
+            "manuscripts": 2300,
+            "power": 0
+          },
+          {
+            "level": 11,
+            "effect": "16.5",
+            "xpCost": 341455,
+            "manuscripts": 2500,
+            "power": 0
+          },
+          {
+            "level": 12,
+            "effect": "18",
+            "xpCost": 375200,
+            "manuscripts": 2700,
+            "power": 0
+          },
+          {
+            "level": 13,
+            "effect": "19.5",
+            "xpCost": 410123,
+            "manuscripts": 3000,
+            "power": 0
+          },
+          {
+            "level": 14,
+            "effect": "21",
+            "xpCost": 449914,
+            "manuscripts": 3500,
+            "power": 0
+          },
+          {
+            "level": 15,
+            "effect": "22.5",
+            "xpCost": 493600,
+            "manuscripts": 4000,
+            "power": 0
+          },
+          {
+            "level": 16,
+            "effect": "24",
+            "xpCost": 531825,
+            "manuscripts": 4000,
+            "power": 0
+          },
+          {
+            "level": 17,
+            "effect": "25.5",
+            "xpCost": 573671,
+            "manuscripts": 4500,
+            "power": 0
+          },
+          {
+            "level": 18,
+            "effect": "27",
+            "xpCost": 610867,
+            "manuscripts": 4500,
+            "power": 0
+          },
+          {
+            "level": 19,
+            "effect": "28.5",
+            "xpCost": 652926,
+            "manuscripts": 5100,
+            "power": 0
+          },
+          {
+            "level": 20,
+            "effect": "30",
+            "xpCost": 690780,
+            "manuscripts": 5100,
+            "power": 0
+          }
+        ]
+      },
+      {
+        "id": "call_of_round_table",
+        "name": {
+          "EN": "Call of Round Table",
+          "FR": "Appel de la Table Ronde"
+        },
+        "TextToInclude": {
+          "FR": "Guinevere est déterminée à obtenir l'Épée sacrée et rassemblera plus de troupes pour la conquérir. Ralliement Max augmenté de X lors du Choc du Glaive et de la Ligue d'élite de l'Épée sacrée.",
+          "EN": "Guinevere is determined to secure the Holy Sword and rallies more Squads to her cause. Increases Rally Capacity by X during Swordland Showdown and Swordland Summit League."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "7,500",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "15,000",
+            "xpCost": 46200,
+            "manuscripts": 300,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "22,500",
+            "xpCost": 103200,
+            "manuscripts": 700,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "30,000",
+            "xpCost": 155100,
+            "manuscripts": 1000,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "37,500",
+            "xpCost": 210960,
+            "manuscripts": 1400,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "45,000",
+            "xpCost": 269000,
+            "manuscripts": 1800,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "52,500",
+            "xpCost": 323829,
+            "manuscripts": 2100,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "60,000",
+            "xpCost": 376650,
+            "manuscripts": 2400,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "67,500",
+            "xpCost": 431467,
+            "manuscripts": 2800,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "75,000",
+            "xpCost": 487800,
+            "manuscripts": 3200,
+            "power": 0
+          },
+          {
+            "level": 11,
+            "effect": "82,500",
+            "xpCost": 542400,
+            "manuscripts": 3500,
+            "power": 0
+          },
+          {
+            "level": 12,
+            "effect": "90,000",
+            "xpCost": 595700,
+            "manuscripts": 3800,
+            "power": 0
+          },
+          {
+            "level": 13,
+            "effect": "97,500",
+            "xpCost": 650308,
+            "manuscripts": 4200,
+            "power": 0
+          },
+          {
+            "level": 14,
+            "effect": "105,000",
+            "xpCost": 712714,
+            "manuscripts": 4900,
+            "power": 0
+          },
+          {
+            "level": 15,
+            "effect": "112,500",
+            "xpCost": 783360,
+            "manuscripts": 5700,
+            "power": 0
+          },
+          {
+            "level": 16,
+            "effect": "120,000",
+            "xpCost": 845175,
+            "manuscripts": 5700,
+            "power": 0
+          },
+          {
+            "level": 17,
+            "effect": "127,500",
+            "xpCost": 912494,
+            "manuscripts": 6400,
+            "power": 0
+          },
+          {
+            "level": 18,
+            "effect": "135,000",
+            "xpCost": 972333,
+            "manuscripts": 6400,
+            "power": 0
+          },
+          {
+            "level": 19,
+            "effect": "142,500",
+            "xpCost": 1037368,
+            "manuscripts": 7100,
+            "power": 0
+          },
+          {
+            "level": 20,
+            "effect": "150,000",
+            "xpCost": 1095900,
+            "manuscripts": 7100,
+            "power": 0
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.17,
+        2.85,
+        2.93,
+        3,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.32,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.67,
+        9.75,
+        9.82,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.02,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.37,
+        12.45,
+        12.52,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        12.98,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 12,
+          "lockedBonus": 2.25
+        },
+        {
+          "level": 20,
+          "emblems": 24,
+          "lockedBonus": 3.61
+        },
+        {
+          "level": 30,
+          "emblems": 36,
+          "lockedBonus": 4.96
+        },
+        {
+          "level": 40,
+          "emblems": 48,
+          "lockedBonus": 6.31
+        },
+        {
+          "level": 50,
+          "emblems": 60,
+          "lockedBonus": 7.66
+        },
+        {
+          "level": 60,
+          "emblems": 72,
+          "lockedBonus": 9
+        },
+        {
+          "level": 70,
+          "emblems": 84,
+          "lockedBonus": 10.35
+        },
+        {
+          "level": 80,
+          "emblems": 96,
+          "lockedBonus": 11.71
+        },
+        {
+          "level": 90,
+          "emblems": 108,
+          "lockedBonus": 13.06
+        },
+        {
+          "level": 100,
+          "emblems": 120,
+          "lockedBonus": 14.33
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "wilson",
+    "name": {
+      "EN": "Wilson",
+      "FR": "Wilson"
+    },
+    "title": {
+      "EN": "Royal Herald",
+      "FR": "Héraut royal"
+    },
+    "affinityBonus": {
+      "EN": "Squad Attack and Defense",
+      "FR": "Attaque et défense des escouades"
+    },
+    "TextToInclude": {
+      "FR": "Bonus d'attaque et de défense des escouades : +X%",
+      "EN": "Squad Attack and Defense: +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 1.05
+      },
+      {
+        "level": 10,
+        "affinity": 640,
+        "emblems": 6,
+        "bonus": 1.9
+      },
+      {
+        "level": 20,
+        "affinity": 1040,
+        "emblems": 12,
+        "bonus": 2.8
+      },
+      {
+        "level": 30,
+        "affinity": 1460,
+        "emblems": 18,
+        "bonus": 3.7
+      },
+      {
+        "level": 40,
+        "affinity": 2080,
+        "emblems": 24,
+        "bonus": 4.6
+      },
+      {
+        "level": 50,
+        "affinity": 2900,
+        "emblems": 30,
+        "bonus": 5.5
+      },
+      {
+        "level": 60,
+        "affinity": 3900,
+        "emblems": 36,
+        "bonus": 6.4
+      },
+      {
+        "level": 70,
+        "affinity": 4900,
+        "emblems": 42,
+        "bonus": 7.3
+      },
+      {
+        "level": 80,
+        "affinity": 5900,
+        "emblems": 48,
+        "bonus": 8.2
+      },
+      {
+        "level": 90,
+        "affinity": 6900,
+        "emblems": 54,
+        "bonus": 9.1
+      },
+      {
+        "level": 100,
+        "affinity": 7900,
+        "emblems": 60,
+        "bonus": 10
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Trade Decree",
+        "FR": "Décret Commercial"
+      },
+      "TextToInclude": {
+        "FR": "Wilson transmet toujours les dernières réglementations commerciales, réduisant de X% le prix des articles au magasin de l'Alliance. De plus, les récompenses du coffre quotidien d'activité personnelle sont augmentées de X%",
+        "EN": "Wilson always delivers the latest trade regulations on time, reducing prices in the Alliance Shop by X%; additionally increases Personal Activity Triumph Chest rewards by X%."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "(5;20)"
+        },
+        {
+          "level": 2,
+          "effect": "(5;28)"
+        },
+        {
+          "level": 3,
+          "effect": "(5;36)"
+        },
+        {
+          "level": 4,
+          "effect": "(5;44)"
+        },
+        {
+          "level": 5,
+          "effect": "(5;52)"
+        },
+        {
+          "level": 6,
+          "effect": "(10;60)"
+        },
+        {
+          "level": 7,
+          "effect": "(10;68)"
+        },
+        {
+          "level": 8,
+          "effect": "(10;76)"
+        },
+        {
+          "level": 9,
+          "effect": "(10;84)"
+        },
+        {
+          "level": 10,
+          "effect": "(10;92)"
+        },
+        {
+          "level": 11,
+          "effect": "(15;100)"
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "mobilization_master",
+        "name": {
+          "EN": "Mobilization Master",
+          "FR": "Maître de la Mobilisation"
+        },
+        "TextToInclude": {
+          "FR": "Les encouragements de Wilson motivent les membres de l'alliance. Points de Mobilisation de l'Alliance augmentés de X% et X palier(s) supplémentaire(s) ajouté(s) aux jalons.",
+          "EN": "Wilson's encouragement fuels the drive of all allies. Increases Alliance Mobilization points by X%, and Milestones gain X extra tier(s)."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(2;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "(4;1)",
+            "xpCost": 25800,
+            "manuscripts": 300,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "(6;1)",
+            "xpCost": 51600,
+            "manuscripts": 600,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "(8;1)",
+            "xpCost": 77400,
+            "manuscripts": 900,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "(10;1)",
+            "xpCost": 103200,
+            "manuscripts": 1200,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "(12;2)",
+            "xpCost": 129200,
+            "manuscripts": 1500,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "(14;2)",
+            "xpCost": 155143,
+            "manuscripts": 1800,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "(16;2)",
+            "xpCost": 181050,
+            "manuscripts": 2100,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "(18;2)",
+            "xpCost": 206933,
+            "manuscripts": 2400,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "(20;3)",
+            "xpCost": 232800,
+            "manuscripts": 2700,
+            "power": 0
+          }
+        ]
+      },
+      {
+        "id": "championship_publicity",
+        "name": {
+          "EN": "Championship Publicity",
+          "FR": "Propagande de Championnat"
+        },
+        "TextToInclude": {
+          "FR": "Wilson répand la nouvelle du Championnat de l'Alliance sur tout le continent, attirant de nombreux sponsors. Au Championnat de l'Alliance, le nombre d'insignes de championnat obtenus est augmenté de X et le nombre d'articles supplémentaires au magasin du championnat est augmenté de X.",
+          "EN": "Wilson has spread the word of the Alliance Championship across the continent, attracting a swarm of sponsors. Increases Championship Badges earned during the event by X%, and the Championship Shop gains X extra item(s)."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(5;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "(10;1)",
+            "xpCost": 25800,
+            "manuscripts": 300,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "(15;1)",
+            "xpCost": 51600,
+            "manuscripts": 600,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "(20;1)",
+            "xpCost": 77400,
+            "manuscripts": 900,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "(25;1)",
+            "xpCost": 103200,
+            "manuscripts": 1200,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "(30;2)",
+            "xpCost": 129200,
+            "manuscripts": 1500,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "(35;2)",
+            "xpCost": 155143,
+            "manuscripts": 1800,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "(40;2)",
+            "xpCost": 181050,
+            "manuscripts": 2100,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "(45;2)",
+            "xpCost": 206933,
+            "manuscripts": 2400,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "(50;3)",
+            "xpCost": 232800,
+            "manuscripts": 2700,
+            "power": 0
+          }
+        ]
+      },
+      {
+        "id": "viking_bounty",
+        "name": {
+          "EN": "Viking Bounty",
+          "FR": "Prime Viking"
+        },
+        "TextToInclude": {
+          "FR": "Wilson transmet la prime sur les Vikings à chaque foyer de la ville, augmentant de X% les points gagnés lors des vengeances viking, et offrant une récompense de coffre pour 100 000 points gagnés, jusqu'à X coffres par saison.",
+          "EN": "Wilson spread word of the Viking bounties to every household in town, increasing points earned during the Viking Vengeance event by X%. For every 100,000 points earned, you gain one chest reward, up to X per event."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(5;2)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "(10;4)",
+            "xpCost": 25800,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "(15;6)",
+            "xpCost": 51600,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "(20;8)",
+            "xpCost": 77400,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "(25;10)",
+            "xpCost": 103200,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "(30;12)",
+            "xpCost": 129200,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "(35;14)",
+            "xpCost": 155143,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "(40;16)",
+            "xpCost": 181050,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "(45;18)",
+            "xpCost": 206933,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "(50;20)",
+            "xpCost": 232800,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "duel_sponsorship",
+        "name": {
+          "EN": "Duel Sponsorship",
+          "FR": "Parrainage de l'affrontement"
+        },
+        "TextToInclude": {
+          "FR": "Wilson apporte de bonnes nouvelles concernant les parrainages de l'Alliance. Les points que le chef gagne lors des rifs d'alliances sont augmentés de X% (hors événement empire marchand), et les récompenses de progression quotidiennes comportent X palier(s) supplémentaire(s).",
+          "EN": "Wilson brings excellent news regarding alliance sponsorships. Increases points earned by Governors in the Alliance Brawl by X% (excluding the Merchant Empire event), and daily progress rewards gain X extra tier(s)."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(5;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 0
+          },
+          {
+            "level": 2,
+            "effect": "(10;1)",
+            "xpCost": 51600,
+            "manuscripts": 500,
+            "power": 0
+          },
+          {
+            "level": 3,
+            "effect": "(15;1)",
+            "xpCost": 103200,
+            "manuscripts": 1000,
+            "power": 0
+          },
+          {
+            "level": 4,
+            "effect": "(20;1)",
+            "xpCost": 155100,
+            "manuscripts": 1500,
+            "power": 0
+          },
+          {
+            "level": 5,
+            "effect": "(25;1)",
+            "xpCost": 206880,
+            "manuscripts": 2000,
+            "power": 0
+          },
+          {
+            "level": 6,
+            "effect": "(30;2)",
+            "xpCost": 258800,
+            "manuscripts": 2500,
+            "power": 0
+          },
+          {
+            "level": 7,
+            "effect": "(35;2)",
+            "xpCost": 310629,
+            "manuscripts": 3000,
+            "power": 0
+          },
+          {
+            "level": 8,
+            "effect": "(40;2)",
+            "xpCost": 362400,
+            "manuscripts": 3500,
+            "power": 0
+          },
+          {
+            "level": 9,
+            "effect": "(45;2)",
+            "xpCost": 414267,
+            "manuscripts": 4000,
+            "power": 0
+          },
+          {
+            "level": 10,
+            "effect": "(50;3)",
+            "xpCost": 466080,
+            "manuscripts": 4500,
+            "power": 0
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.05,
+        1.1,
+        1.15,
+        1.2,
+        1.25,
+        1.3,
+        1.35,
+        1.4,
+        1.45,
+        1.9,
+        1.95,
+        2,
+        2.05,
+        2.1,
+        2.15,
+        2.2,
+        2.25,
+        2.3,
+        2.35,
+        2.8,
+        2.85,
+        2.9,
+        2.95,
+        3,
+        3.05,
+        3.1,
+        3.15,
+        3.2,
+        3.25,
+        3.7,
+        3.75,
+        3.8,
+        3.85,
+        3.9,
+        3.95,
+        4,
+        4.05,
+        4.1,
+        4.15,
+        4.6,
+        4.65,
+        4.7,
+        4.75,
+        4.8,
+        4.85,
+        4.9,
+        4.95,
+        5,
+        5.05,
+        5.5,
+        5.55,
+        5.6,
+        5.65,
+        5.7,
+        5.75,
+        5.8,
+        5.85,
+        5.9,
+        5.95,
+        6.4,
+        6.45,
+        6.5,
+        6.55,
+        6.6,
+        6.65,
+        6.7,
+        6.75,
+        6.8,
+        6.85,
+        7.3,
+        7.35,
+        7.4,
+        7.45,
+        7.5,
+        7.55,
+        7.6,
+        7.65,
+        7.7,
+        7.75,
+        8.2,
+        8.25,
+        8.3,
+        8.35,
+        8.4,
+        8.45,
+        8.5,
+        8.55,
+        8.6,
+        8.65,
+        9.1,
+        9.15,
+        9.2,
+        9.25,
+        9.3,
+        9.35,
+        9.4,
+        9.45,
+        9.5,
+        9.55,
+        10
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 6,
+          "lockedBonus": 1.5
+        },
+        {
+          "level": 20,
+          "emblems": 12,
+          "lockedBonus": 2.4
+        },
+        {
+          "level": 30,
+          "emblems": 18,
+          "lockedBonus": 3.3
+        },
+        {
+          "level": 40,
+          "emblems": 24,
+          "lockedBonus": 4.2
+        },
+        {
+          "level": 50,
+          "emblems": 30,
+          "lockedBonus": 5.1
+        },
+        {
+          "level": 60,
+          "emblems": 36,
+          "lockedBonus": 6
+        },
+        {
+          "level": 70,
+          "emblems": 42,
+          "lockedBonus": 6.9
+        },
+        {
+          "level": 80,
+          "emblems": 48,
+          "lockedBonus": 7.8
+        },
+        {
+          "level": 90,
+          "emblems": 54,
+          "lockedBonus": 8.7
+        },
+        {
+          "level": 100,
+          "emblems": 60,
+          "lockedBonus": 9.55
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "isnor",
+    "name": {
+      "EN": "Isnor",
+      "FR": "Isnor"
+    },
+    "title": {
+      "EN": "Legendary Explorer",
+      "FR": "Explorateur Légendaire"
+    },
+    "affinityBonus": {
+      "EN": "Squad Lethality and Health",
+      "FR": "Létalité et Santé des escouades"
+    },
+    "TextToInclude": {
+      "FR": "Bonus de Létalité et de Santé des escouades : +X%",
+      "EN": "Squad Lethality and Health: +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 1440,
+        "emblems": 10,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 2340,
+        "emblems": 20,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 3290,
+        "emblems": 30,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 4680,
+        "emblems": 40,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 6530,
+        "emblems": 50,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 8780,
+        "emblems": 60,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 11030,
+        "emblems": 70,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 13280,
+        "emblems": 80,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 15530,
+        "emblems": 90,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 17780,
+        "emblems": 100,
+        "bonus": 15
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Old Hand",
+        "FR": "Vétéran"
+      },
+      "TextToInclude": {
+        "FR": "Après des années à explorer, Isnor est devenu un véritable expert en matière de ruines en tout genre. Augmente de X la Létalité et la Santé de ton Escouade au combat dans l'Éternité à Portée.",
+        "EN": "Isnor's years of exploration have made him a true expert in all kinds of ruins, increasing your Squad's Lethality and Health by X in Eternity's Reach battles."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "+2%",
+          "power": 72000
+        },
+        {
+          "level": 2,
+          "effect": "+4%",
+          "power": 144000
+        },
+        {
+          "level": 3,
+          "effect": "+6%",
+          "power": 216000
+        },
+        {
+          "level": 4,
+          "effect": "+9%",
+          "power": 288000
+        },
+        {
+          "level": 5,
+          "effect": "+12%",
+          "power": 360000
+        },
+        {
+          "level": 6,
+          "effect": "+15%",
+          "power": 432000
+        },
+        {
+          "level": 7,
+          "effect": "+18%",
+          "power": 504000
+        },
+        {
+          "level": 8,
+          "effect": "+21%",
+          "power": 576000
+        },
+        {
+          "level": 9,
+          "effect": "+24%",
+          "power": 648000
+        },
+        {
+          "level": 10,
+          "effect": "+27%",
+          "power": 720000
+        },
+        {
+          "level": 11,
+          "effect": "+30%",
+          "power": 792000
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "frontier_master",
+        "name": {
+          "EN": "Frontier Master",
+          "FR": "Maître Frontalier"
+        },
+        "TextToInclude": {
+          "FR": "Sous la direction d'Isnor, les escouades qui battent des Gardes Césarès dans l'Éternité à Portée gagnent X EXP bonus pour améliorer les Compétences Frontalières.",
+          "EN": "Under Isnor's leadership, squads that defeat Cesares Guards in Eternity's Reach gain X extra XP for Frontier Skill upgrades."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+5%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "+10%",
+            "xpCost": 25800,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "+15%",
+            "xpCost": 51600,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "+20%",
+            "xpCost": 77400,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "+25%",
+            "xpCost": 103200,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "+30%",
+            "xpCost": 129200,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "+35%",
+            "xpCost": 155143,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "+40%",
+            "xpCost": 181050,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "+45%",
+            "xpCost": 206933,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "+50%",
+            "xpCost": 232800,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "survival_skills",
+        "name": {
+          "EN": "Survival Skills",
+          "FR": "Capacités de Survie"
+        },
+        "TextToInclude": {
+          "FR": "Isnor a la prévoyance d'apporter des trousses de soin sur le terrain. Augmente de X le Déploiement Max dans l'Éternité à Portée et réduit de X la récupération des héros après une défaite.",
+          "EN": "Isnor has the foresight to bring along battlefield first aid supplies, increasing Squad Deployment Capacity in Eternity's Reach by X and shortening hero recovery after defeat by X."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(5,000;6%)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "(10,000;12%)",
+            "xpCost": 36000,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "(15,000;18%)",
+            "xpCost": 72400,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "(20,000;24%)",
+            "xpCost": 108600,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "(25,000;30%)",
+            "xpCost": 144960,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "(30,000;36%)",
+            "xpCost": 181200,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "(35,000;42%)",
+            "xpCost": 217371,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "(40,000;48%)",
+            "xpCost": 253650,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "(45,000;54%)",
+            "xpCost": 289867,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "(50,000;60%)",
+            "xpCost": 326160,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "unexpected_benefits",
+        "name": {
+          "EN": "Unexpected Benefits",
+          "FR": "Avantages Surprenants"
+        },
+        "TextToInclude": {
+          "FR": "Ce n'est pas pour rien qu'Isnor a la réputation d'être chanceux. Il trouve toujours le moyen d'obtenir X Plans de Talisman en obtenant 200 000 Minerais de Cuivre dans l'Éternité à Portée.",
+          "EN": "Isnor is not known as lucky for nothing, always finding ways to obtain X Charm Designs upon obtaining 200,000 Copper Ore in the Eternity's Reach event."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "6",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 70000
+          },
+          {
+            "level": 2,
+            "effect": "12",
+            "xpCost": 138000,
+            "manuscripts": 1000,
+            "power": 140000
+          },
+          {
+            "level": 3,
+            "effect": "18",
+            "xpCost": 276000,
+            "manuscripts": 2000,
+            "power": 210000
+          },
+          {
+            "level": 4,
+            "effect": "24",
+            "xpCost": 414300,
+            "manuscripts": 3000,
+            "power": 280000
+          },
+          {
+            "level": 5,
+            "effect": "30",
+            "xpCost": 552480,
+            "manuscripts": 4000,
+            "power": 350000
+          },
+          {
+            "level": 6,
+            "effect": "36",
+            "xpCost": 690800,
+            "manuscripts": 5000,
+            "power": 420000
+          },
+          {
+            "level": 7,
+            "effect": "42",
+            "xpCost": 829029,
+            "manuscripts": 6000,
+            "power": 490000
+          },
+          {
+            "level": 8,
+            "effect": "48",
+            "xpCost": 967200,
+            "manuscripts": 7000,
+            "power": 560000
+          },
+          {
+            "level": 9,
+            "effect": "54",
+            "xpCost": 1105467,
+            "manuscripts": 8000,
+            "power": 630000
+          },
+          {
+            "level": 10,
+            "effect": "60",
+            "xpCost": 1243680,
+            "manuscripts": 9000,
+            "power": 700000
+          }
+        ]
+      },
+      {
+        "id": "backchannels",
+        "name": {
+          "EN": "Backchannels",
+          "FR": "Sources Parallèles"
+        },
+        "TextToInclude": {
+          "FR": "Grâce à divers moyens, Isnor continuera d'obtenir X Minerai(s) de Cuivre par minute. Il obtiendra aussi X Guide(s) des Talismans bonus en sécurisant 200 000 Minerais de Cuivre dans l'Éternité à Portée.",
+          "EN": "Isnor will continue to obtain Copper Ore through various channels at X per minute. He will also obtain X additional Charm Guide(s) on securing 200,000 Copper Ore in the Eternity's Reach event."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(500;10)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 98000
+          },
+          {
+            "level": 2,
+            "effect": "(1,000;20)",
+            "xpCost": 186600,
+            "manuscripts": 1200,
+            "power": 196000
+          },
+          {
+            "level": 3,
+            "effect": "(1,500;30)",
+            "xpCost": 373200,
+            "manuscripts": 2400,
+            "power": 294000
+          },
+          {
+            "level": 4,
+            "effect": "(2,000;40)",
+            "xpCost": 559800,
+            "manuscripts": 3600,
+            "power": 392000
+          },
+          {
+            "level": 5,
+            "effect": "(2,500;50)",
+            "xpCost": 746400,
+            "manuscripts": 4800,
+            "power": 490000
+          },
+          {
+            "level": 6,
+            "effect": "(3,000;60)",
+            "xpCost": 933000,
+            "manuscripts": 6000,
+            "power": 588000
+          },
+          {
+            "level": 7,
+            "effect": "(3,500;70)",
+            "xpCost": 1119600,
+            "manuscripts": 7200,
+            "power": 686000
+          },
+          {
+            "level": 8,
+            "effect": "(4,000;80)",
+            "xpCost": 1306200,
+            "manuscripts": 8400,
+            "power": 784000
+          },
+          {
+            "level": 9,
+            "effect": "(4,500;90)",
+            "xpCost": 1492800,
+            "manuscripts": 9600,
+            "power": 882000
+          },
+          {
+            "level": 10,
+            "effect": "(5,000;100)",
+            "xpCost": 1679400,
+            "manuscripts": 10800,
+            "power": 980000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.18,
+        2.85,
+        2.93,
+        3,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.33,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.68,
+        9.75,
+        9.83,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.03,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.38,
+        12.45,
+        12.53,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        12.98,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 10,
+          "lockedBonus": 2.25
+        },
+        {
+          "level": 20,
+          "emblems": 20,
+          "lockedBonus": 3.6
+        },
+        {
+          "level": 30,
+          "emblems": 30,
+          "lockedBonus": 4.95
+        },
+        {
+          "level": 40,
+          "emblems": 40,
+          "lockedBonus": 6.3
+        },
+        {
+          "level": 50,
+          "emblems": 50,
+          "lockedBonus": 7.65
+        },
+        {
+          "level": 60,
+          "emblems": 60,
+          "lockedBonus": 9
+        },
+        {
+          "level": 70,
+          "emblems": 70,
+          "lockedBonus": 10.35
+        },
+        {
+          "level": 80,
+          "emblems": 80,
+          "lockedBonus": 11.7
+        },
+        {
+          "level": 90,
+          "emblems": 90,
+          "lockedBonus": 13.05
+        },
+        {
+          "level": 100,
+          "emblems": 100,
+          "lockedBonus": 14.4
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "aena",
+    "name": {
+      "EN": "Aena",
+      "FR": "Aena"
+    },
+    "title": {
+      "EN": "Caravan Queen",
+      "FR": "Reine Caravanière"
+    },
+    "affinityBonus": {
+      "EN": "Squad Attack and Defense",
+      "FR": "Attaque et Défense des escouades"
+    },
+    "TextToInclude": {
+      "FR": "Bonus d'Attaque et de Défense des escouades : +X%",
+      "EN": "Squad Attack and Defense: +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 960,
+        "emblems": 8,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 1560,
+        "emblems": 16,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 2190,
+        "emblems": 24,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 3120,
+        "emblems": 32,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 4350,
+        "emblems": 40,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 5850,
+        "emblems": 48,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 7350,
+        "emblems": 56,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 8850,
+        "emblems": 64,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 10350,
+        "emblems": 72,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 11850,
+        "emblems": 80,
+        "bonus": 15
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Beneficent Mogul",
+        "FR": "Moghol Généreux"
+      },
+      "TextToInclude": {
+        "FR": "Aena soutient généreusement ses propres caravaniers. Augmente de X l'Attaque et la Défense de l'Escouade lorsqu'elle subit ou mène des pillages.",
+        "EN": "Aena's generous support of her own caravaneers increases Squad's Attack and Defense by X when suffering or conducting raids."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "+2%",
+          "power": 58000
+        },
+        {
+          "level": 2,
+          "effect": "+4%",
+          "power": 116000
+        },
+        {
+          "level": 3,
+          "effect": "+6%",
+          "power": 174000
+        },
+        {
+          "level": 4,
+          "effect": "+9%",
+          "power": 232000
+        },
+        {
+          "level": 5,
+          "effect": "+12%",
+          "power": 290000
+        },
+        {
+          "level": 6,
+          "effect": "+15%",
+          "power": 348000
+        },
+        {
+          "level": 7,
+          "effect": "+18%",
+          "power": 406000
+        },
+        {
+          "level": 8,
+          "effect": "+21%",
+          "power": 464000
+        },
+        {
+          "level": 9,
+          "effect": "+24%",
+          "power": 522000
+        },
+        {
+          "level": 10,
+          "effect": "+27%",
+          "power": 580000
+        },
+        {
+          "level": 11,
+          "effect": "+30%",
+          "power": 638000
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "shortcuts",
+        "name": {
+          "EN": "Shortcuts",
+          "FR": "Raccourcis"
+        },
+        "TextToInclude": {
+          "FR": "Aena maîtrise les routes secrètes des caravanes. Réduit de X les temps de trajet. Sa solide réputation auprès des clients lui octroie +X actualisations gratuites par caravane.",
+          "EN": "Aena's mastery of secret caravan routes shortens journey times by X. Her resulting strong reputation with clients allows X more free refreshes per caravan."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(2%;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "(4%;1)",
+            "xpCost": 25800,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "(6%;1)",
+            "xpCost": 51600,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "(8%;1)",
+            "xpCost": 77400,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "(10%;1)",
+            "xpCost": 103200,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "(12%;2)",
+            "xpCost": 129200,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "(14%;2)",
+            "xpCost": 155143,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "(16%;2)",
+            "xpCost": 181050,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "(18%;2)",
+            "xpCost": 206933,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "(20%;3)",
+            "xpCost": 232800,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "finders_keepers",
+        "name": {
+          "EN": "Finder's Keepers",
+          "FR": "Qui Trouve, Garde"
+        },
+        "TextToInclude": {
+          "FR": "Aena a un don exceptionnel pour dénicher des trésors cachés. Octroie X de chances de trouver 1 objet de cargaison bonus lors des pillages réussis.",
+          "EN": "Aena's extraordinary instincts for hidden treasure gives a X chance of finding 1 extra cargo item during successful raids."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "10%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 18000
+          },
+          {
+            "level": 2,
+            "effect": "20%",
+            "xpCost": 36000,
+            "manuscripts": 300,
+            "power": 36000
+          },
+          {
+            "level": 3,
+            "effect": "30%",
+            "xpCost": 72400,
+            "manuscripts": 600,
+            "power": 54000
+          },
+          {
+            "level": 4,
+            "effect": "40%",
+            "xpCost": 108600,
+            "manuscripts": 900,
+            "power": 72000
+          },
+          {
+            "level": 5,
+            "effect": "50%",
+            "xpCost": 144960,
+            "manuscripts": 1200,
+            "power": 90000
+          },
+          {
+            "level": 6,
+            "effect": "60%",
+            "xpCost": 181200,
+            "manuscripts": 1500,
+            "power": 108000
+          },
+          {
+            "level": 7,
+            "effect": "70%",
+            "xpCost": 217371,
+            "manuscripts": 1800,
+            "power": 126000
+          },
+          {
+            "level": 8,
+            "effect": "80%",
+            "xpCost": 253650,
+            "manuscripts": 2100,
+            "power": 144000
+          },
+          {
+            "level": 9,
+            "effect": "90%",
+            "xpCost": 289867,
+            "manuscripts": 2400,
+            "power": 162000
+          },
+          {
+            "level": 10,
+            "effect": "100%",
+            "xpCost": 326160,
+            "manuscripts": 2700,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "delivery_drive",
+        "name": {
+          "EN": "Delivery Drive",
+          "FR": "Livraison à Domicile"
+        },
+        "TextToInclude": {
+          "FR": "Aena riposte lors d'un pillage. Reçoit X de chances de récupérer 1 objet de cargaison. Elle escorte aussi des \"Coffre-forts d'Élite\" bonus qui ne peuvent pas être pillés.",
+          "EN": "Upon being raided, Aena has a X chance of turning the tables on raiding parties and recovering 1 item of cargo. At Skill Lv. 6, Aena also escorts additional \"Elite Strongboxes\", which cannot be raided."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "5%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 42000
+          },
+          {
+            "level": 2,
+            "effect": "10%",
+            "xpCost": 82800,
+            "manuscripts": 600,
+            "power": 84000
+          },
+          {
+            "level": 3,
+            "effect": "15%",
+            "xpCost": 165600,
+            "manuscripts": 1200,
+            "power": 126000
+          },
+          {
+            "level": 4,
+            "effect": "20%",
+            "xpCost": 248400,
+            "manuscripts": 1800,
+            "power": 168000
+          },
+          {
+            "level": 5,
+            "effect": "25%",
+            "xpCost": 331440,
+            "manuscripts": 2400,
+            "power": 210000
+          },
+          {
+            "level": 6,
+            "effect": "30%",
+            "xpCost": 414400,
+            "manuscripts": 3000,
+            "power": 252000
+          },
+          {
+            "level": 7,
+            "effect": "35%",
+            "xpCost": 497314,
+            "manuscripts": 3600,
+            "power": 294000
+          },
+          {
+            "level": 8,
+            "effect": "40%",
+            "xpCost": 580200,
+            "manuscripts": 4200,
+            "power": 336000
+          },
+          {
+            "level": 9,
+            "effect": "45%",
+            "xpCost": 663200,
+            "manuscripts": 4800,
+            "power": 378000
+          },
+          {
+            "level": 10,
+            "effect": "50%",
+            "xpCost": 746160,
+            "manuscripts": 5400,
+            "power": 420000
+          }
+        ]
+      },
+      {
+        "id": "trading_ace",
+        "name": {
+          "EN": "Trading Ace",
+          "FR": "Pro des Affaires"
+        },
+        "TextToInclude": {
+          "FR": "La réputation d'Aena est sa principale source de clients. Garantit une mission d'escorte \"Légendaire\" toutes les X missions accomplies, qui est conservée même si actualisée. Les caravanes Légendaires offriront de meilleures récompenses, surtout celles avec 3 emplacements de cargaison. Aena peut aussi escorter 1 caravane bonus par jour.",
+          "EN": "Aena's escort team is trusted by all, and clients are willing to entrust her with their most important cargo. After every X completed escort missions, the next caravan she escorts is guaranteed to be \"Legendary\" quality, and its quality will not decrease when refreshed. Legendary Caravans offer better overall rewards, with especially valuable rewards in 3 cargo slots. At Skill Lv. 10, Aena escorts 1 additional caravan each day."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "12",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 98000
+          },
+          {
+            "level": 2,
+            "effect": "11",
+            "xpCost": 186600,
+            "manuscripts": 1200,
+            "power": 196000
+          },
+          {
+            "level": 3,
+            "effect": "10",
+            "xpCost": 373200,
+            "manuscripts": 2400,
+            "power": 294000
+          },
+          {
+            "level": 4,
+            "effect": "9",
+            "xpCost": 559800,
+            "manuscripts": 3600,
+            "power": 392000
+          },
+          {
+            "level": 5,
+            "effect": "8",
+            "xpCost": 746400,
+            "manuscripts": 4800,
+            "power": 490000
+          },
+          {
+            "level": 6,
+            "effect": "7",
+            "xpCost": 933000,
+            "manuscripts": 6000,
+            "power": 588000
+          },
+          {
+            "level": 7,
+            "effect": "6",
+            "xpCost": 1119600,
+            "manuscripts": 7200,
+            "power": 686000
+          },
+          {
+            "level": 8,
+            "effect": "5",
+            "xpCost": 1306200,
+            "manuscripts": 8400,
+            "power": 784000
+          },
+          {
+            "level": 9,
+            "effect": "4",
+            "xpCost": 1492800,
+            "manuscripts": 9600,
+            "power": 882000
+          },
+          {
+            "level": 10,
+            "effect": "4",
+            "xpCost": 1679400,
+            "manuscripts": 10800,
+            "power": 980000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.18,
+        2.85,
+        2.93,
+        3,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.33,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.68,
+        9.75,
+        9.83,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.03,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.38,
+        12.45,
+        12.53,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        12.98,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 8,
+          "lockedBonus": 2.25
+        },
+        {
+          "level": 20,
+          "emblems": 16,
+          "lockedBonus": 3.6
+        },
+        {
+          "level": 30,
+          "emblems": 24,
+          "lockedBonus": 4.95
+        },
+        {
+          "level": 40,
+          "emblems": 32,
+          "lockedBonus": 6.3
+        },
+        {
+          "level": 50,
+          "emblems": 40,
+          "lockedBonus": 7.65
+        },
+        {
+          "level": 60,
+          "emblems": 48,
+          "lockedBonus": 9
+        },
+        {
+          "level": 70,
+          "emblems": 56,
+          "lockedBonus": 10.35
+        },
+        {
+          "level": 80,
+          "emblems": 64,
+          "lockedBonus": 11.7
+        },
+        {
+          "level": 90,
+          "emblems": 72,
+          "lockedBonus": 13.05
+        },
+        {
+          "level": 100,
+          "emblems": 80,
+          "lockedBonus": 14.4
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "olander",
+    "name": {
+      "EN": "Olander",
+      "FR": "Olander"
+    },
+    "title": {
+      "EN": "Calculating Strategist",
+      "FR": "Stratège Avisé"
+    },
+    "affinityBonus": {
+      "EN": "Squad Lethality and Health",
+      "FR": "Létalité et Santé des escouades"
+    },
+    "TextToInclude": {
+      "FR": "Bonus de Létalité et de Santé des escouades : +X%",
+      "EN": "Squad Lethality and Health: +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 2.1
+      },
+      {
+        "level": 10,
+        "affinity": 2950,
+        "emblems": 20,
+        "bonus": 3.8
+      },
+      {
+        "level": 20,
+        "affinity": 4790,
+        "emblems": 40,
+        "bonus": 5.6
+      },
+      {
+        "level": 30,
+        "affinity": 6720,
+        "emblems": 60,
+        "bonus": 7.4
+      },
+      {
+        "level": 40,
+        "affinity": 9570,
+        "emblems": 80,
+        "bonus": 9.2
+      },
+      {
+        "level": 50,
+        "affinity": 13340,
+        "emblems": 100,
+        "bonus": 11
+      },
+      {
+        "level": 60,
+        "affinity": 17940,
+        "emblems": 120,
+        "bonus": 12.8
+      },
+      {
+        "level": 70,
+        "affinity": 22540,
+        "emblems": 140,
+        "bonus": 14.6
+      },
+      {
+        "level": 80,
+        "affinity": 27140,
+        "emblems": 160,
+        "bonus": 16.4
+      },
+      {
+        "level": 90,
+        "affinity": 31740,
+        "emblems": 180,
+        "bonus": 18.2
+      },
+      {
+        "level": 100,
+        "affinity": 36340,
+        "emblems": 200,
+        "bonus": 20
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Battlefield Insight",
+        "FR": "Connaissance du terrain"
+      },
+      "TextToInclude": {
+        "FR": "Olander a un sens de l'opportunité stratégique sans égal. Augmente de X l'Attaque et la Défense de l'Escouade lors de la Phase de Combat de Royaume au Pouvoir.",
+        "EN": "Olander's eye for strategic advantage is second to none, increasing Squad's Attack and Defense by X in the Kingdom of Power Battle Phase."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "+2%",
+          "power": 143000
+        },
+        {
+          "level": 2,
+          "effect": "+4%",
+          "power": 286000
+        },
+        {
+          "level": 3,
+          "effect": "+6%",
+          "power": 429000
+        },
+        {
+          "level": 4,
+          "effect": "+9%",
+          "power": 572000
+        },
+        {
+          "level": 5,
+          "effect": "+12%",
+          "power": 715000
+        },
+        {
+          "level": 6,
+          "effect": "+15%",
+          "power": 858000
+        },
+        {
+          "level": 7,
+          "effect": "+18%",
+          "power": 1001000
+        },
+        {
+          "level": 8,
+          "effect": "+21%",
+          "power": 1144000
+        },
+        {
+          "level": 9,
+          "effect": "+24%",
+          "power": 1287000
+        },
+        {
+          "level": 10,
+          "effect": "+27%",
+          "power": 1430000
+        },
+        {
+          "level": 11,
+          "effect": "+30%",
+          "power": 1573000
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "oration",
+        "name": {
+          "EN": "Oration",
+          "FR": "Allocution"
+        },
+        "TextToInclude": {
+          "FR": "Olander motive tout le monde avec ses discours d'avant-bataille. Augmente de X les Points de Phase de Préparation obtenus dans Royaume au Pouvoir et ajoute X palier(s) bonus aux récompenses quotidiennes de Points Individuels.",
+          "EN": "Olander's pre-battle speeches inspire everyone, increasing Kingdom of Power Preparation Phase Point gains by X and adding X extra tier(s) to daily Personal Point rewards."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(2%;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 30000
+          },
+          {
+            "level": 2,
+            "effect": "(4%;1)",
+            "xpCost": 43200,
+            "manuscripts": 500,
+            "power": 60000
+          },
+          {
+            "level": 3,
+            "effect": "(6%;1)",
+            "xpCost": 86400,
+            "manuscripts": 1000,
+            "power": 90000
+          },
+          {
+            "level": 4,
+            "effect": "(8%;1)",
+            "xpCost": 129600,
+            "manuscripts": 1500,
+            "power": 120000
+          },
+          {
+            "level": 5,
+            "effect": "(10%;1)",
+            "xpCost": 172800,
+            "manuscripts": 2000,
+            "power": 150000
+          },
+          {
+            "level": 6,
+            "effect": "(12%;2)",
+            "xpCost": 216000,
+            "manuscripts": 2500,
+            "power": 180000
+          },
+          {
+            "level": 7,
+            "effect": "(14%;2)",
+            "xpCost": 259200,
+            "manuscripts": 3000,
+            "power": 210000
+          },
+          {
+            "level": 8,
+            "effect": "(16%;2)",
+            "xpCost": 302400,
+            "manuscripts": 3500,
+            "power": 240000
+          },
+          {
+            "level": 9,
+            "effect": "(18%;2)",
+            "xpCost": 345600,
+            "manuscripts": 4000,
+            "power": 270000
+          },
+          {
+            "level": 10,
+            "effect": "(20%;3)",
+            "xpCost": 388800,
+            "manuscripts": 4500,
+            "power": 300000
+          }
+        ]
+      },
+      {
+        "id": "meritocracy",
+        "name": {
+          "EN": "Meritocracy",
+          "FR": "Méritocratie"
+        },
+        "TextToInclude": {
+          "FR": "Olander ne lésine jamais sur les récompenses pour ses guerriers. Octroie X Pièces du Royaume bonus en récupérant les Récompenses de Médaille et ajoute X objet(s) bonus dans le Magasin de Royaume au Pouvoir.",
+          "EN": "Olander never holds back when rewarding his warriors, granting an extra X Kingdom Coins when claiming Medal Rewards and adding X extra item(s) to the Kingdom of Power Shop."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(5;1)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 30000
+          },
+          {
+            "level": 2,
+            "effect": "(10;1)",
+            "xpCost": 60000,
+            "manuscripts": 500,
+            "power": 60000
+          },
+          {
+            "level": 3,
+            "effect": "(15;1)",
+            "xpCost": 120600,
+            "manuscripts": 1000,
+            "power": 90000
+          },
+          {
+            "level": 4,
+            "effect": "(20;1)",
+            "xpCost": 181200,
+            "manuscripts": 1500,
+            "power": 120000
+          },
+          {
+            "level": 5,
+            "effect": "(25;1)",
+            "xpCost": 241800,
+            "manuscripts": 2000,
+            "power": 150000
+          },
+          {
+            "level": 6,
+            "effect": "(30;2)",
+            "xpCost": 302400,
+            "manuscripts": 2500,
+            "power": 180000
+          },
+          {
+            "level": 7,
+            "effect": "(35;2)",
+            "xpCost": 362400,
+            "manuscripts": 3000,
+            "power": 210000
+          },
+          {
+            "level": 8,
+            "effect": "(40;2)",
+            "xpCost": 423000,
+            "manuscripts": 3500,
+            "power": 240000
+          },
+          {
+            "level": 9,
+            "effect": "(45;2)",
+            "xpCost": 483600,
+            "manuscripts": 4000,
+            "power": 270000
+          },
+          {
+            "level": 10,
+            "effect": "(50;3)",
+            "xpCost": 544200,
+            "manuscripts": 4500,
+            "power": 300000
+          }
+        ]
+      },
+      {
+        "id": "combat_fervor",
+        "name": {
+          "EN": "Combat Fervor",
+          "FR": "Ferveur de la guerre"
+        },
+        "TextToInclude": {
+          "FR": "Sous la direction tactique d'Olander, son armée est une machine bien huilée. Augmente de X la Létalité et la Santé de ton Escouade lors de la Phase de Combat de Royaume au Pouvoir.",
+          "EN": "Olander's army is a well-oiled machine under his tactical grip, increasing your Squad's Lethality and Health by X during the Kingdom of Power Battle Phase."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "+1.5%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 156000
+          },
+          {
+            "level": 2,
+            "effect": "+3%",
+            "xpCost": 110400,
+            "manuscripts": 800,
+            "power": 312000
+          },
+          {
+            "level": 3,
+            "effect": "+4.5%",
+            "xpCost": 207000,
+            "manuscripts": 1500,
+            "power": 468000
+          },
+          {
+            "level": 4,
+            "effect": "+6%",
+            "xpCost": 303600,
+            "manuscripts": 2200,
+            "power": 624000
+          },
+          {
+            "level": 5,
+            "effect": "+7.5%",
+            "xpCost": 414600,
+            "manuscripts": 3000,
+            "power": 780000
+          },
+          {
+            "level": 6,
+            "effect": "+9%",
+            "xpCost": 525000,
+            "manuscripts": 3800,
+            "power": 936000
+          },
+          {
+            "level": 7,
+            "effect": "+10.5%",
+            "xpCost": 621600,
+            "manuscripts": 4500,
+            "power": 1092000
+          },
+          {
+            "level": 8,
+            "effect": "+12%",
+            "xpCost": 718800,
+            "manuscripts": 5200,
+            "power": 1248000
+          },
+          {
+            "level": 9,
+            "effect": "+13.5%",
+            "xpCost": 829200,
+            "manuscripts": 6000,
+            "power": 1404000
+          },
+          {
+            "level": 10,
+            "effect": "+15%",
+            "xpCost": 939600,
+            "manuscripts": 6800,
+            "power": 1560000
+          },
+          {
+            "level": 11,
+            "effect": "+16.5%",
+            "xpCost": 1036800,
+            "manuscripts": 7500,
+            "power": 1716000
+          },
+          {
+            "level": 12,
+            "effect": "+18%",
+            "xpCost": 1133400,
+            "manuscripts": 8200,
+            "power": 1872000
+          },
+          {
+            "level": 13,
+            "effect": "+19.5%",
+            "xpCost": 1243800,
+            "manuscripts": 9000,
+            "power": 2028000
+          },
+          {
+            "level": 14,
+            "effect": "+21%",
+            "xpCost": 1451400,
+            "manuscripts": 10500,
+            "power": 2184000
+          },
+          {
+            "level": 15,
+            "effect": "+22.5%",
+            "xpCost": 1658400,
+            "manuscripts": 12000,
+            "power": 2340000
+          },
+          {
+            "level": 16,
+            "effect": "+24%",
+            "xpCost": 1658400,
+            "manuscripts": 12000,
+            "power": 2496000
+          },
+          {
+            "level": 17,
+            "effect": "+25.5%",
+            "xpCost": 1866000,
+            "manuscripts": 13500,
+            "power": 2652000
+          },
+          {
+            "level": 18,
+            "effect": "+27%",
+            "xpCost": 1866000,
+            "manuscripts": 13500,
+            "power": 2808000
+          },
+          {
+            "level": 19,
+            "effect": "+28.5%",
+            "xpCost": 2073600,
+            "manuscripts": 15000,
+            "power": 2964000
+          },
+          {
+            "level": 20,
+            "effect": "+30%",
+            "xpCost": 2073600,
+            "manuscripts": 15000,
+            "power": 3120000
+          }
+        ]
+      },
+      {
+        "id": "combined_arms",
+        "name": {
+          "EN": "Combined Arms",
+          "FR": "Armes Combinées"
+        },
+        "TextToInclude": {
+          "FR": "Olander peut coordonner des équipes d'assaut issues de différentes escouades. Augmente de X le Ralliement Max lors de la Phase de Combat de Royaume au Pouvoir.",
+          "EN": "Olander's ability to coordinate strike teams across different squads increases Rally Capacity by X in the Kingdom of Power Battle Phase."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "7,500",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 156000
+          },
+          {
+            "level": 2,
+            "effect": "15,000",
+            "xpCost": 124200,
+            "manuscripts": 800,
+            "power": 312000
+          },
+          {
+            "level": 3,
+            "effect": "22,500",
+            "xpCost": 232800,
+            "manuscripts": 1500,
+            "power": 468000
+          },
+          {
+            "level": 4,
+            "effect": "30,000",
+            "xpCost": 342000,
+            "manuscripts": 2200,
+            "power": 624000
+          },
+          {
+            "level": 5,
+            "effect": "37,500",
+            "xpCost": 466200,
+            "manuscripts": 3000,
+            "power": 780000
+          },
+          {
+            "level": 6,
+            "effect": "45,000",
+            "xpCost": 591000,
+            "manuscripts": 3800,
+            "power": 936000
+          },
+          {
+            "level": 7,
+            "effect": "52,500",
+            "xpCost": 699600,
+            "manuscripts": 4500,
+            "power": 1092000
+          },
+          {
+            "level": 8,
+            "effect": "60,000",
+            "xpCost": 808200,
+            "manuscripts": 5200,
+            "power": 1248000
+          },
+          {
+            "level": 9,
+            "effect": "67,500",
+            "xpCost": 933000,
+            "manuscripts": 6000,
+            "power": 1404000
+          },
+          {
+            "level": 10,
+            "effect": "75,000",
+            "xpCost": 1057200,
+            "manuscripts": 6800,
+            "power": 1560000
+          },
+          {
+            "level": 11,
+            "effect": "82,500",
+            "xpCost": 1166400,
+            "manuscripts": 7500,
+            "power": 1716000
+          },
+          {
+            "level": 12,
+            "effect": "90,000",
+            "xpCost": 1275000,
+            "manuscripts": 8200,
+            "power": 1872000
+          },
+          {
+            "level": 13,
+            "effect": "97,500",
+            "xpCost": 1399200,
+            "manuscripts": 9000,
+            "power": 2028000
+          },
+          {
+            "level": 14,
+            "effect": "105,000",
+            "xpCost": 1632600,
+            "manuscripts": 10500,
+            "power": 2184000
+          },
+          {
+            "level": 15,
+            "effect": "112,500",
+            "xpCost": 1866000,
+            "manuscripts": 12000,
+            "power": 2340000
+          },
+          {
+            "level": 16,
+            "effect": "120,000",
+            "xpCost": 1866000,
+            "manuscripts": 12000,
+            "power": 2496000
+          },
+          {
+            "level": 17,
+            "effect": "127,500",
+            "xpCost": 2099400,
+            "manuscripts": 13500,
+            "power": 2652000
+          },
+          {
+            "level": 18,
+            "effect": "135,000",
+            "xpCost": 2099400,
+            "manuscripts": 13500,
+            "power": 2808000
+          },
+          {
+            "level": 19,
+            "effect": "142,500",
+            "xpCost": 2332800,
+            "manuscripts": 15000,
+            "power": 2964000
+          },
+          {
+            "level": 20,
+            "effect": "150,000",
+            "xpCost": 2332800,
+            "manuscripts": 15000,
+            "power": 3120000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        2.1,
+        2.2,
+        2.3,
+        2.4,
+        2.5,
+        2.6,
+        2.7,
+        2.8,
+        2.9,
+        3.8,
+        3.9,
+        4,
+        4.1,
+        4.2,
+        4.3,
+        4.4,
+        4.5,
+        4.6,
+        4.7,
+        5.6,
+        5.7,
+        5.8,
+        5.9,
+        6,
+        6.1,
+        6.2,
+        6.3,
+        6.4,
+        6.5,
+        7.4,
+        7.5,
+        7.6,
+        7.7,
+        7.8,
+        7.9,
+        8,
+        8.1,
+        8.2,
+        8.3,
+        9.2,
+        9.3,
+        9.4,
+        9.5,
+        9.6,
+        9.7,
+        9.8,
+        9.9,
+        10,
+        10.1,
+        11,
+        11.1,
+        11.2,
+        11.3,
+        11.4,
+        11.5,
+        11.6,
+        11.7,
+        11.8,
+        11.9,
+        12.8,
+        12.9,
+        13,
+        13.1,
+        13.2,
+        13.3,
+        13.4,
+        13.5,
+        13.6,
+        13.7,
+        14.6,
+        14.7,
+        14.8,
+        14.9,
+        15,
+        15.1,
+        15.2,
+        15.3,
+        15.4,
+        15.5,
+        16.4,
+        16.5,
+        16.6,
+        16.7,
+        16.8,
+        16.9,
+        17,
+        17.1,
+        17.2,
+        17.3,
+        18.2,
+        18.3,
+        18.4,
+        18.5,
+        18.6,
+        18.7,
+        18.8,
+        18.9,
+        19,
+        19.1,
+        20
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 20,
+          "lockedBonus": 3
+        },
+        {
+          "level": 20,
+          "emblems": 40,
+          "lockedBonus": 4.8
+        },
+        {
+          "level": 30,
+          "emblems": 60,
+          "lockedBonus": 6.6
+        },
+        {
+          "level": 40,
+          "emblems": 80,
+          "lockedBonus": 8.4
+        },
+        {
+          "level": 50,
+          "emblems": 100,
+          "lockedBonus": 10.2
+        },
+        {
+          "level": 60,
+          "emblems": 120,
+          "lockedBonus": 12
+        },
+        {
+          "level": 70,
+          "emblems": 140,
+          "lockedBonus": 13.8
+        },
+        {
+          "level": 80,
+          "emblems": 160,
+          "lockedBonus": 15.6
+        },
+        {
+          "level": 90,
+          "emblems": 180,
+          "lockedBonus": 17.4
+        },
+        {
+          "level": 100,
+          "emblems": 200,
+          "lockedBonus": 19.2
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  },
+  {
+    "id": "catherine",
+    "name": {
+      "EN": "Catherine",
+      "FR": "Catherine"
+    },
+    "title": {
+      "EN": "The Countess",
+      "FR": "La Comtesse"
+    },
+    "affinityBonus": {
+      "EN": "Squad Attack and Defense",
+      "FR": "Attaque et Défense des escouades"
+    },
+    "TextToInclude": {
+      "FR": "Bonus d'Attaque et de Défense des escouades : +X%",
+      "EN": "Squad Attack and Defense: +X%"
+    },
+    "affinityMilestones": [
+      {
+        "level": 1,
+        "affinity": 1000,
+        "emblems": 0,
+        "bonus": 1.58
+      },
+      {
+        "level": 10,
+        "affinity": 960,
+        "emblems": 8,
+        "bonus": 2.85
+      },
+      {
+        "level": 20,
+        "affinity": 1560,
+        "emblems": 16,
+        "bonus": 4.2
+      },
+      {
+        "level": 30,
+        "affinity": 2190,
+        "emblems": 24,
+        "bonus": 5.55
+      },
+      {
+        "level": 40,
+        "affinity": 3120,
+        "emblems": 32,
+        "bonus": 6.9
+      },
+      {
+        "level": 50,
+        "affinity": 4350,
+        "emblems": 40,
+        "bonus": 8.25
+      },
+      {
+        "level": 60,
+        "affinity": 5850,
+        "emblems": 48,
+        "bonus": 9.6
+      },
+      {
+        "level": 70,
+        "affinity": 7350,
+        "emblems": 56,
+        "bonus": 10.95
+      },
+      {
+        "level": 80,
+        "affinity": 8850,
+        "emblems": 64,
+        "bonus": 12.3
+      },
+      {
+        "level": 90,
+        "affinity": 10350,
+        "emblems": 72,
+        "bonus": 13.65
+      },
+      {
+        "level": 100,
+        "affinity": 11850,
+        "emblems": 80,
+        "bonus": 15
+      }
+    ],
+    "passive": {
+      "name": {
+        "EN": "Conquest Boons",
+        "FR": "Bienfaits de conquête"
+      },
+      "TextToInclude": {
+        "FR": "Catherine est toujours prête à offrir une récompense intéressante aux gouverneurs qui font leurs preuves lors des conquêtes. Chaque X minutes tu peux gagner X des Caisses de la Comtesse en récompenses de conquête, jusqu'à X caisses par jour.",
+        "EN": "Catherine is always ready to give a helpful reward to governors that prove themselves at conquest. Every X minutes you can earn X Countess Chests as your Conquest Rewards, up to X chests per day."
+      },
+      "levels": [
+        {
+          "level": 1,
+          "effect": "(180;1;3)",
+          "power": 58000
+        },
+        {
+          "level": 2,
+          "effect": "(160;1;4)",
+          "power": 116000
+        },
+        {
+          "level": 3,
+          "effect": "(150;1;4)",
+          "power": 174000
+        },
+        {
+          "level": 4,
+          "effect": "(140;1;5)",
+          "power": 232000
+        },
+        {
+          "level": 5,
+          "effect": "(140;2;5)",
+          "power": 290000
+        },
+        {
+          "level": 6,
+          "effect": "(130;2;6)",
+          "power": 348000
+        },
+        {
+          "level": 7,
+          "effect": "(120;2;6)",
+          "power": 406000
+        },
+        {
+          "level": 8,
+          "effect": "(100;2;7)",
+          "power": 464000
+        },
+        {
+          "level": 9,
+          "effect": "(100;3;8)",
+          "power": 522000
+        },
+        {
+          "level": 10,
+          "effect": "(80;3;9)",
+          "power": 580000
+        },
+        {
+          "level": 11,
+          "effect": "(60;3;10)",
+          "power": 638000
+        }
+      ]
+    },
+    "skills": [
+      {
+        "id": "mystic_privileges",
+        "name": {
+          "EN": "Mystic Privileges",
+          "FR": "Privilèges mystiques"
+        },
+        "TextToInclude": {
+          "FR": "Aux nobles, le tribut doit revenir. Catherine obtient X Cristaux du défi lors des raids de l'Épreuve Mystique.",
+          "EN": "To the highborn, tribute must flow. Catherine obtains +X Trial Crystals in Mystic Trial raids."
+        },
+        "unlockRelLevel": 10,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "6%",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 36000
+          },
+          {
+            "level": 2,
+            "effect": "12%",
+            "xpCost": 172800,
+            "manuscripts": 1000,
+            "power": 72000
+          },
+          {
+            "level": 3,
+            "effect": "18%",
+            "xpCost": 345600,
+            "manuscripts": 2000,
+            "power": 108000
+          },
+          {
+            "level": 4,
+            "effect": "24%",
+            "xpCost": 518400,
+            "manuscripts": 3000,
+            "power": 144000
+          },
+          {
+            "level": 5,
+            "effect": "30%",
+            "xpCost": 691200,
+            "manuscripts": 4000,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "pet_master",
+        "name": {
+          "EN": "Pet Master",
+          "FR": "Expert des Animaux"
+        },
+        "TextToInclude": {
+          "FR": "Grâce à sa formation unique aux arts d'expert des bêtes, Catherine chasse plus efficacement avec ses Animaux. Tentatives quotidiennes d'Aventure Animalière +X, avec X de chances de doubler les récompenses.",
+          "EN": "Catherine's unique training in the beast-master arts allows her to hunt with pets more effectively. Daily Pet Adventure attempts +X, with a X chance of granting double rewards."
+        },
+        "unlockRelLevel": 20,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(1;15%)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 36000
+          },
+          {
+            "level": 2,
+            "effect": "(1;20%)",
+            "xpCost": 172800,
+            "manuscripts": 1000,
+            "power": 72000
+          },
+          {
+            "level": 3,
+            "effect": "(1;25%)",
+            "xpCost": 345600,
+            "manuscripts": 2000,
+            "power": 108000
+          },
+          {
+            "level": 4,
+            "effect": "(1;30%)",
+            "xpCost": 518400,
+            "manuscripts": 3000,
+            "power": 144000
+          },
+          {
+            "level": 5,
+            "effect": "(2;35%)",
+            "xpCost": 691200,
+            "manuscripts": 4000,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "beastly_bounty",
+        "name": {
+          "EN": "Beastly Bounty",
+          "FR": "Prime bestiale"
+        },
+        "TextToInclude": {
+          "FR": "Catherine s'intéresse personnellement à la publication de primes des terrifiantes bêtes qui rôdent dans le royaume. Tu peux gagner X Caisses de Comtesse pour chaque ralliement victorieux contre une Terreur, jusqu'à X caisses par jour.",
+          "EN": "Catherine herself takes an active interest in posting bounties for the terrifying beasts that roam the land. You can earn X Countess Chests from each winning Terror rally, up to X chests per day."
+        },
+        "unlockRelLevel": 30,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(1;3)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 36000
+          },
+          {
+            "level": 2,
+            "effect": "(2;4)",
+            "xpCost": 172800,
+            "manuscripts": 1000,
+            "power": 72000
+          },
+          {
+            "level": 3,
+            "effect": "(3;6)",
+            "xpCost": 345600,
+            "manuscripts": 2000,
+            "power": 108000
+          },
+          {
+            "level": 4,
+            "effect": "(4;8)",
+            "xpCost": 518400,
+            "manuscripts": 3000,
+            "power": 144000
+          },
+          {
+            "level": 5,
+            "effect": "(5;10)",
+            "xpCost": 691200,
+            "manuscripts": 4000,
+            "power": 180000
+          }
+        ]
+      },
+      {
+        "id": "traveler_honors",
+        "name": {
+          "EN": "Traveler Honors",
+          "FR": "Distinctions du Voyageur"
+        },
+        "TextToInclude": {
+          "FR": "Catherine récompensera volontiers les aventuriers qui partageront des récits intéressants de leurs voyages dans le royaume. Termine X Activités du Voyage pour gagner X Caisses de la Comtesse, jusqu'à X caisses par jour.",
+          "EN": "Catherine will gladly reward adventurers for sharing interesting tales from their Realm Journeys. Complete X Journey Activities to earn X Countess Chests, up to X chests per day."
+        },
+        "unlockRelLevel": 40,
+        "levels": [
+          {
+            "level": 1,
+            "effect": "(12;1;3)",
+            "xpCost": 0,
+            "manuscripts": 0,
+            "power": 36000
+          },
+          {
+            "level": 2,
+            "effect": "(10;1;4)",
+            "xpCost": 129600,
+            "manuscripts": 600,
+            "power": 72000
+          },
+          {
+            "level": 3,
+            "effect": "(8;1;5)",
+            "xpCost": 259200,
+            "manuscripts": 1200,
+            "power": 108000
+          },
+          {
+            "level": 4,
+            "effect": "(8;2;6)",
+            "xpCost": 388800,
+            "manuscripts": 1800,
+            "power": 144000
+          },
+          {
+            "level": 5,
+            "effect": "(6;2;8)",
+            "xpCost": 518400,
+            "manuscripts": 2400,
+            "power": 180000
+          },
+          {
+            "level": 6,
+            "effect": "(5;2;10)",
+            "xpCost": 648000,
+            "manuscripts": 3000,
+            "power": 216000
+          },
+          {
+            "level": 7,
+            "effect": "(5;3;12)",
+            "xpCost": 777600,
+            "manuscripts": 3600,
+            "power": 252000
+          },
+          {
+            "level": 8,
+            "effect": "(5;3;15)",
+            "xpCost": 907200,
+            "manuscripts": 4200,
+            "power": 288000
+          },
+          {
+            "level": 9,
+            "effect": "(4;3;18)",
+            "xpCost": 1036800,
+            "manuscripts": 4800,
+            "power": 324000
+          },
+          {
+            "level": 10,
+            "effect": "(4;4;20)",
+            "xpCost": 1166400,
+            "manuscripts": 5400,
+            "power": 360000
+          }
+        ]
+      }
+    ],
+    "affinity": {
+      "levelBonus": [
+        1.58,
+        1.65,
+        1.73,
+        1.8,
+        1.88,
+        1.95,
+        2.03,
+        2.1,
+        2.18,
+        2.85,
+        2.93,
+        3,
+        3.08,
+        3.15,
+        3.23,
+        3.3,
+        3.38,
+        3.45,
+        3.53,
+        4.2,
+        4.28,
+        4.35,
+        4.43,
+        4.5,
+        4.58,
+        4.65,
+        4.73,
+        4.8,
+        4.88,
+        5.55,
+        5.63,
+        5.7,
+        5.78,
+        5.85,
+        5.93,
+        6,
+        6.08,
+        6.15,
+        6.23,
+        6.9,
+        6.98,
+        7.05,
+        7.13,
+        7.2,
+        7.28,
+        7.35,
+        7.43,
+        7.5,
+        7.58,
+        8.25,
+        8.33,
+        8.4,
+        8.48,
+        8.55,
+        8.63,
+        8.7,
+        8.78,
+        8.85,
+        8.93,
+        9.6,
+        9.68,
+        9.75,
+        9.83,
+        9.9,
+        9.98,
+        10.05,
+        10.13,
+        10.2,
+        10.28,
+        10.95,
+        11.03,
+        11.1,
+        11.18,
+        11.25,
+        11.33,
+        11.4,
+        11.48,
+        11.55,
+        11.63,
+        12.3,
+        12.38,
+        12.45,
+        12.53,
+        12.6,
+        12.68,
+        12.75,
+        12.83,
+        12.9,
+        12.98,
+        13.65,
+        13.73,
+        13.8,
+        13.88,
+        13.95,
+        14.03,
+        14.1,
+        14.18,
+        14.25,
+        14.33,
+        15
+      ],
+      "gates": [
+        {
+          "level": 10,
+          "emblems": 8,
+          "lockedBonus": 2.25
+        },
+        {
+          "level": 20,
+          "emblems": 16,
+          "lockedBonus": 3.6
+        },
+        {
+          "level": 30,
+          "emblems": 24,
+          "lockedBonus": 4.95
+        },
+        {
+          "level": 40,
+          "emblems": 32,
+          "lockedBonus": 6.3
+        },
+        {
+          "level": 50,
+          "emblems": 40,
+          "lockedBonus": 7.65
+        },
+        {
+          "level": 60,
+          "emblems": 48,
+          "lockedBonus": 9
+        },
+        {
+          "level": 70,
+          "emblems": 56,
+          "lockedBonus": 10.35
+        },
+        {
+          "level": 80,
+          "emblems": 64,
+          "lockedBonus": 11.7
+        },
+        {
+          "level": 90,
+          "emblems": 72,
+          "lockedBonus": 13.05
+        },
+        {
+          "level": 100,
+          "emblems": 80,
+          "lockedBonus": 14.4
+        }
+      ],
+      "stages": [
+        {
+          "min": 1,
+          "FR": "Étranger",
+          "EN": "Stranger"
+        },
+        {
+          "min": 10,
+          "FR": "Relation 1",
+          "EN": "Acquaintance 1"
+        },
+        {
+          "min": 20,
+          "FR": "Relation 2",
+          "EN": "Acquaintance 2"
+        },
+        {
+          "min": 30,
+          "FR": "Relation 3",
+          "EN": "Acquaintance 3"
+        },
+        {
+          "min": 40,
+          "FR": "Connaissance 1",
+          "EN": "Casual 1"
+        },
+        {
+          "min": 50,
+          "FR": "Connaissance 2",
+          "EN": "Casual 2"
+        },
+        {
+          "min": 60,
+          "FR": "Connaissance 3",
+          "EN": "Casual 3"
+        },
+        {
+          "min": 70,
+          "FR": "Proche 1",
+          "EN": "Close 1"
+        },
+        {
+          "min": 80,
+          "FR": "Proche 2",
+          "EN": "Close 2"
+        },
+        {
+          "min": 90,
+          "FR": "Proche 3",
+          "EN": "Close 3"
+        },
+        {
+          "min": 100,
+          "FR": "Alter ego",
+          "EN": "Kindred Soul"
+        }
+      ]
+    }
+  }
+]

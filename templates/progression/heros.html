@@ -1,0 +1,371 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Héros & Tier List par Génération — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- ======================================================================= -->
+    <!-- EN-TÊTE & SÉLECTEUR DE STRATÉGIE                                        -->
+    <!-- ======================================================================= -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Héros · Tier List Kingshot Mastery & Allocation d'Éclats
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">🦸‍♂️ Évolution & Tier List des Héros</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Adaptez vos investissements à la génération active de votre royaume et réservez vos éclats pour les jours Héros du <strong>Strongest Governor</strong> ou du <strong>KvK Prep</strong>.
+            </p>
+        </div>
+
+        <form method="get" class="flex flex-wrap items-center gap-2 card-surface p-3 rounded-2xl text-xs">
+            {% if hero_actif %}<input type="hidden" name="sel" value="{{ hero_actif.id }}">{% endif %}
+
+            <select name="strategie" onchange="this.form.submit()" class="font-bold">
+                {% for st in strategies %}
+                <option value="{{ st }}" {% if st == strategie_choisie %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200">
+                <input type="hidden" name="futurs" value="0">
+                <input type="checkbox" name="futurs" value="1" {% if afficher_futurs %}checked{% endif %} onchange="this.form.submit()">
+                Voir toutes les Gen (1–8)
+            </label>
+        </form>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- RADAR GÉNÉRATION SERVEUR                                                -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-5 space-y-3 border-amber-400">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">
+                    📡 Radar Royaume #{{ radar_gen.kid }} · Jour {{ radar_gen.age_serveur }}
+                </span>
+                <h2 class="text-base font-extrabold text-white mt-0.5">
+                    Génération {{ radar_gen.gen_actuelle }} active — Vague : {{ radar_gen.heros_vague|join:", " }}
+                </h2>
+            </div>
+
+            {% if radar_gen.gen_suivante %}
+            <span class="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/50 text-amber-400 text-xs font-extrabold">
+                ⏳ Gen {{ radar_gen.gen_suivante }} ({{ radar_gen.heros_suivants|join:", " }}) dans ~{{ radar_gen.jours_avant_suivante }} j.
+            </span>
+            {% else %}
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold">
+                🏆 Dernière génération atteinte (Gen 8)
+            </span>
+            {% endif %}
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+            <strong class="text-amber-400">💡 Priorité de votre génération :</strong> {{ radar_gen.conseil_vague }}
+        </p>
+    </div>
+
+    <!-- Alerte Joiner Bear Hunt < 4 étoiles -->
+    {% if bilan.nb_alertes_bear > 0 %}
+    <div class="p-4 rounded-2xl bg-[#141A27] border border-amber-400/60 text-xs text-slate-200 flex items-center justify-between gap-3">
+        <div>
+            <strong class="text-amber-400">🐻 Règle Critique Bear Hunt (Seuil 4⭐ / 475 éclats) :</strong>
+            Vous avez <strong>{{ bilan.nb_alertes_bear }} joiner(s) S+ actif(s)</strong> en dessous de <strong>4.0 ⭐</strong>.
+            Leur 1ère compétence d'Expédition n'atteint le niveau 5 (+25% ATK/Létalité) qu'à 4⭐ !
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ======================================================================= -->
+    <!-- KPIs STOCKS EN SAC                                                      -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Éclats Mythiques (Or)</div>
+            <div class="text-2xl font-extrabold text-amber-400">{{ stocks.eclats_or|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Héros légendaires</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Éclats Épiques (Violet)</div>
+            <div class="text-2xl font-extrabold text-purple-400">{{ stocks.eclats_violet|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Chenko, Amane, Yeonwoo...</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Éclats Rares (Bleu)</div>
+            <div class="text-2xl font-extrabold text-sky-400">{{ stocks.eclats_bleu|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Héros récolteurs</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Gemmes (Roulette)</div>
+            <div class="text-2xl font-extrabold text-white">{{ stocks.gemmes|intcomma }}</div>
+            <div class="text-[11px] text-emerald-400 font-bold">~{{ tirages_roulette }} tirages (1 500/tirage)</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Héros Actifs Suivis</div>
+            <div class="text-2xl font-extrabold text-white">{{ bilan.nb_actifs }} / {{ bilan.fiches|length }}</div>
+            <div class="text-[11px] text-slate-400">Affichés (Gen ≤ {{ radar_gen.gen_actuelle }})</div>
+        </div>
+    </div>
+
+    <!-- Mini-éditeur rapide des stocks en sac -->
+    <details class="card-surface rounded-2xl p-4 text-xs border-slate-800">
+        <summary class="font-bold text-amber-400 cursor-pointer">
+            🎒 Mettre à jour rapidement mes stocks Héros (Éclats Or / Violet / Bleu / Gemmes)
+        </summary>
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end pt-3 mt-3 border-t border-slate-800">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_stocks">
+            <div>
+                <label class="block text-slate-400 mb-1">Éclats Mythiques (Or)</label>
+                <input type="number" name="eclats_or" value="{{ stocks.eclats_or }}" min="0" class="w-full">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Éclats Épiques (Violet)</label>
+                <input type="number" name="eclats_violet" value="{{ stocks.eclats_violet }}" min="0" class="w-full">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Éclats Rares (Bleu)</label>
+                <input type="number" name="eclats_bleu" value="{{ stocks.eclats_bleu }}" min="0" class="w-full">
+            </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Gemmes</label>
+                <input type="number" name="gemmes" value="{{ stocks.gemmes }}" min="0" step="1500" class="w-full">
+            </div>
+            <button type="submit" class="py-2 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                💾 Enregistrer le sac
+            </button>
+        </form>
+    </details>
+
+        <!-- ======================================================================= -->
+    <!-- GRILLE DES HÉROS (GAUCHE) + FICHE & SIMULATEUR OBJECTIF (DROITE)        -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Grille des Héros (7 colonnes) -->
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            {% for h in bilan.fiches %}
+            <a href="?strategie={{ strategie_choisie|urlencode }}&futurs={% if afficher_futurs %}1{% else %}0{% endif %}&sel={{ h.id }}"
+               class="block rounded-2xl p-3.5 transition border {% if hero_actif and hero_actif.id == h.id %}border-amber-400 bg-[#1B2234]{% elif h.actif %}border-slate-800 bg-[#141A27]{% else %}border-slate-800/60 bg-[#0D121D] opacity-65{% endif %}">
+
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-extrabold">Gen {{ h.gen }}</span>
+                    <span class="text-[10px] text-slate-400">{{ h.classe }}</span>
+                </div>
+
+                <div class="text-center py-1">
+                    <div class="text-sm font-extrabold text-white">{{ h.nom }}</div>
+                    <div class="text-[11px] font-bold {% if h.est_mythique %}text-amber-400{% elif h.est_epique %}text-purple-400{% else %}text-sky-400{% endif %} mt-0.5">
+                        {{ h.etoiles }} ⭐ · Niv. {{ h.niveau }}
+                    </div>
+                </div>
+
+                <!-- Badges Tier List Rally / Garrison / Bear -->
+                <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px;" class="mt-2 text-center text-[9px]">
+                    <div class="py-0.5 rounded bg-[#090D16] border border-slate-800">
+                        <span class="text-slate-400">Ral</span>
+                        <strong class="{% if h.tier_rally == 'S' %}text-amber-400{% else %}text-slate-200{% endif %}">{{ h.tier_rally }}</strong>
+                    </div>
+                    <div class="py-0.5 rounded bg-[#090D16] border border-slate-800">
+                        <span class="text-slate-400">Gar</span>
+                        <strong class="{% if h.tier_garrison == 'S' %}text-emerald-400{% else %}text-slate-200{% endif %}">{{ h.tier_garrison }}</strong>
+                    </div>
+                    <div class="py-0.5 rounded bg-[#090D16] border border-slate-800">
+                        <span class="text-slate-400">Bear</span>
+                        <strong class="{% if h.tier_bear == 'S+' %}text-rose-400{% else %}text-slate-200{% endif %}">{{ h.tier_bear }}</strong>
+                    </div>
+                </div>
+
+                <div class="mt-2 pt-1.5 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400">
+                    <span>Arme : <strong class="text-white">+{{ h.arme }}</strong></span>
+                    {% if h.alerte_bear_4s %}
+                    <span class="text-amber-400 font-bold" title="Viser 4⭐ pour Bear Joiner S+">⚠️ &lt;4⭐</span>
+                    {% elif h.actif %}
+                    <span class="text-emerald-400 font-bold">Actif</span>
+                    {% else %}
+                    <span>Inactif</span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- Panneau Latéral d'Édition & Calculateur Objectif (5 colonnes) -->
+        {% if hero_actif %}
+        <div class="lg:col-span-5 space-y-5">
+
+            <!-- Formulaire de mise à jour du Héros -->
+            <div class="card-surface rounded-2xl p-5 space-y-4 border-amber-400">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white">{{ hero_actif.nom }}</h2>
+                        <div class="text-xs text-slate-400">
+                            Gen {{ hero_actif.gen }} · {{ hero_actif.classe }} · {{ hero_actif.rarete }}
+                        </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-extrabold">
+                        {{ hero_actif.etoiles }} ⭐
+                    </span>
+                </div>
+
+                <div class="p-3 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">Notes par rôle :</span>
+                        <span class="font-extrabold text-white">
+                            Rally <span class="text-amber-400">{{ hero_actif.tier_rally }}</span> ·
+                            Garnison <span class="text-emerald-400">{{ hero_actif.tier_garrison }}</span> ·
+                            Bear <span class="text-rose-400">{{ hero_actif.tier_bear }}</span>
+                        </span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">Widget (Arme Excl.) :</span>
+                        <span class="font-bold text-slate-200">{{ hero_actif.widget }}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-slate-400">Obtention :</span>
+                        <span class="font-bold text-amber-400">{{ hero_actif.source }}</span>
+                    </div>
+                </div>
+
+                <form method="post" class="space-y-3 text-xs">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_hero">
+                    <input type="hidden" name="hero_id" value="{{ hero_actif.id }}">
+
+                    <label class="flex items-center gap-2 p-2.5 rounded-xl bg-[#141A27] border border-slate-800 font-bold text-white">
+                        <input type="checkbox" name="actif" {% if hero_actif.actif %}checked{% endif %}>
+                        Héros débloqué / suivi dans ma rotation
+                    </label>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Étoiles (0–5)</label>
+                            <input type="number" name="etoiles" value="{{ hero_actif.etoiles }}" min="0" max="5" step="0.5" class="w-full font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Niveau (1–100)</label>
+                            <input type="number" name="niveau" value="{{ hero_actif.niveau }}" min="1" max="100" class="w-full font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Arme Excl. (+10)</label>
+                            <input type="number" name="arme" value="{{ hero_actif.arme }}" min="0" max="10" class="w-full font-bold">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                        💾 Enregistrer {{ hero_actif.nom }}
+                    </button>
+                </form>
+            </div>
+
+                        <!-- Simulateur d'Objectif Précis sur ce Héros -->
+            {% if simu_objectif %}
+            <div class="card-surface rounded-2xl p-5 space-y-4 border-slate-800">
+                <h3 class="text-sm font-bold text-white">🧮 Calculateur d'objectif pour {{ hero_actif.nom }}</h3>
+
+                <form method="get" class="grid grid-cols-3 gap-2 items-end text-xs">
+                    <input type="hidden" name="strategie" value="{{ strategie_choisie }}">
+                    <input type="hidden" name="futurs" value="{% if afficher_futurs %}1{% else %}0{% endif %}">
+                    <input type="hidden" name="sel" value="{{ hero_actif.id }}">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Cible Étoiles</label>
+                        <input type="number" name="et_cible" value="{{ simu_objectif.etoiles_cible }}" min="{{ hero_actif.etoiles }}" max="5" step="0.5" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Cible Arme</label>
+                        <input type="number" name="arme_cible" value="{{ simu_objectif.arme_cible }}" min="{{ hero_actif.arme }}" max="10" class="w-full">
+                    </div>
+                    <button type="submit" class="py-2 px-3 rounded-xl bg-slate-800 text-amber-400 font-extrabold">
+                        Calculer
+                    </button>
+                </form>
+
+                <div class="grid grid-cols-2 gap-3 text-xs pt-2 border-t border-slate-800">
+                    <div class="p-3 rounded-xl bg-[#141A27]">
+                        <div class="text-slate-400">Éclats requis ({{ simu_objectif.rarete }})</div>
+                        <div class="text-base font-extrabold text-amber-400">{{ simu_objectif.eclats_requis|intcomma }}</div>
+                        <div class="text-[11px] {% if simu_objectif.couvert %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                            {% if simu_objectif.couvert %}✅ Couvert par le sac{% else %}⏳ Manque {{ simu_objectif.manque_eclats|intcomma }}{% endif %}
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#141A27]">
+                        <div class="text-slate-400">Widgets Arme Excl.</div>
+                        <div class="text-base font-extrabold text-white">{{ simu_objectif.widgets_requis|intcomma }} pièces</div>
+                        <div class="text-[11px] text-slate-400">+{{ hero_actif.arme }} ➡️ +{{ simu_objectif.arme_cible }}</div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- ROADMAP D'ALLOCATION DES ÉCLATS                                         -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧭 Roadmap d'Allocation</span>
+                <h2 class="text-lg font-bold text-white">Ordre recommandé de montée d'étoiles</h2>
+            </div>
+
+            {% if bilan.premiere_etape and bilan.premiere_etape.faisable %}
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="valider_etape_hero">
+                <input type="hidden" name="hero_id" value="{{ bilan.premiere_etape.hero_id }}">
+                <input type="hidden" name="vers_etoiles" value="{{ bilan.premiere_etape.vers }}">
+                <input type="hidden" name="cout_eclats" value="{{ bilan.premiere_etape.cout_eclats }}">
+                <input type="hidden" name="item_sac" value="{% if bilan.premiere_etape.est_mythique %}Éclats Héros Mythique (Or){% else %}Éclats Héros Épique (Violet){% endif %}">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">
+                    ✅ Valider Étape 1 : {{ bilan.premiere_etape.hero }} ➡️ {{ bilan.premiere_etape.vers }}⭐ (-{{ bilan.premiere_etape.cout_eclats }} éclats)
+                </button>
+            </form>
+            {% endif %}
+        </div>
+
+        {% if bilan.etapes %}
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">#</th>
+                        <th class="py-2.5 pr-4">Héros</th>
+                        <th class="py-2.5 pr-4">Palier</th>
+                        <th class="py-2.5 pr-4">Coût</th>
+                        <th class="py-2.5 pr-4">Déblocage</th>
+                        <th class="py-2.5">Statut Sac</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for et in bilan.etapes|slice:":15" %}
+                    <tr>
+                        <td class="py-3 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
+                        <td class="py-3 pr-4 font-bold text-white">{{ et.hero }} <span class="text-slate-400">(Gen {{ et.gen }})</span></td>
+                        <td class="py-3 pr-4 text-amber-400 font-bold">{{ et.de }}⭐ ➡️ {{ et.vers }}⭐</td>
+                        <td class="py-3 pr-4 font-bold text-white">{{ et.cout_eclats }} {{ et.rarete }}</td>
+                        <td class="py-3 pr-4 text-slate-300">{{ et.debloque }}</td>
+                        <td class="py-3 font-bold">
+                            {% if et.faisable %}
+                            <span class="text-emerald-400">✅ Prêt</span>
+                            {% else %}
+                            <span class="text-slate-400">⏳ Manque {{ et.manque }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400">Tous vos héros actifs de cette génération sont déjà à 5.0 ⭐ !</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

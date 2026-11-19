@@ -1,0 +1,404 @@
+{% extends "base.html" %}
+
+{% block title %}Commandement R4 / R5 — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Commandement Officier R4 / R5
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Administration Site & Alliance</h1>
+            <!-- ======================================================================= -->
+<!-- SYNCHRONISATION API MIGHTPULSE & ÂGE DU SERVEUR (SUPER-CYCLE 28 JOURS)  -->
+<!-- ======================================================================= -->
+<div class="card-surface rounded-2xl p-6 space-y-4 border-amber-400">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🌐 Connexion API MightPulse</span>
+            <h2 class="text-lg font-bold text-white">Serveur #{{ config_serveur.kingdom_id }} · Âge : {{ config_serveur.age_serveur_jours }} jours</h2>
+        </div>
+        <div class="text-right text-xs text-slate-400">
+            <div>Ouverture (Jour 1) : <strong class="text-white">{{ config_serveur.date_ouverture_serveur|date:"d/m/Y" }}</strong></div>
+            {% if config_serveur.derniere_synchro_utc %}
+            <div class="text-[11px] text-emerald-400">Dernière synchro : {{ config_serveur.derniere_synchro_utc|date:"d/m/Y H:i" }} UTC</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'alliance:synchroniser_serveur' %}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end text-xs">
+        {% csrf_token %}
+        <div class="md:col-span-2">
+            <label class="block text-slate-400 mb-1">Royaume (KID) *</label>
+            <input type="number" name="kingdom_id" value="{{ config_serveur.kingdom_id }}" min="1" required class="w-full">
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-slate-400 mb-1">Tag Alliance</label>
+            <input type="text" name="alliance_tag" value="{{ config_serveur.alliance_tag }}" placeholder="Ex: MJY" class="w-full">
+        </div>
+
+        <div class="md:col-span-4">
+            <label class="block text-slate-400 mb-1">Clé API MightPulse (`kss_...`)</label>
+            <input type="password" name="mightpulse_api_key" value="{{ config_serveur.mightpulse_api_key }}" placeholder="kss_..." class="w-full">
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-slate-400 mb-1">Décalage cycle (j)</label>
+            <input type="number" name="decalage_cycle_jours" value="{{ config_serveur.decalage_cycle_jours }}" min="-27" max="27" class="w-full">
+        </div>
+
+        <div class="md:col-span-2">
+            <label class="block text-slate-400 mb-1">Âge serveur (jours)</label>
+            <input type="number" name="age_serveur_manuel" value="{{ config_serveur.age_serveur_jours }}" min="1" class="w-full">
+        </div>
+
+        <div class="md:col-span-2">
+            <button type="submit" class="w-full py-2.5 px-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                🔄 Synchroniser l'Âge du Serveur & le Super-Cycle
+            </button>
+        </div>
+
+        <div class="md:col-span-12 pt-1">
+            <label class="inline-flex items-center gap-2 text-slate-300">
+                <input type="checkbox" name="est_cle_mighty" {% if config_serveur.est_cle_mighty %}checked{% endif %}>
+                Compte Mighty actif (débloque le calendrier officiel et les scores KvK en direct)
+            </label>
+        </div>
+    </form>
+</div>
+
+            <p class="text-sm text-slate-400 mt-1">Programmez les événements ponctuels ou récurrents et diffusez vos consignes dans le chat.</p>
+        </div>
+
+        <div class="flex gap-3">
+            <a href="{% url 'alliance:dashboard' %}" class="px-4 py-2 rounded-xl card-surface text-xs font-bold text-amber-400">
+                👥 Roster & Participations ({{ membres_actifs|length }})
+            </a>
+            <a href="/admin/" class="px-4 py-2 rounded-xl card-surface text-xs font-bold text-slate-300">
+                ⚙️ Admin Django
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- COLONNE GAUCHE : GESTION DES ÉVÉNEMENTS (PONCTUELS & RÉCURRENTS) -->
+        <div class="lg:col-span-7 space-y-6">
+
+            <!-- Créer un événement ponctuel ou récurrent -->
+            <div class="card-surface rounded-2xl p-6">
+                <h2 class="text-lg font-bold text-white mb-4">➕ Ajouter un Événement (Ponctuel ou Récurrent)</h2>
+                <form method="post" action="{% url 'alliance:creer_modele_r4' %}" class="space-y-4 text-xs">
+                    {% csrf_token %}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Nom de l'événement</label>
+                            <input type="text" name="nom" required placeholder="Ex: Voyage of Light, Brew Workshop..."
+                                   class="w-full bg-[#090D16] border border-slate-700 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Date de début</label>
+                            <input type="date" name="prochaine_date_debut" required
+                                   class="w-full bg-[#090D16] border border-slate-700 rounded-lg px-3 py-2 text-white">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Durée (jours)</label>
+                            <input type="number" name="duree_jours" value="5" min="1" max="30"
+                                   class="w-full bg-[#090D16] border border-slate-700 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Récurrence (0 = Ponctuel)</label>
+                            <input type="number" name="recurrence_jours" value="0" min="0" max="90"
+                                   class="w-full bg-[#090D16] border border-slate-700 rounded-lg px-3 py-2 text-white">
+                        </div>
+                        <label class="flex items-center gap-2 text-slate-300 pb-2">
+                            <input type="checkbox" name="deployer_maintenant" checked>
+                            Déployer à tous les joueurs
+                        </label>
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                        Enregistrer & Activer l'événement
+                    </button>
+                </form>
+            </div>
+
+            <!-- Liste des modèles d'événements existants -->
+            <div class="card-surface rounded-2xl p-6 space-y-3">
+                <h2 class="text-lg font-bold text-white">📅 Catalogue des Événements Actifs</h2>
+                {% for mod in modeles_events %}
+                <form method="post" action="{% url 'alliance:deployer_modele' mod.id %}"
+                      class="p-4 rounded-xl bg-[#141A27] border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                    {% csrf_token %}
+                    <div>
+                        <div class="font-bold text-white text-sm">{{ mod.nom }}</div>
+                        <div class="text-slate-400 mt-0.5">
+                            Durée : {{ mod.duree_jours }}j ·
+                            {% if mod.recurrence_jours > 0 %}Cycle : {{ mod.recurrence_jours }}j{% else %}<span class="text-amber-400">Ponctuel</span>{% endif %}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="date" name="date_debut" value="{{ mod.prochaine_date_debut|date:'Y-m-d' }}"
+                               class="bg-[#090D16] border border-slate-700 rounded-lg px-2.5 py-1.5 text-white">
+                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-bold">
+                            🚀 Déployer
+                        </button>
+                    </div>
+                </form>
+                {% empty %}
+                <p class="text-xs text-slate-400">Aucun modèle d'événement enregistré pour le moment.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+            <!-- ======================================================================= -->
+    <!-- AGENDA OFFICIEL DE L'ALLIANCE (EvenementAlliance + Presets en BDD)      -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-4 border-t border-slate-800">
+
+        <!-- Colonne Gauche : Planification Rapide depuis les modèles en base -->
+        <div class="lg:col-span-5 card-surface rounded-2xl p-6 space-y-4">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">⚡ Planification Rapide (BDD)</span>
+                <h2 class="text-lg font-bold text-white">Programmer dans l'Agenda d'Alliance</h2>
+            </div>
+
+            <!-- Boutons générés dynamiquement depuis PresetEvenementAlliance -->
+            <div class="space-y-1.5">
+                <span class="block text-[11px] text-slate-400">Pré-remplir depuis un modèle enregistré :</span>
+                <div class="flex flex-wrap gap-1.5 text-[11px]">
+                    {% for preset in presets_liste %}
+                    <button type="button" onclick="appliquerPresetEvt('{{ preset.code }}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-amber-400 font-bold">
+                        {{ preset.bouton_label }}
+                    </button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <form method="post" action="{% url 'alliance:creer_evenement' %}" class="space-y-3 text-xs pt-2 border-t border-slate-800">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-slate-400 mb-1">Titre de l'événement *</label>
+                    <input type="text" id="new_evt_titre" name="titre" required placeholder="Ex: 🐻 Bear Trap — Session Soir" class="w-full">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Catégorie</label>
+                        <select id="new_evt_cat" name="categorie" class="w-full">
+                            {% for code, label in categories_evt %}
+                            <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Outil / Simulateur lié</label>
+                        <select id="new_evt_outil" name="outil_slug" class="w-full">
+                            {% for code, label in outils_evt %}
+                            <option value="{{ code }}">{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-400 mb-1">Début (Heure UTC) *</label>
+                        <input type="datetime-local" id="new_evt_date" name="date_heure_utc" required class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-slate-400 mb-1">Durée (jours, 0 = ponctuel)</label>
+                        <input type="number" id="new_evt_duree" name="duree_jours" min="0" max="30" value="3" class="w-full">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Consignes R4/R5</label>
+                    <textarea id="new_evt_consignes" name="consignes" rows="3" placeholder="Ex: Ralliements R4/R5 uniquement, ratio 10/10/80..." class="w-full"></textarea>
+                </div>
+
+                <label class="flex items-center gap-2 text-slate-300 pt-1">
+                    <input type="checkbox" name="sauver_comme_preset">
+                    Mémoriser aussi comme nouveau modèle rapide (BDD)
+                </label>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                    📅 Publier dans l'Agenda Officiel
+                </button>
+            </form>
+        </div>
+
+        <!-- Colonne Droite : Liste, Édition & Suppression des Événements Programmés -->
+        <div class="lg:col-span-7 card-surface rounded-2xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📋 Agenda Actif</span>
+                    <h2 class="text-lg font-bold text-white">Événements Programmés ({{ evenements_agenda|length }})</h2>
+                </div>
+                <a href="/events/" class="text-xs text-amber-400 font-bold">
+                    Voir page Événements →
+                </a>
+            </div>
+
+            <div class="space-y-3 text-xs">
+                {% for ev in evenements_agenda %}
+                <div class="p-4 rounded-xl bg-[#141A27] border {% if ev.actif %}border-slate-800{% else %}border-slate-700 opacity-60{% endif %} space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-bold mr-1">
+                                {{ ev.get_categorie_display }}
+                            </span>
+                            {% if not ev.actif %}
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold">Masqué</span>
+                            {% endif %}
+                            <h3 class="text-sm font-bold text-white mt-1">{{ ev.titre }}</h3>
+                            <div class="text-[11px] text-slate-400">
+                                🕒 {{ ev.date_heure_utc|date:"d/m/Y à H:i" }} UTC · Durée : {{ ev.duree_jours }}j
+                            </div>
+                        </div>
+
+                        <form method="post" action="{% url 'alliance:supprimer_evenement' ev.id %}" onsubmit="return confirm('Supprimer définitivement cet événement ?');">
+                            {% csrf_token %}
+                            <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-bold">
+                                🗑️ Supprimer
+                            </button>
+                        </form>
+                    </div>
+
+                    <details class="pt-2 border-t border-slate-800">
+                        <summary class="text-[11px] font-bold text-amber-400 cursor-pointer">
+                            ✏️ Modifier cet événement
+                        </summary>
+
+                        <form method="post" action="{% url 'alliance:modifier_evenement' ev.id %}" class="mt-3 space-y-3">
+                            {% csrf_token %}
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Titre</label>
+                                    <input type="text" name="titre" value="{{ ev.titre }}" required class="w-full">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Catégorie</label>
+                                    <select name="categorie" class="w-full">
+                                        {% for code, label in categories_evt %}
+                                        <option value="{{ code }}" {% if ev.categorie == code %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Début (UTC)</label>
+                                    <input type="datetime-local" name="date_heure_utc" value="{{ ev.date_heure_utc|date:'Y-m-d\TH:i' }}" required class="w-full">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Durée (jours)</label>
+                                    <input type="number" name="duree_jours" min="0" max="30" value="{{ ev.duree_jours }}" class="w-full">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-400 mb-1">Outil lié</label>
+                                    <select name="outil_slug" class="w-full">
+                                        {% for code, label in outils_evt %}
+                                        <option value="{{ code }}" {% if ev.outil_slug == code %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-[10px] text-slate-400 mb-1">Consignes</label>
+                                <textarea name="consignes" rows="2" class="w-full">{{ ev.consignes }}</textarea>
+                            </div>
+
+                                                        <div class="flex items-center justify-between">
+                                <label class="flex items-center gap-2 text-slate-300">
+                                    <input type="checkbox" name="actif" {% if ev.actif %}checked{% endif %}>
+                                    Visible par les membres
+                                </label>
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                                    💾 Enregistrer les modifications
+                                </button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
+                {% empty %}
+                <p class="text-slate-400">Aucun événement enregistré dans l'agenda officiel.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+{{ presets_json|json_script:"presets-evt-data" }}
+<script>
+function appliquerPresetEvt(cle) {
+    const raw = document.getElementById("presets-evt-data");
+    if (!raw) return;
+    const presets = JSON.parse(raw.textContent);
+    const p = presets[cle];
+    if (!p) return;
+
+    document.getElementById("new_evt_titre").value = p.titre;
+    document.getElementById("new_evt_cat").value = p.categorie;
+    document.getElementById("new_evt_outil").value = p.outil_slug;
+    document.getElementById("new_evt_duree").value = p.duree_jours;
+    document.getElementById("new_evt_consignes").value = p.consignes;
+
+    const inpDate = document.getElementById("new_evt_date");
+    if (!inpDate.value) {
+        const maintenant = new Date();
+        maintenant.setUTCHours(maintenant.getUTCHours() + 1, 0, 0, 0);
+        inpDate.value = maintenant.toISOString().slice(0, 16);
+    }
+}
+</script>
+{% endblock %}
+
+
+
+        <!-- COLONNE DROITE : GÉNÉRATEUR DE NEWSLETTER CHAT ALLIANCE (MYSTIC TRIALS) 
+        <div class="lg:col-span-5 card-surface rounded-2xl p-6 space-y-4">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📣 Diffusion Chat en Jeu</span>
+                <h2 class="text-lg font-bold text-white">Newsletter Mystic Trials & Alliance</h2>
+            </div>
+
+            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+                <select name="creneau" class="bg-[#090D16] border border-slate-700 rounded-lg px-3 py-2 text-white flex-1">
+                    {% for key, val in planning_mt.items %}
+                    <option value="{{ key }}" {% if key == creneau_select %}selected{% endif %}>
+                        {{ val.jours_label }}
+                    </option>
+                    {% endfor %}
+                </select>
+                <label class="flex items-center gap-1.5 text-slate-300">
+                    <input type="checkbox" name="semaine" value="1" {% if semaine_complete %}checked{% endif %}>
+                    Semaine entière
+                </label>
+                <button type="submit" class="px-3 py-2 rounded-lg bg-slate-800 text-white font-bold">
+                    Actualiser
+                </button>
+            </form>
+
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs text-slate-400">Texte brut prêt pour le chat Kingshot :</span>
+                    <button type="button"
+                            onclick="navigator.clipboard.writeText(document.getElementById('r4-newsletter-text').value); this.textContent='✅ Copié !';"
+                            class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        📋 Copier
+                    </button>
+                </div>
+                <textarea id="r4-newsletter-text" rows="11"
+                          class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-3.5 text-xs text-slate-200 font-mono">{{ newsletter_texte }}</textarea>
+            </div>
+        </div>-->

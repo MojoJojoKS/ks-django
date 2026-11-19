@@ -10,10 +10,67 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import MembreAlliance
+from apps.events.models import Evenement, EvenementAlliance, ModeleEvenement
 from .models import EvenementAlliance, JoueurAlliance, ParticipationMembre, RelevePuissanceMembre
+from core.mightpulse_client import MightPulseClient, MightPulseError
+from .models import ConfigurationServeur
+
+from apps.events.models import ModeleEvenement
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
+PRESETS_DEFAUT_R4 = (
+    ("BEAR", "🐻 Bear Trap", "🐻 Bear Trap — Chasse à l'Ours", "BEAR", "", 0, "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).", 1),
+    ("CHAMPIONSHIP", "🏆 Championship", "🏆 Alliance Championship (Inscription & Voies)", "CHAMPIONSHIP", "", 5, "Activez vos buffs (Pets, Marshal, ATK%) AVANT de valider votre inscription (50% Inf / 20% Cav / 30% Arch). Suivez la voie attribuée.", 2),
+    ("SWORDLAND", "⚔️ Swordland", "⚔️ Swordland Showdown", "SWORDLAND", "", 1, "Présence vocale recommandée 15 min avant le début. Priorité aux sanctuaires et téléportations coordonnées.", 3),
+    ("KVK", "👑 KvK", "👑 Kingdom of Power (KvK Prep & Castle)", "KVK", "", 6, "Gardez tous vos accélérateurs, Truegold, Forgehammers et éclats de héros pour les jours correspondants de la semaine KvK.", 4),
+    ("VOYAGE", "⛵ Voyage", "⛵ Voyage of Light", "SPECIAL", "voyage-of-light", 3, "Utilisez le simulateur lié pour optimiser vos itinéraires et vos pièces d'événement.", 5),
+    ("BREW", "🧪 Brew", "🧪 Brew Workshop", "SPECIAL", "brew-workshop", 3, "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.", 6),
+    ("BUCCANEER", "🏴‍☠️ Buccaneer", "🏴‍☠️ Buccaneer Bounty", "SPECIAL", "buccaneer-bounty", 3, "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.", 7),
+)
+
+from apps.events.models import EvenementAlliance, PresetEvenementAlliance
+
+PRESETS_DEFAUT_R4 = (
+    ("BEAR", "🐻 Bear Trap", "🐻 Bear Trap — Chasse à l'Ours", "BEAR", "", 0, "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).", 1),
+    ("CHAMPIONSHIP", "🏆 Championship", "🏆 Alliance Championship (Inscription & Voies)", "CHAMPIONSHIP", "", 5, "Activez vos buffs (Pets, Marshal, ATK%) AVANT de valider votre inscription (50% Inf / 20% Cav / 30% Arch). Suivez la voie attribuée.", 2),
+    ("SWORDLAND", "⚔️ Swordland", "⚔️ Swordland Showdown", "SWORDLAND", "", 1, "Présence vocale recommandée 15 min avant le début. Priorité aux sanctuaires et téléportations coordonnées.", 3),
+    ("KVK", "👑 KvK", "👑 Kingdom of Power (KvK Prep & Castle)", "KVK", "", 6, "Gardez tous vos accélérateurs, Truegold, Forgehammers et éclats de héros pour les jours correspondants de la semaine KvK.", 4),
+    ("VOYAGE", "⛵ Voyage", "⛵ Voyage of Light", "SPECIAL", "voyage-of-light", 3, "Utilisez le simulateur lié pour optimiser vos itinéraires et vos pièces d'événement.", 5),
+    ("BREW", "🧪 Brew", "🧪 Brew Workshop", "SPECIAL", "brew-workshop", 3, "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.", 6),
+    ("BUCCANEER", "🏴‍☠️ Buccaneer", "🏴‍☠️ Buccaneer Bounty", "SPECIAL", "buccaneer-bounty", 3, "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.", 7),
+)
+
+
+def obtenir_presets_evenements() -> tuple[list[PresetEvenementAlliance], dict]:
+    """Charge les modèles rapides depuis la base et initialise ceux par défaut au premier lancement."""
+    if not PresetEvenementAlliance.objects.exists():
+        PresetEvenementAlliance.objects.bulk_create([
+            PresetEvenementAlliance(
+                code=c,
+                bouton_label=btn,
+                titre=t,
+                categorie=cat,
+                outil_slug=slug,
+                duree_jours=d,
+                consignes=cons,
+                ordre=o,
+            )
+            for c, btn, t, cat, slug, d, cons, o in PRESETS_DEFAUT_R4
+        ])
+
+    presets_qs = list(PresetEvenementAlliance.objects.all())
+    presets_dict = {
+        p.code: {
+            "titre": p.titre,
+            "categorie": p.categorie,
+            "outil_slug": p.outil_slug,
+            "duree_jours": p.duree_jours,
+            "consignes": p.consignes,
+        }
+        for p in presets_qs
+    }
+    return presets_qs, presets_dict
 
 def _est_officier(user):
     return user.is_staff or user.is_superuser or user.role_alliance in ("R4", "R5")
@@ -293,7 +350,7 @@ def creer_evenement_alliance(request):
     titre = request.POST.get("titre", "").strip()
     date_ev = request.POST.get("date_event") or timezone.localdate().isoformat()
     if titre:
-        ev = EvenementAlliance.objects.create(type_event=type_ev, titre=titre, date_event=date_ev, cree_par=request.user)
+        ev = EvenementAlliance.objects.create(type_event=type_ev, titre=titre, date_heure_utc=date_ev, cree_par=request.user)
         joueurs = JoueurAlliance.objects.filter(actif_dans_alliance=True)
         ParticipationMembre.objects.bulk_create([ParticipationMembre(evenement=ev, joueur=j, statut="ABSENT") for j in joueurs])
         return redirect(f"/alliance/?event_id={ev.id}")
@@ -316,3 +373,141 @@ def sauvegarder_participations(request, event_id):
         part.commentaire = rem.strip()
         part.save()
     return redirect(f"/alliance/?event_id={ev.id}")
+
+@login_required
+@login_required
+def commandement_r4_r5(request):
+    """Centre de commandement unifié R4/R5 : gestion des événements et accès au roster."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
+    
+    presets_liste, presets_json = obtenir_presets_evenements()
+    modeles_events = ModeleEvenement.objects.all().order_by("prochaine_date_debut", "nom")
+    events_alliance = EvenementAlliance.objects.all().order_by("-date_heure_utc")[:10]
+    membres_actifs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
+    config_serveur, _ = ConfigurationServeur.objects.get_or_create(id=1)
+
+    return render(
+        request,
+        "alliance/commandement_r4.html",
+        {
+            "modeles_events": modeles_events,
+            "events_alliance": events_alliance,
+            "membres_actifs": membres_actifs,
+            "config_serveur": config_serveur,
+        },
+    )
+
+
+
+@login_required
+@require_POST
+def deployer_modele_alliance(request, modele_id):
+    """Instancie un ModeleEvenement (récurrent ou ponctuel) pour tous les joueurs ayant un compte."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Action réservée aux officiers R4/R5.")
+
+    modele = get_object_or_404(ModeleEvenement, id=modele_id)
+    date_debut_str = request.POST.get("date_debut")
+    date_cible = timezone.datetime.fromisoformat(date_debut_str).date() if date_debut_str else modele.prochaine_date_debut
+
+    comptes = MembreAlliance.objects.filter(is_active=True)
+    for compte in comptes:
+        modele.instancier_pour_joueur(compte, date_debut=date_cible)
+
+    messages.success(
+        request,
+        f"🚀 Événement « {modele.nom} » (début : {date_cible.strftime('%d/%m/%Y')}) déployé pour {comptes.count()} membre(s) !",
+    )
+    return redirect("alliance:commandement_r4")
+
+
+@login_required
+@require_POST
+def creer_modele_ponctuel_r4(request):
+    """Permet à un R4/R5 de créer un événement ponctuel (sans récurrence) et de le déployer."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Action réservée aux officiers R4/R5.")
+
+    nom = request.POST.get("nom", "").strip()
+    duree = max(1, int(request.POST.get("duree_jours") or 3))
+    recurrence = max(0, int(request.POST.get("recurrence_jours") or 0))
+    date_str = request.POST.get("prochaine_date_debut") or timezone.localdate().isoformat()
+    date_cible = timezone.datetime.fromisoformat(date_str).date()
+
+    if nom:
+        modele, _ = ModeleEvenement.objects.update_or_create(
+            nom=nom,
+            defaults={
+                "duree_jours": duree,
+                "recurrence_jours": recurrence,
+                "prochaine_date_debut": date_cible,
+                "actif": True,
+            },
+        )
+        if request.POST.get("deployer_maintenant") == "on":
+            comptes = MembreAlliance.objects.filter(is_active=True)
+            for compte in comptes:
+                modele.instancier_pour_joueur(compte, date_debut=date_cible)
+            messages.success(request, f"✅ Événement « {nom} » créé et déployé à toute l'alliance !")
+        else:
+            messages.success(request, f"✅ Événement « {nom} » ajouté au catalogue.")
+
+    return redirect("alliance:commandement_r4")
+
+@login_required
+@require_POST
+def synchroniser_serveur_mightpulse(request):
+    """Enregistre la config API MightPulse et synchronise l'âge exact du serveur (date_ouverture_serveur)."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
+
+    config, _ = ConfigurationServeur.objects.get_or_create(id=1)
+
+    kid_str = request.POST.get("kingdom_id", "").strip()
+    if kid_str.isdigit() and int(kid_str) > 0:
+        config.kingdom_id = int(kid_str)
+
+    tag_saisi = request.POST.get("alliance_tag", "").strip()
+    if tag_saisi:
+        config.alliance_tag = tag_saisi
+
+    cle_saisie = request.POST.get("mightpulse_api_key", "").strip()
+    if cle_saisie:
+        config.mightpulse_api_key = cle_saisie
+
+    decalage_str = request.POST.get("decalage_cycle_jours", "0").strip()
+    if decalage_str.lstrip("-").isdigit():
+        config.decalage_cycle_jours = int(decalage_str)
+
+    config.est_cle_mighty = request.POST.get("est_cle_mighty") == "on"
+    config.save()
+
+    if not config.mightpulse_api_key:
+        messages.error(request, "Veuillez renseigner votre clé API MightPulse (kss_...) avant de synchroniser.")
+        return redirect("alliance:commandement_r4")
+
+    try:
+        client = MightPulseClient(config.mightpulse_api_key)
+        infos_royaume = client.get_kingdom_info(config.kingdom_id, tag_secours=config.alliance_tag)
+
+        if infos_royaume.get("date_ouverture"):
+            config.date_ouverture_serveur = infos_royaume["date_ouverture"]
+            msg_age = f"Âge officiel : {infos_royaume['age_days']} jours (Ouvert le {config.date_ouverture_serveur.strftime('%d/%m/%Y')})."
+        else:
+            age_manuel = request.POST.get("age_serveur_manuel", "").strip()
+            if age_manuel.isdigit() and int(age_manuel) > 0:
+                from datetime import date, timedelta
+                config.date_ouverture_serveur = date.today() - timedelta(days=int(age_manuel) - 1)
+                msg_age = f"Alliance [{config.alliance_tag}] connectée ({infos_royaume['active_players']} membres) · Âge manuel calé à {age_manuel} jours."
+            else:
+                msg_age = f"Alliance [{config.alliance_tag}] connectée ({infos_royaume['active_players']} membres) ! Renseignez l'âge en jours du #2236 si besoin."
+
+        config.derniere_synchro_utc = timezone.now()
+        config.save(update_fields=["date_ouverture_serveur", "derniere_synchro_utc"])
+        messages.success(request, f"✅ Connexion MightPulse réussie sur #{config.kingdom_id} ! {msg_age}")
+
+    except MightPulseError as e:
+        messages.error(request, f"❌ Erreur API MightPulse : {e}")
+
+    return redirect("alliance:commandement_r4")

@@ -1,108 +1,216 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" data-theme="night">
+<html lang="fr" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KingShot — Alliance [{{ user.tag_alliance|default:"CNW" }}]</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>">
-    <link href="{% static 'vendor/daisyui.min.css' %}" rel="stylesheet" type="text/css" />
-    <script src="{% static 'vendor/tailwind.js' %}"></script>
-    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
-    <style>
-        :root {
-            --rounded-box: 1.75rem;
-            --rounded-btn: 9999px;
-            --rounded-badge: 9999px;
-            --tab-radius: 9999px;
-        }
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #111827;
-            background-image:
-                radial-gradient(circle at 15% 0%, rgba(251, 191, 36, 0.08) 0%, transparent 45%),
-                radial-gradient(circle at 85% 100%, rgba(56, 189, 248, 0.07) 0%, transparent 45%);
-        }
-        h1, h2, h3, .font-game {
-            font-family: 'Fredoka', sans-serif;
-        }
-        .btn-warning, .btn-success, .btn-info {
-            border-bottom-width: 4px;
-            font-family: 'Fredoka', sans-serif;
-        }
-        .btn-warning:active, .btn-success:active, .btn-info:active {
-            transform: translateY(2px);
-            border-bottom-width: 2px;
-        }
-    </style>
+    <title>{% block title %}KingTrack — Kingshot Companion{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/kingtrack.css' %}">
+    {% block extra_head %}{% endblock %}
 </head>
-<body class="min-h-screen flex flex-col text-base-content">
 
-    <!-- Navbar daisyUI flottante -->
-    <div class="sticky top-3 z-50 px-4">
-        <div class="navbar max-w-7xl mx-auto bg-base-200/95 backdrop-blur-md border-2 border-base-300 rounded-full px-4 shadow-xl min-h-0 py-2">
-            <div class="navbar-start gap-2">
-                <a href="{% url 'progression:dashboard' %}" class="flex items-center gap-2.5 pl-1">
-                    <div class="w-10 h-10 rounded-full bg-warning text-warning-content border-b-4 border-amber-700 flex items-center justify-center text-xl shadow">
-                        👑
-                    </div>
-                    <div class="leading-tight">
-                        <span class="font-game text-lg font-bold text-warning block">KingShot</span>
-                        <span class="text-[11px] font-semibold opacity-70">Alliance [{{ user.tag_alliance|default:"CNW" }}]</span>
-                    </div>
-                </a>
-            </div>
 
-            {% with url_name=request.resolver_match.url_name app_name=request.resolver_match.app_name %}
-            <div class="navbar-center hidden lg:flex">
-                <ul class="menu menu-horizontal gap-1 p-0 text-sm font-semibold">
-                    <li>
-                        <a href="{% url 'progression:dashboard' %}" class="rounded-full {% if app_name == 'progression' %}bg-warning text-warning-content font-bold{% endif %}">
-                            📊 Puissance
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{% url 'gear:dashboard' %}" class="rounded-full {% if app_name == 'gear' %}bg-warning text-warning-content font-bold{% endif %}">
-                            🛡️ Gear
-                        </a>
-                    </li>
-<!-- Event Tab Deactivated 
-                    <li>
-                        <a href="{% url 'accounts:inventaire' %}" class="rounded-full {% if app_name == 'accounts' and url_name == 'inventaire' %}bg-warning text-warning-content font-bold{% endif %}">
-                            🎒 Sac
-                        </a>
-                    </li>
--->
-                    {% if user.is_staff or user.role_alliance == "R4" or user.role_alliance == "R5" %}
-                    <li>
-                        <a href="{% url 'alliance:dashboard' %}" class="rounded-full {% if app_name == 'alliance' %}bg-info text-info-content font-bold{% else %}text-info{% endif %}">
-                            🏛️ Alliance
-                        </a>
-                    </li>
-                    {% endif %}
-                </ul>
-            </div>
-            {% endwith %}
+<body class="antialiased min-h-screen flex flex-col selection:bg-amber-400 selection:text-slate-950"
+      x-data="{
+          mobileMenu: false,
+          razTimer: '--:--',
+          updateRaz() {
+              const now = new Date();
+              const h = 23 - now.getUTCHours();
+              const m = 59 - now.getUTCMinutes();
+              this.razTimer = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+          }
+      }"
+      x-init="updateRaz(); setInterval(() => updateRaz(), 30000)">
 
-            <div class="navbar-end gap-2">
-                <div class="badge badge-lg bg-base-300 border-base-content/10 gap-2 py-3.5 px-3">
-                    <span class="badge badge-warning badge-xs font-bold">{{ user.role_alliance }}</span>
-                    <span class="text-xs font-semibold max-w-[100px] truncate">{{ user.pseudo_jeu|default:user.game_id }}</span>
+    <!-- TOPBAR NAVIGATION GLOBALE -->
+    <header class="h-16 border-b border-slate-800/80 bg-[#0B0F19]/95 backdrop-blur sticky top-0 z-40">
+        <div class="max-w-[1440px] mx-auto h-full px-6 flex items-center justify-between">
+
+            <!-- Logo & Identité -->
+            <a href="/" class="flex items-center gap-3 group">
+                <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-500/20 transition">
+                    👑
                 </div>
-                {% if user.is_staff %}
-                <a href="/admin/" class="btn btn-circle btn-ghost btn-sm text-success" title="Administration">⚙️</a>
-                {% endif %}
-                <form method="post" action="{% url 'logout' %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-circle btn-ghost btn-sm hover:bg-error/20 hover:text-error" title="Déconnexion">✕</button>
-                </form>
-            </div>
-        </div>
-    </div>
+                <div>
+                    <span class="font-extrabold tracking-wider text-sm text-white block leading-none">KINGTRACK</span>
+                    <span class="text-[10px] tracking-widest text-slate-500 uppercase">Kingshot Companion</span>
+                </div>
+            </a>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
+                        <!-- Navigation Principale (Desktop) -->
+            <nav class="hidden lg:flex items-center gap-7 text-sm font-medium">
+                <a href="/"
+                   class="transition flex items-center gap-2 py-5 border-b-2 {% if request.path == '/' %}text-amber-400 border-amber-400{% else %}text-slate-400 border-transparent hover:text-white{% endif %}">
+                    <span>⊞</span> Tableau de bord
+                </a>
+                <a href="{% url 'progression:heros_academy' %}"
+                    class="{% if request.resolver_match.url_name == 'heros_academy' %}text-amber-400{% else %}text-slate-300 hover:text-amber-400{% endif %} font-bold">
+                    🦸‍♂️ Héros
+                </a>
+
+                <a href="/alliance/"
+                   class="transition flex items-center gap-2 py-5 border-b-2 {% if '/alliance/' in request.path %}text-amber-400 border-amber-400{% else %}text-slate-400 border-transparent hover:text-white{% endif %}">
+                    <span>👥</span> Alliance
+                </a>
+                <a href="/accounts/inventaire/"
+                   class="transition flex items-center gap-2 py-5 border-b-2 {% if 'inventaire' in request.path %}text-amber-400 border-amber-400{% else %}text-slate-400 border-transparent hover:text-white{% endif %}">
+                    <span>🎒</span> Inventaire
+                </a>
+                <a href="/events/"
+                   class="transition flex items-center gap-2 py-5 border-b-2 {% if '/events/' in request.path %}text-amber-400 border-amber-400{% else %}text-slate-400 border-transparent hover:text-white{% endif %}">
+                    <span>📅 </span> Événements
+                </a>
+                <a href="{% url 'progression:masters_academy' %}" class="text-slate-300 hover:text-amber-400 font-bold">
+                    🎓 Maîtres
+                </a>
+
+            </nav>
+
+
+                        <!-- Statuts Droite : RAZ UTC, Admin R4/R5, Royaume & Profil -->
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex px-3 py-1.5 rounded-lg bg-[#131926] border border-slate-800 text-xs text-slate-300 items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                    <span>RAZ UTC · <strong class="text-white font-semibold" data-raz-timer>--:--</strong></span>
+                </div>
+
+                {% if user.is_staff %}
+                <a href="{% url 'alliance:commandement_r4' %}"
+                   class="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400 text-amber-400 hover:bg-amber-400 hover:text-slate-950 font-bold text-xs tracking-wide transition flex items-center gap-1.5">
+                    <span>👑</span>
+                    <span class="hidden md:inline">Admin R4/R5</span>
+                </a>
+                {% endif %}
+
+                <span class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs tracking-wide">
+                    {{ royaume_code|default:"K26" }}
+                </span>
+
+                {% if user.is_authenticated %}
+                <a href="/accounts/profil/"
+                   class="w-9 h-9 rounded-lg card-surface flex items-center justify-center text-slate-300 hover:text-amber-400 transition"
+                   title="Mon Profil & Inventaire">
+                    👤
+                </a>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- Menu Mobile Déroulant -->
+        <div x-show="mobileMenu" x-transition class="lg:hidden bg-[#0B0F19] border-b border-slate-800 px-6 py-4 space-y-2 text-sm">
+            <a href="/" class="block py-2 text-slate-300 hover:text-amber-400">⊞ Tableau de bord</a>
+            <a href="/progression/" class="block py-2 text-slate-300 hover:text-amber-400">📈 Progression & Experts</a>
+            <a href="/gear/" class="block py-2 text-slate-300 hover:text-amber-400">🛡️ Équipement & Héros</a>
+            <a href="/events/" class="block py-2 text-slate-300 hover:text-amber-400">📅 Événements</a>
+            <a href="/alliance/" class="block py-2 text-slate-300 hover:text-amber-400">👥 Alliance</a>
+            <a href="/accounts/inventaire/" class="block py-2 text-slate-300 hover:text-amber-400">🎒 Inventaire</a>
+        </div>
+    </header>
+
+    <!-- MESSAGES DJANGO (Alerts / Notifications) -->
+    {% if messages %}
+    <div class="max-w-[1440px] w-full mx-auto px-6 pt-6 space-y-2">
+        {% for message in messages %}
+        <div class="p-4 rounded-xl border text-xs font-medium flex items-center justify-between
+            {% if message.tags == 'success' %}bg-emerald-500/10 border-emerald-500/30 text-emerald-300
+            {% elif message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-300
+            {% else %}bg-amber-500/10 border-amber-500/30 text-amber-300{% endif %}">
+            <span>{{ message }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- CONTENU DE LA PAGE ENFANT -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 py-8">
         {% block content %}{% endblock %}
     </main>
+
+    <!-- PIED DE PAGE DISCRET -->
+    <footer class="border-t border-slate-800/60 py-5 px-6 text-center text-xs text-slate-500">
+        KingTrack · Suite Stratégique Kingshot
+    </footer>
+
+    {% block extra_scripts %}{% endblock %}
+    <script>
+document.addEventListener("DOMContentLoaded", () => {
+    // 1. Compte à rebours en direct vers la RAZ UTC (00:00 UTC)
+    function updateRazTimer() {
+        const now = new Date();
+        const h = String(23 - now.getUTCHours()).padStart(2, "0");
+        const m = String(59 - now.getUTCMinutes()).padStart(2, "0");
+        document.querySelectorAll("[data-raz-timer]").forEach(el => {
+            el.textContent = `${h}:${m}`;
+        });
+    }
+    updateRazTimer();
+    setInterval(updateRazTimer, 30000);
+
+    // 2. Gestion autonome des onglets
+    document.querySelectorAll("[data-tab-btn]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const target = btn.getAttribute("data-tab-btn");
+            document.querySelectorAll("[data-tab-btn]").forEach(b => {
+                b.classList.remove("bg-amber-400", "text-slate-950");
+                b.classList.add("text-slate-400");
+            });
+            btn.classList.add("bg-amber-400", "text-slate-950");
+            btn.classList.remove("text-slate-400");
+
+            document.querySelectorAll("[data-tab-panel]").forEach(panel => {
+                panel.style.display = panel.getAttribute("data-tab-panel") === target ? "" : "none";
+            });
+        });
+    });
+
+    // 3. Gestion interactive des Missions du jour (avec sauvegarde locale)
+    const missionItems = document.querySelectorAll("[data-mission-id]");
+    const savedState = JSON.parse(localStorage.getItem("kingtrack_missions") || "{}");
+
+    function refreshMissionsUI() {
+        if (!missionItems.length) return;
+        let doneCount = 0;
+        missionItems.forEach(item => {
+            const id = item.getAttribute("data-mission-id");
+            const isDone = !!savedState[id];
+            if (isDone) doneCount++;
+
+            const box = item.querySelector("[data-mission-check]");
+            const title = item.querySelector("[data-mission-title]");
+            if (isDone) {
+                box.className = "w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold bg-amber-400 text-slate-950";
+                box.textContent = "✓";
+                title.classList.add("line-through", "text-slate-500");
+                title.classList.remove("text-slate-200");
+            } else {
+                box.className = "w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold border border-slate-600 text-transparent";
+                box.textContent = "";
+                title.classList.remove("line-through", "text-slate-500");
+                title.classList.add("text-slate-200");
+            }
+        });
+
+        const total = missionItems.length;
+        const pct = Math.round((doneCount / total) * 100);
+        document.querySelectorAll("[data-missions-pct]").forEach(el => el.textContent = `${pct}%`);
+        document.querySelectorAll("[data-missions-bar]").forEach(el => el.style.width = `${pct}%`);
+        document.querySelectorAll("[data-missions-ratio]").forEach(el => el.textContent = `${doneCount}/${total}`);
+    }
+
+    missionItems.forEach(item => {
+        item.addEventListener("click", () => {
+            const id = item.getAttribute("data-mission-id");
+            savedState[id] = !savedState[id];
+            localStorage.setItem("kingtrack_missions", JSON.stringify(savedState));
+            refreshMissionsUI();
+        });
+    });
+
+    refreshMissionsUI();
+});
+</script>
 
 </body>
 </html>

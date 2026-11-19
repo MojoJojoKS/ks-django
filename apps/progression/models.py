@@ -2,7 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-
+from django.utils import timezone
 
 class BatimentJoueur(models.Model):
     joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="batiments")
@@ -50,6 +50,12 @@ class HeroJoueur(models.Model):
     score_back = models.PositiveIntegerField(default=50)
     score_conquete = models.PositiveIntegerField(default=50)
     score_rallye = models.PositiveIntegerField(default=50)
+    equipement_exclusif = models.PositiveIntegerField(default=0)
+    eclats_specifiques = models.PositiveIntegerField(
+        default=0,
+        help_text="Éclats nominatifs propres à ce héros (complétés par les éclats génériques de sa rareté).",
+    )
+
 
     class Meta:
         unique_together = ("joueur", "nom")
@@ -85,6 +91,16 @@ class ExpertJoueur(models.Model):
     skill_2_niv = models.PositiveIntegerField(default=1)
     skill_3_niv = models.PositiveIntegerField(default=1)
     skill_4_niv = models.PositiveIntegerField(default=1)
+    skill_1_xp = models.PositiveIntegerField(default=0)
+    skill_2_xp = models.PositiveIntegerField(default=0)
+    skill_3_xp = models.PositiveIntegerField(default=0)
+    skill_4_xp = models.PositiveIntegerField(default=0)
+
+    emblemes_specifiques = models.PositiveIntegerField(
+        default=0,
+        help_text="Emblèmes d'affinité propres à ce Maître (complétés par les Emblèmes Génériques).",
+    )
+
 
     class Meta:
         unique_together = ("joueur", "expert_id")
@@ -101,3 +117,37 @@ def init_progression_joueur(sender, instance, created, **kwargs):
     TroupeJoueur.objects.bulk_create([TroupeJoueur(joueur=instance, classe=c) for c in ["Infanterie", "Cavalerie", "Archers"]])
     OrientationRechercheJoueur.objects.create(joueur=instance)
     EtatIleJoueur.objects.create(joueur=instance)
+
+class RelevePuissanceJoueur(models.Model):
+    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="releves_puissance")
+    date_releve = models.DateField(default=timezone.localdate)
+    master_power = models.BigIntegerField(default=0)
+    pet_power = models.BigIntegerField(default=0)
+    hero_gear_power = models.BigIntegerField(default=0)
+    building_power = models.BigIntegerField(default=0)
+    hero_power = models.BigIntegerField(default=0)
+    tech_power = models.BigIntegerField(default=0)
+    governor_gear = models.BigIntegerField(default=0)
+    governor_charm = models.BigIntegerField(default=0)
+    troop_power = models.BigIntegerField(default=0)
+
+    class Meta:
+        unique_together = ("joueur", "date_releve")
+        ordering = ["-date_releve"]
+
+    def as_dict(self) -> dict[str, int]:
+        return {
+            "master_power": self.master_power,
+            "pet_power": self.pet_power,
+            "hero_gear_power": self.hero_gear_power,
+            "building_power": self.building_power,
+            "hero_power": self.hero_power,
+            "tech_power": self.tech_power,
+            "governor_gear": self.governor_gear,
+            "governor_charm": self.governor_charm,
+            "troop_power": self.troop_power,
+        }
+
+class SeuilServeurPilier(models.Model):
+    pilier = models.CharField(max_length=50, unique=True)
+    seuil_s = models.BigIntegerField(default=0)

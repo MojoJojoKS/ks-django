@@ -1,3 +1,139 @@
+from datetime import date, datetime, timedelta, timezone
+
+# ==============================================================================
+# SUPER-CYCLE DE 28 JOURS (4 SEMAINES) — GUIDE KINGSHOT MASTERY
+# ==============================================================================
+SUPERCYCLE_4_SEMAINES = (
+    {
+        "semaine": 1,
+        "code": "BRAWL",
+        "nom": "Semaine Brawl (Swordland Showdown)",
+        "badge": "⚔️ PvP & Événements",
+        "description": "Focus sur Swordland Showdown (Dimanche, 1h), Eternity's Reach (toutes les 2 semaines) et Armament Competition.",
+        "consigne_stock": "Économisez vos accélérations, éclats et matériaux de héros pour la semaine suivante (Strongest Governor).",
+    },
+    {
+        "semaine": 2,
+        "code": "SG",
+        "nom": "Semaine Strongest Governor (7 jours)",
+        "badge": "🏆 Dépense Ciblée",
+        "description": "Événement mensuel sur 7 jours. Dépensez vos stocks uniquement le jour correspondant à la catégorie.",
+        "consigne_stock": "Vérifiez le thème du jour avant d'ouvrir vos coffres ou d'utiliser vos accélérations.",
+    },
+    {
+        "semaine": 3,
+        "code": "MOBILIZATION",
+        "nom": "Semaine Alliance Mobilization",
+        "badge": "🤝 Coopération Alliance",
+        "description": "Quêtes d'alliance en équipe et préparation intermédiaire (Bear Trap & Alliance Championship).",
+        "consigne_stock": "Prenez les quêtes de récolte, d'aide et d'endurance. Gardez vos gros stocks pour le KvK Prep.",
+    },
+    {
+        "semaine": 4,
+        "code": "KVK",
+        "nom": "Semaine KvK Prep & Castle Battle",
+        "badge": "👑 Enjeu Maximal",
+        "description": "5 jours de préparation KvK suivis de la bataille du Château le week-end.",
+        "consigne_stock": "Libérez tous vos stocks (Truegold, Forgehammers, Wild Marks, Emblèmes & Manuscrits d'Experts) les jours dédiés !",
+    },
+)
+
+STAGES_STRONGEST_GOVERNOR = {
+    1: {"nom": "Jour 1 — City Construction", "materiaux": "Bâtiments, Truegold, Recherches & Accélérations associées"},
+    2: {"nom": "Jour 2 — Hero Development", "materiaux": "Éclats de Héros, Roulette, Widgets & Hero Gear (Forgehammers)"},
+    3: {"nom": "Jour 3 — Basic Skill Up", "materiaux": "Manuels de compétences Héros & Nourriture / Marques Familiers"},
+    4: {"nom": "Jour 4 — Combat Training", "materiaux": "Entraînement & Promotion de troupes (Accélérations d'entraînement)"},
+    5: {"nom": "Jour 5 — Basic Skill Up (2)", "materiaux": "Second créneau Compétences Héros & Développement Familiers"},
+    6: {"nom": "Jour 6 — Combat Training (2)", "materiaux": "Second créneau Entraînement & Promotion de troupes"},
+    7: {"nom": "Jour 7 — Hero Development & Récolte", "materiaux": "Éclats Héros, Équipement & Récolte de ressources"},
+}
+
+ROUTINE_QUOTIDIENNE_OFFICIELLE = (
+    {"prio": 1, "tache": "Récompenses quotidiennes & VIP", "duree": "1 min", "gain": "Gemmes & ressources gratuites"},
+    {"prio": 2, "tache": "5 combats d'Arène", "duree": "5 min", "gain": "Gemmes quotidiennes & jetons boutique"},
+    {"prio": 3, "tache": "5 essais Mystic Trial (Salle du jour)", "duree": "3 min", "gain": "Trial Crystals (TG Dust & Mithril)"},
+    {"prio": 4, "tache": "Bear Hunt (tous les 2 jours)", "duree": "30 min", "gain": "Forgehammers & matériaux d'équipement"},
+    {"prio": 5, "tache": "Missions Intel", "duree": "2 min", "gain": "Flèches de chasse (Bear Hunt) & EXP"},
+    {"prio": 6, "tache": "Boutique d'Alliance & File de recherche", "duree": "2 min", "gain": "Ne jamais laisser la file vide"},
+)
+
+
+def calculer_etat_supercycle(date_ref_sg: date = date(2026, 7, 27), date_cible: date | None = None) -> dict:
+    """
+    Calcule la semaine actuelle dans le super-cycle de 28 jours et le jour de la semaine UTC.
+    Par défaut calé sur la date vérifiée du Strongest Governor (2026-07-27 = Semaine 2).
+    """
+    if date_cible is None:
+        date_cible = datetime.now(timezone.utc).date()
+
+    jours_diff = (date_cible - date_ref_sg).days
+    # L'ancrage 2026-07-27 correspond à l'index 1 (Semaine 2 : Strongest Governor)
+    index_jour_cycle = (jours_diff + 7) % 28
+    semaine_idx = index_jour_cycle // 7
+    jour_dans_semaine = (index_jour_cycle % 7) + 1
+
+    semaine_info = SUPERCYCLE_4_SEMAINES[semaine_idx]
+    stage_sg = STAGES_STRONGEST_GOVERNOR.get(jour_dans_semaine) if semaine_info["code"] == "SG" else None
+
+    return {
+        "date_utc": date_cible,
+        "jour_cycle": index_jour_cycle + 1,
+        "jour_semaine": jour_dans_semaine,
+        "semaine_info": semaine_info,
+        "stage_sg": stage_sg,
+        "toutes_semaines": SUPERCYCLE_4_SEMAINES,
+    }
+
+def calculer_cycle_depuis_age_serveur(
+    age_serveur: int,
+    decalage_jours: int = 0,
+    date_cible: date | None = None,
+) -> dict:
+    """
+    Calcule la semaine active dans le super-cycle de 28 jours à partir de l'âge du serveur (en jours).
+    Conserve exactement le même format de sortie que calculer_etat_supercycle pour le template.
+    """
+    if date_cible is None:
+        date_cible = datetime.now(timezone.utc).date()
+
+    # Position dans le cycle de 28 jours (1 à 28)
+    index_jour_cycle = (max(1, int(age_serveur)) - 1 + int(decalage_jours)) % 28
+    semaine_idx = index_jour_cycle // 7
+    jour_dans_semaine = (index_jour_cycle % 7) + 1
+
+    # Calcul des dates exactes de début et fin des 4 semaines du cycle courant
+    lundi_courant = date_cible - timedelta(days=date_cible.weekday())
+    debut_cycle_actuel = lundi_courant - timedelta(days=semaine_idx * 7)
+
+    semaines_detail = []
+    for idx, sem in enumerate(SUPERCYCLE_4_SEMAINES):
+        d_debut = debut_cycle_actuel + timedelta(days=idx * 7)
+        d_fin = d_debut + timedelta(days=6)
+        nom_sem = sem["nom"]
+        if sem["code"] == "SG" and age_serveur < 120:
+            nom_sem = "Semaine Hall of Governors (7 jours)"
+
+        semaines_detail.append({
+            **sem,
+            "nom": nom_sem,
+            "active": (idx == semaine_idx),
+            "date_debut": d_debut,
+            "date_fin": d_fin,
+        })
+
+    semaine_info = semaines_detail[semaine_idx]
+    stage_sg = STAGES_STRONGEST_GOVERNOR.get(jour_dans_semaine) if semaine_info["code"] == "SG" else None
+
+    return {
+        "date_utc": date_cible,
+        "age_serveur": int(age_serveur),
+        "jour_cycle": index_jour_cycle + 1,
+        "jour_semaine": jour_dans_semaine,
+        "semaine_info": semaine_info,
+        "stage_sg": stage_sg,
+        "toutes_semaines": semaines_detail,
+    }
+
 CATALOGUE_TYPES_OBJECTIFS = {
     "Accélérateurs (Tous types)": {"item_sac": "Accélérateurs Universels (min)"},
     "Accélérateurs Construction": {"item_sac": "Accélérateurs Construction (min)"},

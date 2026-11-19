@@ -1,205 +1,446 @@
 {% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Tableau de Commandement — KingTrack{% endblock %}
+
 {% block content %}
-<div x-data="{ tab: 'base' }" class="space-y-6">
+<div x-data="{ ongletActif: 'apercu' }">
 
-    <!-- En-tête & Bilan de Puissance en Bulles -->
-    <div class="flex flex-wrap items-center justify-between gap-4">
+    <!-- En-tête de bienvenue & Navigation par onglets internes -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between mb-8 gap-4">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-amber-300">🏰 Mon Royaume & Ma Puissance</h1>
-            <p class="text-sm text-slate-400">Gère ta cité, tes recherches et tes héros sans surcharge.</p>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Tableau de Commandement
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">
+                Bonjour, {% if request.user.pseudo %}{{ request.user.pseudo|title }}{% elif request.user.username %}{{ request.user.username|title }}{% else %}Commandant{% endif %}.
+            </h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Suivez votre progression et gardez une longueur d'avance sur le champ de bataille.
+            </p>
         </div>
-        <div class="bg-gradient-to-r from-amber-500/20 to-amber-600/10 border-2 border-amber-400/40 px-5 py-2.5 rounded-full flex items-center gap-3">
-            <span class="text-xs uppercase font-bold text-amber-200">Puissance Totale</span>
-            <span class="font-game text-xl font-bold text-amber-300">{{ bilan.total|floatformat:0 }}</span>
+
+        <!-- Sélecteur d'onglets du module Progression -->
+        <div class="flex flex-wrap gap-2 bg-[#111622] p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
+            <button @click="ongletActif = 'apercu'"
+                    :class="ongletActif === 'apercu' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
+                    class="px-3.5 py-2 rounded-lg transition">
+                📊 Vue d'ensemble
+            </button>
+            <button @click="ongletActif = 'compagnons'"
+                    :class="ongletActif === 'compagnons' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
+                    class="px-3.5 py-2 rounded-lg transition">
+                🎓 Experts & Familiers
+            </button>
+            <button @click="ongletActif = 'heros'"
+                    :class="ongletActif === 'heros' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
+                    class="px-3.5 py-2 rounded-lg transition">
+                🦸 Héros & Formations
+            </button>
+            <button @click="ongletActif = 'base'"
+                    :class="ongletActif === 'base' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
+                    class="px-3.5 py-2 rounded-lg transition">
+                🏛️ Base & Recherches
+            </button>
         </div>
     </div>
 
-    {% if messages %}
-        <div class="space-y-2">
-            {% for message in messages %}
-                <div class="bg-emerald-500/20 border-2 border-emerald-400/50 text-emerald-100 px-5 py-3 rounded-2xl text-sm font-medium">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
+    <!-- ======================================================================= -->
+    <!-- ONGLET 1 : VUE D'ENSEMBLE (MAQUETTE PRINCIPALE)                         -->
+    <!-- ======================================================================= -->
+    <div x-show="ongletActif === 'apercu'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-    <!-- Barre d'Onglets Pilules (4 sections claires) -->
-    <div class="bg-[#1b2438] border-2 border-[#2c3852] p-1.5 rounded-full inline-flex flex-wrap gap-1 shadow-lg">
-        <button type="button" @click="tab = 'base'"
-                :class="tab === 'base' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'"
-                class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition">
-            🏰 Cité & Troupes
-        </button>
-        <button type="button" @click="tab = 'tech'"
-                :class="tab === 'tech' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'"
-                class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition">
-            🔬 Recherches
-        </button>
-        <button type="button" @click="tab = 'heros'"
-                :class="tab === 'heros' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'"
-                class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition">
-            🦸 Héros & Arène
-        </button>
-        <button type="button" @click="tab = 'compagnons'"
-                :class="tab === 'compagnons' ? 'bg-amber-400 text-slate-950 shadow' : 'text-slate-300 hover:text-white'"
-                class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold transition">
-            🏝️ Île, Pets & Experts
-        </button>
-    </div>
+        <!-- COLONNE GAUCHE : PUISSANCE TOTALE & DÉTAIL DES PILIERS -->
+        <div class="lg:col-span-8 space-y-8">
 
-    <!-- =================================================================== -->
-    <!-- ONGLET 1 : CITÉ (TRUEGOLD) & TROUPES                                -->
-    <!-- =================================================================== -->
-    <form x-show="tab === 'base'" method="post" action="{% url 'progression:sauvegarder_base' %}" class="bg-slate-900 p-6 space-y-6">
-        {% csrf_token %}
-        <div class="flex flex-wrap justify-between items-center gap-3">
-            <h2 class="text-xl font-bold text-amber-300">🏰 Bâtiments Truegold & Effectifs</h2>
-            <button type="submit" class="bg-amber-500 px-6 py-2.5 text-sm">💾 Enregistrer</button>
-        </div>
+            <!-- Carte Héroïque Puissance Totale -->
+            <div class="hero-gradient rounded-2xl p-7 relative overflow-hidden">
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div>
+                        <span class="text-[11px] font-bold tracking-widest text-amber-400/90 uppercase flex items-center gap-1.5 mb-2">
+                            ✨ Puissance Totale Calculée
+                        </span>
+                        <div class="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
+                            {{ bilan.total|intcomma }}
+                        </div>
+                        <div class="flex items-center gap-3 mt-4 text-xs">
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/20">
+                                ↗ {{ bilan.soldats|intcomma }} troupes
+                            </span>
+                            <span class="text-slate-400">Académie Niv. {{ niv_academie }} · Vitesse Rech. +{{ cfg_tech.vitesse_recherche_pct }}%</span>
+                        </div>
+                    </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Bâtiments en cartes arrondies -->
-            <div class="space-y-2.5">
-                {% for b in batiments %}
-                <div class="bg-slate-950 px-4 py-3 flex items-center justify-between gap-3">
-                    <span class="font-semibold text-sm text-white">{{ b.nom }}</span>
-                    <div class="flex items-center gap-2 text-xs">
-                        <label class="text-slate-400">Niv.</label>
-                        <input type="number" min="1" max="45" name="bat_niv_{{ b.id }}" value="{{ b.niveau_actuel }}" class="w-16 py-1 text-center font-bold text-white">
-                        <label class="text-amber-300">TG</label>
-                        <input type="number" min="0" max="8" name="bat_tg_{{ b.id }}" value="{{ b.niveau_truegold }}" class="w-14 py-1 text-center font-bold text-amber-300">
+                    <div class="w-full md:w-64">
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-slate-400">Objectif Palier 100M</span>
+                            <span class="text-amber-400 font-bold">94%</span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-amber-500 to-amber-300 rounded-full" style="width: 94%"></div>
+                        </div>
                     </div>
                 </div>
-                {% endfor %}
             </div>
 
-            <!-- Troupes par classe -->
-            <div class="space-y-3">
-                {% for t in troupes %}
-                <div class="bg-slate-950 p-4 space-y-3">
-                    <div class="flex justify-between items-center">
-                        <span class="font-game text-base font-bold text-sky-300">{{ t.classe }}</span>
-                        <select name="trp_tier_{{ t.id }}" class="py-1 text-xs font-bold text-white">
-                            {% for tr in tiers_choices %}
-                            <option value="{{ tr }}" {% if t.tier_actuel == tr %}selected{% endif %}>{{ tr }}</option>
+            <!-- Grille des 6 Piliers -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-white">Détail de la puissance</h2>
+                    <div class="flex items-center gap-3">
+                        <a href="{% url 'progression:gerer_piliers' %}" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                            📊 Mettre à jour mes 9 piliers (OCR & Manuel)
+                        </a>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    {% for card in piliers_cards %}
+                    <a href="{% url 'progression:detail_pilier' card.cle %}" class="block group">
+                        <div class="card-surface rounded-2xl p-4 space-y-2 transition border {% if card.est_rang_s %}border-emerald-500/30{% else %}border-slate-800 group-hover:border-amber-400{% endif %}">
+                            <div class="flex items-center justify-between">
+                                <span class="text-base">{{ card.icone }}</span>
+                                <span class="text-[11px] font-bold text-amber-400">Voir objectifs Rang S ›</span>
+                            </div>
+
+                            <div class="text-slate-400">{{ card.label }}</div>
+                            <div class="text-xl font-extrabold text-white">{{ card.valeur|intcomma }}</div>
+
+                            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                                <span>
+                                    Progression du palier S
+                                    {% if card.calibre %}<span class="text-slate-500">({{ card.seuil_s|intcomma }})</span>{% endif %}
+                                </span>
+                                <strong class="{% if card.est_rang_s %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                                    {% if card.calibre %}{{ card.pct }}%{% else %}Non calibré{% endif %}
+                                </strong>
+                            </div>
+
+                            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mt-1.5">
+                                <div
+                                    class="h-full rounded-full"
+                                    style="width: {{ card.pct_barre }}%; background-color: {% if card.est_rang_s %}#34d399{% else %}#fbbf24{% endif %};"
+                                ></div>
+                            </div>
+                        </div>
+                    </a>
+                    {% endfor %}
+                </div>
+
+
+            </div>
+        </div>
+
+        <!-- COLONNE DROITE : OBJECTIFS JOURNALIERS & PROCHAINES ACTIONS -->
+        <div class="lg:col-span-4 space-y-6">
+            <div class="card-surface rounded-2xl p-6"
+                 x-data="{
+                    taches: [
+                        { id: 1, titre: 'Journey Supplies (40/jour)', sous: 'Ne jamais laisser atteindre le plafond 100', pts: 150, fait: false },
+                        { id: 2, titre: 'File d\'apprentissage Maître', sous: 'Vérifier qu\'une compétence est en cours', pts: 200, fait: false },
+                        { id: 3, titre: 'Lancer une recherche', sous: '{{ roadmap_tech.0.name_fr|default:"Développement"|escapejs }}', pts: 100, fait: false },
+                        { id: 4, titre: 'Chasse aux Bêtes / Rallyes', sous: '10 Bêtes & 5 missions Intel', pts: 120, fait: false },
+                        { id: 5, titre: 'Aventures Familiers & Arène', sous: 'Récupérer nourriture & jetons', pts: 80, fait: false }
+                    ],
+                    get nbFaits() { return this.taches.filter(t => t.fait).length; },
+                    get pct() { return Math.round((this.nbFaits / this.taches.length) * 100); }
+                 }">
+
+                <div class="flex items-start justify-between mb-3">
+                    <div>
+                        <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase flex items-center gap-1.5 mb-1">
+                            ◎ Routine Stratégique
+                        </span>
+                        <h2 class="text-lg font-bold text-white">Objectifs journaliers</h2>
+                    </div>
+                    <div class="w-11 h-11 rounded-full border-2 border-amber-400/40 flex items-center justify-center text-xs font-bold text-white"
+                         x-text="pct + '%'"></div>
+                </div>
+
+                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
+                    <div class="h-full bg-amber-400 transition-all duration-300" :style="'width: ' + pct + '%'"></div>
+                </div>
+
+                <div class="space-y-2.5 mb-5">
+                    <template x-for="t in taches" :key="t.id">
+                        <div @click="t.fait = !t.fait"
+                             class="p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3"
+                             :class="t.fait ? 'bg-[#161D2C]/60 border-slate-800/60' : 'bg-[#141A27] border-slate-800 hover:border-slate-700'">
+                            <div class="flex items-center gap-3">
+                                <div class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold transition"
+                                     :class="t.fait ? 'bg-amber-400 text-slate-950' : 'border border-slate-600 text-transparent'">✓</div>
+                                <div>
+                                    <div class="text-xs font-semibold" :class="t.fait ? 'line-through text-slate-500' : 'text-slate-200'" x-text="t.titre"></div>
+                                    <div class="text-[11px] text-slate-500" x-text="t.sous"></div>
+                                </div>
+                            </div>
+                            <span class="px-2 py-1 rounded bg-amber-500/10 text-amber-400 text-[11px] font-bold" x-text="'+' + t.pts"></span>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="p-4 rounded-xl bg-[#0D121D] border border-slate-800/90 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">🎁</div>
+                        <div>
+                            <div class="text-xs font-bold text-white">Coffre quotidien</div>
+                            <div class="text-[11px] text-slate-500">Routine complétée</div>
+                        </div>
+                    </div>
+                    <div class="text-xs font-extrabold text-amber-400" x-text="nbFaits + '/' + taches.length"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- ======================================================================= -->
+    <!-- ONGLET 2 : EXPERTS, FAMILIERS & ÎLE                                     -->
+    <!-- ======================================================================= -->
+    <div data-tab-panel="compagnons" style="display: none;" class="space-y-6">
+        <form method="post" action="{% url 'progression:sauvegarder_compagnons' %}" class="space-y-6">
+            {% csrf_token %}
+
+            <!-- 1. État de l'Île & Plans Recommandés -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-4 card-surface rounded-2xl p-6 space-y-4">
+                    <div>
+                        <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🏝️ Sanctuaire</span>
+                        <h2 class="text-lg font-bold text-white">Île du Gouverneur</h2>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Niveau de la Fontaine (1 à 12)</label>
+                            <input type="number" name="fontaine_niv" min="1" max="12" value="{{ ile.fontaine_niv }}" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Essence de Vie en stock</label>
+                            <input type="number" name="essence_stock" min="0" value="{{ ile.essence_stock }}" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Prospérité actuelle</label>
+                            <input type="number" name="prosperite_jeu" min="0" value="{{ ile.prosperite_jeu }}" class="w-full">
+                        </div>
+                    </div>
+
+                    {% if etapes_ile %}
+                    <div class="pt-3 border-t border-slate-800 space-y-2">
+                        <div class="text-[11px] font-bold text-amber-400 uppercase">Prochaines priorités Île</div>
+                        {% for st_ile in etapes_ile %}
+                        <div class="p-2.5 rounded-lg bg-[#090D16] border border-slate-800 text-xs">
+                            <span class="font-bold text-white">{{ st_ile.nom|default:st_ile }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Prochaines étapes calculées Experts & Familiers -->
+                <div class="lg:col-span-8 card-surface rounded-2xl p-6 space-y-4">
+                    <h2 class="text-lg font-bold text-white">🧭 Feuille de Route Optimale (Experts & Familiers)</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-2">
+                            <div class="font-bold text-amber-400 uppercase text-[11px]">🎓 Priorités Experts (Master Academy)</div>
+                            {% for exp_step in plan_experts %}
+                            <div class="p-2.5 rounded-lg bg-[#090D16] border border-slate-800 text-slate-200">
+                                {{ exp_step.action|default:exp_step }}
+                            </div>
+                            {% empty %}
+                            <p class="text-slate-400">Aucune amélioration d'Expert disponible avec vos manuscrits actuels.</p>
                             {% endfor %}
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-2">
+                            <div class="font-bold text-amber-400 uppercase text-[11px]">🐺 Priorités Familiers (Pets)</div>
+                            {% for pet_step in plan_pets %}
+                            <div class="p-2.5 rounded-lg bg-[#090D16] border border-slate-800 text-slate-200">
+                                {{ pet_step.action|default:pet_step }}
+                            </div>
+                            {% empty %}
+                            <p class="text-slate-400">Tous vos familiers débloqués ont atteint leur palier rentable.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Liste éditable des Experts -->
+            <div class="card-surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-white">🎓 Mes Experts (Affinité & Compétences)</h2>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        💾 Enregistrer Compagnons & Île
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    {% for e in experts %}
+                    <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label class="flex items-center gap-2 font-bold text-white text-sm">
+                                <input type="checkbox" name="exp_deb_{{ e.id }}" {% if e.debloque %}checked{% endif %}>
+                                {{ e.nom }}
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <span class="text-slate-400">Affinité :</span>
+                                <input type="number" name="exp_aff_{{ e.id }}" min="1" max="100" value="{{ e.niveau_affinite }}" style="width: 4.5rem;">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2">
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-1">Skill 1</span>
+                                <input type="number" name="exp_s1_{{ e.id }}" min="1" max="10" value="{{ e.skill_1_niv }}" class="w-full">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-1">Skill 2</span>
+                                <input type="number" name="exp_s2_{{ e.id }}" min="1" max="10" value="{{ e.skill_2_niv }}" class="w-full">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-1">Skill 3</span>
+                                <input type="number" name="exp_s3_{{ e.id }}" min="1" max="10" value="{{ e.skill_3_niv }}" class="w-full">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-1">Skill 4</span>
+                                <input type="number" name="exp_s4_{{ e.id }}" min="1" max="10" value="{{ e.skill_4_niv }}" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 3. Liste éditable des Familiers (Pets) -->
+            <div class="card-surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-white">🐺 Mes Familiers (Gen 1 à Gen 7)</h2>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        💾 Enregistrer Compagnons & Île
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    {% for p in pets %}
+                    <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 font-bold text-white">
+                            <input type="checkbox" name="pet_deb_{{ p.id }}" {% if p.debloque %}checked{% endif %}>
+                            <span>{{ p.nom_fr }} <span class="text-slate-500 font-normal">(G{{ p.generation }})</span></span>
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-slate-400">Niv.</span>
+                            <input type="number" name="pet_niv_{{ p.id }}" min="1" max="100" value="{{ p.niveau_actuel }}" style="width: 4.5rem;">
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </form>
+    </div>
+
+        <!-- ======================================================================= -->
+    <!-- ONGLET 3 : HÉROS & FORMATIONS TACTIQUES                                 -->
+    <!-- ======================================================================= -->
+    <div data-tab-panel="heros" style="display: none;" class="space-y-6">
+
+        <!-- Formations recommandées (Conquête & Rallyes) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card-surface rounded-2xl p-6 space-y-3">
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">⚔️ Escouade 5 Héros</span>
+                <h2 class="text-lg font-bold text-white">Formation Optimale Conquête</h2>
+                <div class="space-y-2 text-xs">
+                    <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800">
+                        <span class="font-bold text-amber-400 block mb-1">🛡️ Ligne Avant (Frontline) :</span>
+                        {% for h in frontline %}
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-white mr-1">{{ h.nom }} ({{ h.etoiles }}★)</span>
+                        {% empty %}
+                            <span class="text-slate-400">Aucun tank actif</span>
+                        {% endfor %}
+                    </div>
+                    <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800">
+                        <span class="font-bold text-emerald-400 block mb-1">🏹 Ligne Arrière (Backline DPS) :</span>
+                        {% for h in backline %}
+                            <span class="px-2 py-0.5 rounded bg-slate-800 text-white mr-1">{{ h.nom }} ({{ h.etoiles }}★)</span>
+                        {% empty %}
+                            <span class="text-slate-400">Aucun DPS actif</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-surface rounded-2xl p-6">
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">➕ Nouveaux Héros</span>
+                <h2 class="text-lg font-bold text-white mb-4">Ajouter un Héros à ma collection</h2>
+                <form method="post" action="{% url 'progression:ajouter_hero' %}" class="space-y-3 text-xs">
+                    {% csrf_token %}
+                    <div class="grid grid-cols-2 gap-3">
+                        <input type="text" name="nom" required placeholder="Nom du héros (ex: Rosa, Diego...)" class="w-full">
+                        <select name="classe" class="w-full">
+                            <option value="Infanterie">🛡️ Infanterie</option>
+                            <option value="Cavalerie">🐎 Cavalerie / Lancier</option>
+                            <option value="Archers">🏹 Archers / Tireur</option>
                         </select>
                     </div>
-                    <div class="grid grid-cols-2 gap-3 text-xs">
+                    <div class="grid grid-cols-4 gap-2">
                         <div>
-                            <label class="block text-slate-400 mb-1">Soldats Totaux</label>
-                            <input type="number" min="0" step="1000" name="trp_eff_{{ t.id }}" value="{{ t.effectif_total }}" class="w-full py-1.5 font-bold text-white">
+                            <label class="block text-[10px] text-slate-400 mb-1">Génération</label>
+                            <input type="number" name="generation" value="4" min="1" max="10" class="w-full">
                         </div>
                         <div>
-                            <label class="block text-slate-400 mb-1">À Promouvoir</label>
-                            <input type="number" min="0" step="1000" name="trp_prom_{{ t.id }}" value="{{ t.qte_a_promouvoir }}" class="w-full py-1.5 font-bold text-amber-300">
+                            <label class="block text-[10px] text-slate-400 mb-1">Étoiles</label>
+                            <input type="number" name="etoiles" value="1.0" min="0" max="5" step="0.5" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">Niveau</label>
+                            <input type="number" name="niveau" value="1" min="1" max="80" class="w-full">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-400 mb-1">Arme Excl.</label>
+                            <input type="number" name="equipement_exclusif" value="0" min="0" max="10" class="w-full">
                         </div>
                     </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-    </form>
-
-    <!-- =================================================================== -->
-    <!-- ONGLET 2 : ARBRE DE RECHERCHES                                      -->
-    <!-- =================================================================== -->
-    <form x-show="tab === 'tech'" method="post" action="{% url 'progression:sauvegarder_tech' %}" class="bg-slate-900 p-6 space-y-6">
-        {% csrf_token %}
-        <div class="flex flex-wrap justify-between items-center gap-3">
-            <h2 class="text-xl font-bold text-amber-300">🔬 Académie Niv. {{ niv_academie }} — Feuille de Route</h2>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-                <select name="orientation" class="py-2 text-white font-semibold">
-                    <option value="COMPTE" {% if cfg_tech.orientation == "COMPTE" %}selected{% endif %}>⚡ Optimisation Compte</option>
-                    <option value="ECONOMIE" {% if cfg_tech.orientation == "ECONOMIE" %}selected{% endif %}>🌾 Ressources & Expansion</option>
-                    <option value="MILITAIRE" {% if cfg_tech.orientation == "MILITAIRE" %}selected{% endif %}>⚔️ Militaire & Combat</option>
-                </select>
-                <input type="number" step="0.5" min="0" name="vitesse_recherche_pct" value="{{ cfg_tech.vitesse_recherche_pct }}" class="w-20 py-2 text-center font-bold text-amber-300" title="Vitesse de recherche (%)">
-                <button type="submit" class="bg-amber-500 px-5 py-2 text-xs">💾 Sauver</button>
-                {% if roadmap_tech %}
-                <button type="submit" formaction="{% url 'progression:valider_tech' %}" class="bg-emerald-500 px-5 py-2 text-xs">✅ Valider #1</button>
-                {% endif %}
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                        ➕ Ajouter le Héros
+                    </button>
+                </form>
             </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {% for step in roadmap_tech %}
-            <div class="bg-slate-950 p-4 flex flex-col justify-between gap-2">
-                <div class="flex justify-between items-start gap-2">
-                    <span class="bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold">{{ step.tree }}</span>
-                    <span class="text-xs font-bold text-sky-300">⏱️ {{ step.duree_reelle }}</span>
-                </div>
-                <div>
-                    <div class="font-bold text-white text-sm">{{ forloop.counter }}. {{ step.name_fr }} <span class="text-amber-300">Niv. {{ step.vers_lvl }}</span></div>
-                    <div class="text-xs text-emerald-400 font-semibold mt-0.5">{{ step.buff_txt }}</div>
-                </div>
-            </div>
-            {% empty %}
-            <p class="text-sm text-slate-400 col-span-full">Place <code class="text-amber-300">data/research.json</code> pour afficher tes prochaines recherches.</p>
-            {% endfor %}
-        </div>
-
-        {% if catalogue_tech %}
-        <details class="bg-slate-950 p-4 text-xs">
-            <summary class="cursor-pointer font-bold text-slate-300 hover:text-amber-300">🛠️ Ajuster manuellement mes niveaux de recherche</summary>
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 mt-4 max-h-64 overflow-y-auto pr-1">
-                {% for tech in catalogue_tech %}
-                <div class="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded-xl">
-                    <span class="truncate text-slate-200">{{ tech.name_fr }}</span>
-                    <input type="number" min="0" max="{{ tech.max_level }}" name="tech_lvl__{{ tech.name_en }}" value="{{ tech.current_level }}" class="w-14 py-0.5 text-center font-bold text-amber-300">
-                </div>
-                {% endfor %}
-            </div>
-        </details>
-        {% endif %}
-    </form>
-        <!-- =================================================================== -->
-    <!-- ONGLET 3 : HÉROS & ARÈNE 5V5                                        -->
-    <!-- =================================================================== -->
-    <div x-show="tab === 'heros'" class="space-y-6">
-        <div class="bg-slate-900 p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-slate-950 p-4">
-                <h3 class="text-sm font-bold text-sky-300 mb-2">🛡️ Frontline Arène (2 Tanks)</h3>
-                <div class="flex flex-wrap gap-2">
-                    {% for h in frontline %}<span class="bg-sky-500/20 border border-sky-400/40 text-sky-200 px-3.5 py-1.5 rounded-full text-xs font-bold">{{ h.nom }} • {{ h.eff_front }}</span>{% endfor %}
-                </div>
-            </div>
-            <div class="bg-slate-950 p-4">
-                <h3 class="text-sm font-bold text-amber-300 mb-2">🏹 Backline Arène (3 DPS)</h3>
-                <div class="flex flex-wrap gap-2">
-                    {% for h in backline %}<span class="bg-amber-500/20 border border-amber-400/40 text-amber-200 px-3.5 py-1.5 rounded-full text-xs font-bold">{{ h.nom }} • {{ h.eff_back }}</span>{% endfor %}
-                </div>
-            </div>
-        </div>
-
-        <form method="post" action="{% url 'progression:sauvegarder_heros' %}" class="bg-slate-900 p-6 space-y-4">
+        <!-- Édition des Héros existants -->
+        <form method="post" action="{% url 'progression:sauvegarder_heros' %}" class="card-surface rounded-2xl p-6 space-y-4">
             {% csrf_token %}
-            <div class="flex justify-between items-center">
-                <h2 class="text-xl font-bold text-amber-300">🦸 Mes Héros</h2>
-                <button type="submit" class="bg-amber-500 px-6 py-2 text-xs">💾 Enregistrer Héros</button>
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-bold text-white">🦸 Effectif de mes Héros ({{ heros|length }})</h2>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                    💾 Enregistrer mes Héros
+                </button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                 {% for h in heros %}
-                <div class="bg-slate-950 p-3.5 flex flex-col gap-2">
-                    <div class="flex justify-between items-center">
-                        <label class="flex items-center gap-2 font-bold text-sm text-white">
-                            <input type="checkbox" name="hero_actif_{{ h.id }}" {% if h.actif %}checked{% endif %} class="rounded">
-                            {{ h.nom }} <span class="text-xs text-slate-400 font-normal">G{{ h.generation }} • {{ h.classe }}</span>
+                <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="flex items-center gap-2 font-bold text-white text-sm">
+                            <input type="checkbox" name="hero_actif_{{ h.id }}" {% if h.actif %}checked{% endif %}>
+                            {{ h.nom }}
                         </label>
+                        <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold">
+                            Gen {{ h.generation }} · {{ h.classe }}
+                        </span>
                     </div>
+
                     <div class="grid grid-cols-3 gap-2">
                         <div>
-                            <span class="text-[11px] text-slate-400 block">⭐ Étoiles</span>
-                            <input type="number" step="0.5" min="0" max="5" name="hero_et_{{ h.id }}" value="{{ h.etoiles|stringformat:'g' }}" class="w-full py-1 text-center font-bold text-amber-300">
+                            <span class="block text-[10px] text-slate-400 mb-1">Étoiles (0-5)</span>
+                            <input type="number" name="hero_et_{{ h.id }}" min="0" max="5" step="0.5" value="{{ h.etoiles|stringformat:'g' }}" class="w-full">
                         </div>
                         <div>
-                            <span class="text-[11px] text-slate-400 block">Niv.</span>
-                            <input type="number" min="1" max="80" name="hero_niv_{{ h.id }}" value="{{ h.niveau }}" class="w-full py-1 text-center font-bold text-white">
+                            <span class="block text-[10px] text-slate-400 mb-1">Niveau</span>
+                            <input type="number" name="hero_niv_{{ h.id }}" min="1" max="80" value="{{ h.niveau }}" class="w-full">
                         </div>
                         <div>
-                            <span class="text-[11px] text-slate-400 block">🗡️ Arme</span>
-                            <input type="number" min="0" max="10" name="hero_arme_{{ h.id }}" value="{{ h.equipement_exclusif }}" class="w-full py-1 text-center font-bold text-purple-300">
+                            <span class="block text-[10px] text-slate-400 mb-1">Arme Excl.</span>
+                            <input type="number" name="hero_arme_{{ h.id }}" min="0" max="10" value="{{ h.equipement_exclusif }}" class="w-full">
                         </div>
                     </div>
                 </div>
@@ -208,61 +449,127 @@
         </form>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- ONGLET 4 : ÎLE, FAMILIERS (PETS) & EXPERTS                          -->
-    <!-- =================================================================== -->
-    <form x-show="tab === 'compagnons'" method="post" action="{% url 'progression:sauvegarder_compagnons' %}" class="bg-slate-900 p-6 space-y-6">
-        {% csrf_token %}
-        <div class="flex justify-between items-center">
-            <h2 class="text-xl font-bold text-amber-300">🏝️ Île, Familiers & Experts</h2>
-            <button type="submit" class="bg-amber-500 px-6 py-2 text-xs">💾 Enregistrer</button>
-        </div>
+        <!-- ======================================================================= -->
+    <!-- ONGLET 4 : BASE, TROUPES & RECHERCHES                                   -->
+    <!-- ======================================================================= -->
+    <div data-tab-panel="base" style="display: none;" class="space-y-6">
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-            <div class="bg-slate-950 p-4 space-y-3">
-                <h3 class="text-base font-bold text-emerald-300">🌳 Fontaine Vitale</h3>
-                <div class="grid grid-cols-3 gap-2">
-                    <div><label class="text-slate-400 block mb-1">Fontaine</label><input type="number" min="1" max="12" name="fontaine_niv" value="{{ ile.fontaine_niv }}" class="w-full py-1 text-center font-bold"></div>
-                    <div><label class="text-slate-400 block mb-1">Essence</label><input type="number" min="0" name="essence_stock" value="{{ ile.essence_stock }}" class="w-full py-1 text-center font-bold"></div>
-                    <div><label class="text-slate-400 block mb-1">Prospérité</label><input type="number" min="0" name="prosperite_jeu" value="{{ ile.prosperite_jeu }}" class="w-full py-1 text-center font-bold"></div>
+        <form method="post" action="{% url 'progression:sauvegarder_base' %}" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {% csrf_token %}
+
+            <!-- Bâtiments & Truegold -->
+            <div class="lg:col-span-6 card-surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-white">🏛️ Bâtiments & Truegold</h2>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        💾 Sauvegarder Base
+                    </button>
                 </div>
-                <ul class="space-y-1.5 pt-2">
-                    {% for et in etapes_ile %}<li class="bg-slate-900 px-3 py-1.5 rounded-xl text-slate-200">{{ et.action }} ({{ et.attente_h }}h)</li>{% endfor %}
-                </ul>
+
+                <div class="space-y-2.5 text-xs">
+                    {% for b in batiments %}
+                    <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 flex items-center justify-between gap-3">
+                        <span class="font-bold text-white">{{ b.nom }}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-slate-400">Niv.</span>
+                            <input type="number" name="bat_niv_{{ b.id }}" min="1" max="30" value="{{ b.niveau_actuel }}" style="width: 4rem;">
+                            <span class="text-amber-400">TG</span>
+                            <input type="number" name="bat_tg_{{ b.id }}" min="0" max="10" value="{{ b.niveau_truegold }}" style="width: 4rem;">
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
 
-            <div class="bg-slate-950 p-4 space-y-2 max-h-80 overflow-y-auto">
-                <h3 class="text-base font-bold text-sky-300 mb-2">🐾 Familiers</h3>
-                {% for p in pets %}
-                <div class="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded-xl">
-                    <label class="flex items-center gap-2 text-white font-medium">
-                        <input type="checkbox" name="pet_deb_{{ p.id }}" {% if p.debloque %}checked{% endif %}>
-                        {{ p.nom_fr }}
-                    </label>
-                    <input type="number" min="1" max="100" name="pet_niv_{{ p.id }}" value="{{ p.niveau_actuel }}" class="w-16 py-0.5 text-center font-bold">
+            <!-- Troupes & Tiers -->
+            <div class="lg:col-span-6 card-surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-lg font-bold text-white">⚔️ Effectifs & Tiers de Troupes</h2>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        💾 Sauvegarder Base
+                    </button>
                 </div>
+
+                <div class="space-y-2.5 text-xs">
+                    {% for t in troupes %}
+                    <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-white text-sm">{{ t.classe }}</span>
+                            <select name="trp_tier_{{ t.id }}">
+                                {% for tier in tiers_choices %}
+                                <option value="{{ tier }}" {% if t.tier_actuel == tier %}selected{% endif %}>{{ tier }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-1">Effectif total</span>
+                                <input type="number" name="trp_eff_{{ t.id }}" min="0" value="{{ t.effectif_total }}" class="w-full">
+                            </div>
+                            <div>
+                                <span class="block text-[10px] text-slate-400 mb-1">À promouvoir</span>
+                                <input type="number" name="trp_prom_{{ t.id }}" min="0" value="{{ t.qte_a_promouvoir }}" class="w-full">
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </form>
+
+        <!-- Recherches Prioritaires & Configuration Académie -->
+        <div class="card-surface rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🔬 Académie Niv. {{ niv_academie }}</span>
+                    <h2 class="text-lg font-bold text-white">Prochaines Recherches Prioritaires</h2>
+                </div>
+
+                <form method="post" action="{% url 'progression:valider_tech' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                        ✅ Valider la 1re recherche recommandée
+                    </button>
+                </form>
+            </div>
+
+            <form method="post" action="{% url 'progression:sauvegarder_tech' %}" class="flex flex-wrap items-end gap-3 text-xs pb-4 border-b border-slate-800">
+                {% csrf_token %}
+                <div>
+                    <label class="block text-slate-400 mb-1">Orientation prioritaire</label>
+                    <select name="orientation">
+                        <option value="COMPTE" {% if cfg_tech.orientation == 'COMPTE' %}selected{% endif %}>⚖️ Équilibrée (Compte)</option>
+                        <option value="MILITAIRE" {% if cfg_tech.orientation == 'MILITAIRE' %}selected{% endif %}>⚔️ Militaire / Combat</option>
+                        <option value="ECONOMIE" {% if cfg_tech.orientation == 'ECONOMIE' %}selected{% endif %}>🌾 Économie / Développement</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-400 mb-1">Bonus Vitesse Recherche (%)</label>
+                    <input type="number" step="0.1" name="vitesse_recherche_pct" value="{{ cfg_tech.vitesse_recherche_pct|stringformat:'g' }}" style="width: 7rem;">
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-lg bg-slate-800 text-white font-bold">
+                    Actualiser Roadmap
+                </button>
+            </form>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                {% for step in roadmap_tech %}
+                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-bold text-white">{{ step.name_fr }}</span>
+                        <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold">
+                            Niv. {{ step.vers_lvl }}
+                        </span>
+                    </div>
+                    <div class="text-[11px] text-emerald-400">{{ step.buff_txt }}</div>
+                </div>
+                {% empty %}
+                <p class="text-slate-400">Aucune recherche disponible pour le niveau actuel de votre Académie.</p>
                 {% endfor %}
             </div>
-
-            <div class="bg-slate-950 p-4 space-y-2 max-h-80 overflow-y-auto">
-                <h3 class="text-base font-bold text-purple-300 mb-2">🎓 Experts</h3>
-                {% for e in experts %}
-                <div class="bg-slate-900 p-2.5 rounded-xl space-y-1.5">
-                    <div class="flex justify-between items-center">
-                        <label class="flex items-center gap-2 font-bold text-white"><input type="checkbox" name="exp_deb_{{ e.id }}" {% if e.debloque %}checked{% endif %}>{{ e.nom }}</label>
-                        <input type="number" min="1" max="100" name="exp_aff_{{ e.id }}" value="{{ e.niveau_affinite }}" class="w-14 py-0.5 text-center font-bold">
-                    </div>
-                    <div class="grid grid-cols-4 gap-1">
-                        <input type="number" min="1" max="10" name="exp_s1_{{ e.id }}" value="{{ e.skill_1_niv }}" class="py-0.5 text-center">
-                        <input type="number" min="1" max="10" name="exp_s2_{{ e.id }}" value="{{ e.skill_2_niv }}" class="py-0.5 text-center">
-                        <input type="number" min="1" max="10" name="exp_s3_{{ e.id }}" value="{{ e.skill_3_niv }}" class="py-0.5 text-center">
-                        <input type="number" min="1" max="10" name="exp_s4_{{ e.id }}" value="{{ e.skill_4_niv }}" class="py-0.5 text-center">
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
         </div>
-    </form>
+
+    </div>
 
 </div>
 {% endblock %}

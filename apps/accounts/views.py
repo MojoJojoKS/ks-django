@@ -11,6 +11,8 @@ from apps.alliance.models import EvenementAlliance
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
 
+
+
 def _est_officier(user):
     return user.is_staff or user.is_superuser or user.role_alliance in ("R4", "R5")
 
@@ -28,6 +30,37 @@ def _estimer_puissance_membre(membre):
 
 @login_required
 def mon_inventaire(request):
+    NOUVEAUX_ITEMS_INVENTAIRE = (
+        # Master Academy (Experts / Maîtres)
+        ("Manuscrits d'Expert (Manuscripts)", "Experts / Maîtres"),
+        ("Accélérateurs Compétence Expert (min)", "Experts / Maîtres"),
+        ("Emblèmes d'Affinité Génériques", "Experts / Maîtres"),
+        ("Emblèmes — Valora", "Experts / Maîtres"),
+        ("Emblèmes — Pan", "Experts / Maîtres"),
+        ("Emblèmes — Roman", "Experts / Maîtres"),
+        ("Emblèmes — Cassia", "Experts / Maîtres"),
+        ("Emblèmes — Guinevere", "Experts / Maîtres"),
+        ("Emblèmes — Wilson", "Experts / Maîtres"),
+        ("Emblèmes — Aena", "Experts / Maîtres"),
+        ("Emblèmes — Isnor", "Experts / Maîtres"),
+        ("Emblèmes — Olander", "Experts / Maîtres"),
+        ("Emblèmes — Catherine", "Experts / Maîtres"),
+        # Équipement Héros & Gouverneur (rappel catalogue)
+        ("EXP d'Équipement Héros (Points)", "Équipement"),
+        ("Forgehammer (Marteau de Forge)", "Équipement"),
+        ("Mithril (Ascension Red Gear)", "Équipement"),
+        ("Satin (Matériau Équipement)", "Équipement"),
+        ("Fils Dorés (Gilded Threads)", "Équipement"),
+        ("Visions d'Artisan (Artisan's Vision)", "Équipement"),
+    )
+
+    for nom_item, cat_item in NOUVEAUX_ITEMS_INVENTAIRE:
+        InventaireItem.objects.get_or_create(
+            joueur=request.user,
+            item=nom_item,
+            defaults={"categorie": cat_item, "stock_actuel": 0},
+        )
+
     items = InventaireItem.objects.filter(joueur=request.user)
     par_categorie = {}
     for it in items:
@@ -45,6 +78,9 @@ def sauvegarder_inventaire_et_profil(request):
     user.ratio_infanterie = int(request.POST.get("ratio_infanterie") or 50)
     user.ratio_cavalerie = int(request.POST.get("ratio_cavalerie") or 20)
     user.ratio_archers = int(request.POST.get("ratio_archers") or 30)
+    if "mightpulse_api_key" in request.POST:
+        request.user.mightpulse_api_key = request.POST.get("mightpulse_api_key", "").strip()
+
     user.save()
 
     for key, val in request.POST.items():
@@ -138,17 +174,41 @@ def creer_membre_rapide(request):
     return redirect("accounts:officier")
 def _format_fr(valeur):
     return f"{int(valeur):,}".replace(",", " ")
+
+
 @login_required
 def mon_profil_exploits(request):
     user = request.user
+
+    # Sauvegarde directe de la clé API personnelle MightPulse depuis la page Profil
+    if request.method == "POST" and "action_cle_api" in request.POST:
+        if request.POST.get("action_cle_api") == "clear":
+            user.mightpulse_api_key = ""
+            user.save(update_fields=["mightpulse_api_key"])
+            messages.info(request, "🗑️ Votre clé API personnelle MightPulse a été supprimée.")
+        else:
+            user.mightpulse_api_key = request.POST.get("mightpulse_api_key", "").strip()
+            user.save(update_fields=["mightpulse_api_key"])
+            messages.success(request, "✅ Votre clé API personnelle MightPulse a été enregistrée !")
+        return redirect("accounts:profil")
+
     fiche = getattr(user, "fiche_roster", None)
+    medailles_exploits = []
 
     if fiche:
         pwr_actuelle, soldats_actuels = _puissance_et_soldats_joueur(fiche)
         participations = fiche.participations_alliance.select_related("evenement").order_by("-evenement__date_event")
         releves = list(fiche.releves_puissance.all()[:7])
+        for attr in fiche.medailles_recues.select_related("medaille", "attribue_par"):
+            desc = attr.motif if attr.motif else attr.medaille.description
+            medailles_exploits.append({
+                "icone": attr.medaille.icone,
+                "titre": attr.medaille.titre,
+                "description": f"{desc} ({attr.date_attribution.strftime('%d/%m/%Y')})",
+                "debloque": True,
+            })
     else:
-        pwr_actuelle, soldats_actuels = 0, 0
+        pwr_actuelle, soldats_actuels = int(getattr(user, "puissance", 0) or 0), 0
         participations = []
         releves = []
 
@@ -160,13 +220,13 @@ def mon_profil_exploits(request):
         default=0,
     )
 
-    # Calcul automatique des exploits (badges) du joueur
-    exploits = [
+
+    exploits = medailles_exploits + [
         {
             "icone": "🏰",
             "titre": "Bastion Élite (TC 30+)",
             "description": f"Niveau actuel : {user.niveau_tc}",
-            "debloque": "30" in user.niveau_tc or "TG" in user.niveau_tc.upper(),
+            "debloque": "30" in str(user.niveau_tc) or "TG" in str(user.niveau_tc).upper(),
         },
         {
             "icone": "⚔️",
@@ -209,3 +269,4 @@ def mon_profil_exploits(request):
         "nb_exploits_debloques": sum(1 for e in exploits if e["debloque"]),
     }
     return render(request, "accounts/profil.html", context)
+

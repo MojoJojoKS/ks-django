@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from .models import InventaireItem, MembreAlliance, ReferentielItem
-
+from apps.alliance.models import ConfigurationServeur
 
 class CreationMembreForm(forms.ModelForm):
     password = forms.CharField(label="Mot de passe attribué", widget=forms.TextInput)
@@ -37,6 +37,21 @@ class MembreAllianceAdmin(UserAdmin):
         ("Nouveau Membre", {"classes": ("wide",), "fields": ("game_id", "pseudo_jeu", "role_alliance", "niveau_tc", "password")}),
     )
 
+@admin.register(ConfigurationServeur)
+class ConfigurationServeurAdmin(admin.ModelAdmin):
+    list_display = ("kingdom_id", "alliance_tag", "est_cle_mighty", "age_serveur_jours", "derniere_synchro_utc")
+
+    def has_module_permission(self, request):
+        return request.user.is_superuser
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    def has_add_permission(self, request):
+        return request.user.is_superuser and not ConfigurationServeur.objects.exists()
 
 admin.site.register(ReferentielItem)
 admin.site.register(InventaireItem)

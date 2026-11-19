@@ -5,8 +5,17 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from core.hero_engine import calculer_formations_tactiques, simuler_plan_heros
 from core.island_engine import simuler_plan_ile
+from core.progression_tracker_engine import (
+    evaluer_9_piliers,
+    analyser_piliers_synergie,
+    extraire_puissances_bilan_ocr,
+    DETAILS_OBJECTIFS_PILIERS,
+    generer_diagnostic_pilier_complet,
+)
+
+from core.master_engine import ORDRES_PRIORITE_GUIDE, charger_referentiel_masters, construire_tableau_bord_masters
+
 from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
 from core.research_engine import (
     charger_referentiel_recherches,
@@ -20,6 +29,22 @@ from .models import (
     OrientationRechercheJoueur,
     PetJoueur,
 )
+from core.hero_engine import (
+    CATALOGUE_37_HEROS,
+    STRATEGIES_HEROS,
+    calculer_cout_objectif_hero,
+    construire_tableau_bord_heros,
+    evaluer_generation_serveur,
+    calculer_formations_tactiques,
+    simuler_plan_heros,
+)
+
+from apps.alliance.models import ConfigurationServeur
+from core.master_engine import evaluer_disponibilite_masters_serveur
+
+from apps.alliance.models import ConfigurationServeur
+from core.mightpulse_client import MightPulseClient, MightPulseError, obtenir_client_mightpulse
+from .models import RelevePuissanceJoueur, SeuilServeurPilier
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
@@ -100,14 +125,33 @@ def _calculer_puissance_detaillee(user):
         for h in user.heros.filter(actif=True)
     )
     pwr_tech = sum(niv * 6500 for niv in (user.config_recherche.niveaux_tech_json or {}).values())
+    pwr_pets = sum(int(p.niveau_actuel * 65000) for p in user.pets.filter(debloque=True))
+    pwr_experts = sum(
+        int((e.niveau_affinite * 25000) + ((e.skill_1_niv + e.skill_2_niv + e.skill_3_niv + e.skill_4_niv) * 45000))
+        for e in user.experts.filter(debloque=True)
+    )
+    pwr_hero_gear = getattr(user, "puissance_hero_gear", 4_070_000)
+    pwr_gov_gear = getattr(user, "puissance_gov_gear", 4_850_000)
+    pwr_gov_charms = getattr(user, "puissance_gov_charms", 3_620_000)
+
+    total = (
+        pwr_bat + pwr_trp + pwr_heros + pwr_tech
+        + pwr_pets + pwr_experts + pwr_hero_gear + pwr_gov_gear + pwr_gov_charms
+    )
     return {
-        "total": pwr_bat + pwr_trp + pwr_heros + pwr_tech,
+        "total": total,
         "batiments": pwr_bat,
         "troupes": pwr_trp,
         "soldats": soldats,
         "heros": pwr_heros,
         "tech": pwr_tech,
+        "pets": pwr_pets,
+        "experts": pwr_experts,
+        "hero_gear": pwr_hero_gear,
+        "gov_gear": pwr_gov_gear,
+        "gov_charms": pwr_gov_charms,
     }
+
 
 
 @login_required
@@ -185,6 +229,32 @@ def dashboard_progression(request):
         inv.get("EXP Compétence Expert", 0),
     )
 
+    dernier_releve = RelevePuissanceJoueur.objects.filter(joueur=request.user).first()
+    if dernier_releve:
+        mapping_bilan = {
+            "batiments": dernier_releve.building_power,
+            "tech": dernier_releve.tech_power,
+            "troupes": dernier_releve.troop_power,
+            "heros": dernier_releve.hero_power,
+            "hero_gear": dernier_releve.hero_gear_power,
+            "gov_gear": dernier_releve.governor_gear,
+            "gov_charms": dernier_releve.governor_charm,
+            "pets": dernier_releve.pet_power,
+            "experts": dernier_releve.master_power,
+        }
+        for k_bilan, v_mp in mapping_bilan.items():
+            if v_mp > 0:
+                bilan[k_bilan] = v_mp
+        bilan["total"] = sum(
+            bilan[k]
+            for k in ("batiments", "tech", "troupes", "heros", "hero_gear", "gov_gear", "gov_charms", "pets", "experts")
+        )
+
+    valeurs_piliers = dernier_releve.as_dict() if dernier_releve else {}
+    seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
+    piliers_cards = evaluer_9_piliers(bilan, seuils_db)
+    analyse_piliers = analyser_piliers_synergie(valeurs_piliers, seuils_db)
+
     return render(
         request,
         "progression/dashboard.html",
@@ -210,6 +280,9 @@ def dashboard_progression(request):
             "plan_pets": plan_pets[:6],
             "experts": experts_qs,
             "plan_experts": plan_experts[:6],
+            "piliers_cards": piliers_cards,
+            "analyse_piliers": analyse_piliers,
+
         },
     )
 
@@ -360,3 +433,720 @@ def sauvegarder_ile_pets_experts(request):
 
     messages.success(request, "✅ État de l'Île, des Familiers et des Experts enregistré.")
     return redirect("progression:dashboard")
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from apps.alliance.models import ConfigurationServeur
+from core.mightpulse_client import MightPulseClient, MightPulseError
+from .models import RelevePuissanceJoueur, SeuilServeurPilier
+
+
+@login_required
+@require_POST
+def synchroniser_piliers_mightpulse(request):
+    """Met à jour automatiquement les 9 piliers du joueur connecté via MightPulse."""
+    config = ConfigurationServeur.objects.first()
+
+    # Récupère l'ID en jeu du joueur (game_id ou governor_id)
+    gov_id = getattr(request.user, "governor_id", None) or getattr(request.user, "game_id", None)
+    if not gov_id:
+        messages.error(request, "Votre ID de Gouverneur (game_id) n'est pas renseigné sur votre profil.")
+        return redirect("/")
+
+    try:
+        client, source_cle = obtenir_client_mightpulse(user=request.user, usage="personnel")
+        res = client.get_9_piliers_joueur(
+            governor_id=gov_id,
+            kid=getattr(config, "kingdom_id", None),
+            wait=20,
+        )
+    except MightPulseError as e:
+        messages.error(request, f"❌ Échec de la synchronisation ({e})")
+        return redirect("/")
+
+    piliers = res["piliers"]
+    user = request.user
+    champs_user_maj = []
+
+    if res["puissance_totale"] > 0 and hasattr(user, "puissance"):
+        user.puissance = res["puissance_totale"]
+        champs_user_maj.append("puissance")
+    if piliers["hero_gear_power"] > 0 and hasattr(user, "puissance_hero_gear"):
+        user.puissance_hero_gear = piliers["hero_gear_power"]
+        champs_user_maj.append("puissance_hero_gear")
+    if piliers["governor_gear"] > 0 and hasattr(user, "puissance_gov_gear"):
+        user.puissance_gov_gear = piliers["governor_gear"]
+        champs_user_maj.append("puissance_gov_gear")
+    if champs_user_maj:
+        user.save(update_fields=champs_user_maj)
+
+    # Synchronisation automatique de vos héros d'arène renvoyés par MightPulse
+    for h_api in res.get("heroes", []):
+        nom_h = str(h_api.get("name") or "").strip()
+        if nom_h:
+            HeroJoueur.objects.filter(joueur=user, nom__iexact=nom_h).update(
+                niveau=int(h_api.get("level") or 1),
+                etoiles=float(h_api.get("stars") or h_api.get("star") or 1.0),
+                equipement_exclusif=int(h_api.get("exclusive_gear_level") or 0),
+            )
+
+
+    releve, _ = RelevePuissanceJoueur.objects.get_or_create(
+        joueur=request.user,
+        date_releve=timezone.localdate(),
+    )
+    nb_mis_a_jour = 0
+    for cle, val in piliers.items():
+        if val > 0:
+            setattr(releve, cle, val)
+            nb_mis_a_jour += 1
+    releve.save()
+
+    for cle, seuil_val in res.get("seuils_royaume", {}).items():
+        if seuil_val > 0:
+            SeuilServeurPilier.objects.update_or_create(
+                pilier=cle,
+                defaults={"seuil_s": seuil_val},
+            )
+
+    if nb_mis_a_jour == 0:
+        messages.warning(
+            request,
+            f"⚠️ Connexion réussie ({source_cle}), mais MightPulse n'a pas encore publié le détail des 9 piliers "
+            f"pour l'ID {gov_id} (puissance totale : {res['puissance_totale']:,}).",
+        )
+    else:
+        messages.success(
+            request,
+            f"✅ {nb_mis_a_jour} pilier(s) de puissance synchronisés depuis MightPulse ({source_cle}) !",
+        )
+    return redirect("/")
+
+@login_required
+@require_POST
+def importer_piliers_ocr(request):
+    """Lit les captures d'écran de l'onglet Power par OCR et met à jour les 9 piliers et seuils serveur."""
+    fichiers = request.FILES.getlist("captures_power")
+    if not fichiers:
+        messages.warning(request, "Veuillez sélectionner au moins une capture d'écran de votre bilan Power.")
+        return redirect("progression:dashboard")
+
+    liste_bytes = [f.read() for f in fichiers]
+    extraits = extraire_puissances_bilan_ocr(liste_bytes)
+    piliers_joueur = extraits.get("joueur", {})
+    seuils_serveur = extraits.get("serveur", {})
+
+    if not piliers_joueur and not seuils_serveur:
+        messages.error(request, "❌ Aucune valeur reconnue sur ces images. Vérifiez la netteté des captures.")
+        return redirect("progression:dashboard")
+
+    # Met à jour le relevé du jour pour ce joueur
+    releve, _ = RelevePuissanceJoueur.objects.get_or_create(
+        joueur=request.user,
+        date_releve=timezone.localdate(),
+    )
+    for cle, val in piliers_joueur.items():
+        if val > 0:
+            setattr(releve, cle, val)
+    releve.save()
+
+    # Met à jour les seuils de référence du serveur
+    for cle, seuil_val in seuils_serveur.items():
+        if seuil_val > 0:
+            SeuilServeurPilier.objects.update_or_create(
+                pilier=cle,
+                defaults={"seuil_s": seuil_val},
+            )
+
+    messages.success(
+        request,
+        f"📸 OCR terminé : {len(piliers_joueur)} pilier(s) joueur et {len(seuils_serveur)} seuil(s) serveur mis à jour !",
+    )
+    return redirect("progression:dashboard")
+
+@login_required
+def gerer_piliers(request):
+    """Page dédiée à la mise à jour des 9 piliers de puissance et des seuils serveur (OCR + Formulaire)."""
+    releve, _ = RelevePuissanceJoueur.objects.get_or_create(
+        joueur=request.user,
+        date_releve=timezone.localdate(),
+    )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        # 1. Extraction automatique par OCR depuis les captures d'écran
+        if action == "ocr":
+            fichiers = request.FILES.getlist("captures_power")
+            if not fichiers:
+                messages.warning(request, "Veuillez sélectionner vos captures d'écran de l'onglet Power.")
+                return redirect("progression:gerer_piliers")
+
+            extraits = extraire_puissances_bilan_ocr([f.read() for f in fichiers])
+            p_joueur = extraits.get("joueur", {})
+            p_serveur = extraits.get("serveur", {})
+
+            if not p_joueur and not p_serveur:
+                messages.error(request, "❌ Aucune valeur détectée. Vérifiez la netteté de vos captures.")
+                return redirect("progression:gerer_piliers")
+
+            for cle, val in p_joueur.items():
+                if val > 0:
+                    setattr(releve, cle, val)
+            releve.save()
+
+            for cle, val_s in p_serveur.items():
+                if val_s > 0:
+                    SeuilServeurPilier.objects.update_or_create(pilier=cle, defaults={"seuil_s": val_s})
+
+            messages.success(
+                request,
+                f"📸 OCR terminé : {len(p_joueur)} puissance(s) joueur et {len(p_serveur)} seuil(s) serveur mis à jour !",
+            )
+            return redirect("progression:gerer_piliers")
+
+        # 2. Sauvegarde manuelle (ou correction après OCR)
+        elif action == "manuel":
+            cles_piliers = (
+                "building_power",
+                "troop_power",
+                "hero_power",
+                "hero_gear_power",
+                "governor_gear",
+                "governor_charm",
+                "tech_power",
+                "pet_power",
+                "master_power",
+            )
+            for cle in cles_piliers:
+                val_j = max(0, int(request.POST.get(f"j_{cle}") or 0))
+                val_s = max(0, int(request.POST.get(f"s_{cle}") or 0))
+                setattr(releve, cle, val_j)
+                if val_s > 0:
+                    SeuilServeurPilier.objects.update_or_create(pilier=cle, defaults={"seuil_s": val_s})
+
+            releve.save()
+            messages.success(request, "✅ Vos 9 piliers et les seuils de référence du serveur ont été enregistrés !")
+            return redirect("progression:gerer_piliers")
+
+    # Préparation des données pour le formulaire
+    dernier = RelevePuissanceJoueur.objects.filter(joueur=request.user).first()
+    valeurs_j = dernier.as_dict() if dernier else {}
+    seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
+    analyse = analyser_piliers_synergie(valeurs_j, seuils_db)
+
+    liste_champs = [
+        {"cle": "building_power", "icone": "🏰", "label": "Building Power (Bâtiments)"},
+        {"cle": "troop_power", "icone": "⚔️", "label": "Troop Power (Troupes)"},
+        {"cle": "hero_power", "icone": "👑", "label": "Hero Power (Héros)"},
+        {"cle": "hero_gear_power", "icone": "🗡️", "label": "Hero Gear Power (Équipement Héros)"},
+        {"cle": "governor_gear", "icone": "🛡️", "label": "Governor Gear Power"},
+        {"cle": "governor_charm", "icone": "💎", "label": "Governor Charm Power"},
+        {"cle": "tech_power", "icone": "🔬", "label": "Tech Power (Recherche)"},
+        {"cle": "pet_power", "icone": "🐺", "label": "Pet Power (Familiers)"},
+        {"cle": "master_power", "icone": "📜", "label": "Master Power (Experts)"},
+    ]
+    for c in liste_champs:
+        vj = int(valeurs_j.get(c["cle"], 0))
+        vs = int(seuils_db.get(c["cle"], 0))
+        c["val_joueur"] = vj
+        c["val_serveur"] = vs
+        c["pct"] = round((vj / vs) * 100, 1) if vs > 0 else 0.0
+
+    return render(
+        request,
+        "progression/piliers.html",
+        {
+            "liste_champs": liste_champs,
+            "analyse": analyse,
+        },
+    )
+
+@login_required
+def detail_pilier(request, pilier_slug: str):
+    """Affiche la fiche stratégique détaillée et les objectifs pour atteindre le Rang S sur un pilier."""
+    meta = DETAILS_OBJECTIFS_PILIERS.get(pilier_slug)
+    if not meta:
+        raise Http404("Pilier de puissance inconnu.")
+
+    dernier = RelevePuissanceJoueur.objects.filter(joueur=request.user).first()
+    valeurs_j = dernier.as_dict() if dernier else {}
+    seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
+
+    val_actuelle = int(valeurs_j.get(pilier_slug, 0))
+    seuil_s = int(seuils_db.get(pilier_slug, 0))
+    seuil_ss = int(seuil_s * 1.25) if seuil_s > 0 else 0
+
+    ecart_s = max(0, seuil_s - val_actuelle) if seuil_s > 0 else 0
+    ecart_ss = max(0, seuil_ss - val_actuelle) if seuil_ss > 0 else 0
+    pct_s = round((val_actuelle / seuil_s) * 100, 1) if seuil_s > 0 else 0.0
+    pct_barre = min(100, int(pct_s))
+
+    if seuil_s == 0:
+        rang_estime = "Non calibré"
+    elif val_actuelle >= seuil_ss:
+        rang_estime = "SS"
+    elif val_actuelle >= seuil_s:
+        rang_estime = "S"
+    elif pct_s >= 75:
+        rang_estime = "A"
+    elif pct_s >= 50:
+        rang_estime = "B"
+    else:
+        rang_estime = "C"
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    diagnostic = generer_diagnostic_pilier_complet(
+        pilier_slug=pilier_slug,
+        user=request.user,
+        inv_map=inv_map,
+        base_dir=str(settings.BASE_DIR),
+    )
+
+    return render(
+        request,
+        "progression/detail_pilier.html",
+        {
+            "slug": pilier_slug,
+            "meta": meta,
+            "val_actuelle": val_actuelle,
+            "seuil_s": seuil_s,
+            "seuil_ss": seuil_ss,
+            "ecart_s": ecart_s,
+            "ecart_ss": ecart_ss,
+            "pct_s": pct_s,
+            "pct_barre": pct_barre,
+            "rang_estime": rang_estime,
+            "est_rang_s": seuil_s > 0 and val_actuelle >= seuil_s,
+            "diagnostic": diagnostic,
+        },
+    )
+
+from core.master_engine import ORDRES_PRIORITE_GUIDE, charger_referentiel_masters, construire_tableau_bord_masters
+
+
+@login_required
+def masters_academy(request):
+    """Page dédiée au suivi et à l'optimisation des 10 Experts / Maîtres (Master Academy)."""
+    ref_masters = charger_referentiel_masters(os.path.join(settings.BASE_DIR, "data", "masters.json"))
+
+    # S'assure que tous les Maîtres du référentiel (dont Olander & Catherine) existent pour ce joueur
+    for idx, m in enumerate(ref_masters):
+        ExpertJoueur.objects.get_or_create(
+            joueur=request.user,
+            expert_id=m["id"],
+            defaults={
+                "nom": m["name"]["FR"],
+                "debloque": idx < 1,  # Valora settle toujours en premier
+            },
+        )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_master":
+            eid = request.POST.get("expert_id", "").strip()
+            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            if exp_obj:
+                exp_obj.debloque = request.POST.get("debloque") == "on"
+                exp_obj.niveau_affinite = max(1, min(100, int(request.POST.get("niveau_affinite") or 1)))
+                exp_obj.skill_1_niv = max(1, min(20, int(request.POST.get("skill_1_niv") or 1)))
+                exp_obj.skill_2_niv = max(1, min(20, int(request.POST.get("skill_2_niv") or 1)))
+                exp_obj.skill_3_niv = max(1, min(20, int(request.POST.get("skill_3_niv") or 1)))
+                exp_obj.skill_4_niv = max(1, min(20, int(request.POST.get("skill_4_niv") or 1)))
+                exp_obj.save()
+                messages.success(request, f"✅ Fiche du Maître « {exp_obj.nom} » mise à jour !")
+            return redirect(f"/masters/?sel={eid}")
+
+        elif action == "save_stocks":
+            for nom_it, champ in (
+                ("Manuscrits d'Expert (Manuscripts)", "manuscrits"),
+                ("EXP Compétence Expert", "xp"),
+                ("Emblèmes d'Affinité Expert", "emblemes"),
+            ):
+                val_s = max(0, int(request.POST.get(champ) or 0))
+                request.user.inventaire_items.filter(item=nom_it).update(stock_actuel=val_s)
+            messages.success(request, "✅ Stocks Master Academy enregistrés !")
+            return redirect("progression:masters_academy")
+
+    profil_choisi = request.GET.get("profil") or next(iter(ORDRES_PRIORITE_GUIDE.keys()))
+    respect_caps = request.GET.get("caps", "1") == "1"
+    mode_kvk_strict = request.GET.get("kvk", "0") == "1"
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 0
+    radar_serveur = evaluer_disponibilite_masters_serveur(age_srv, kid_srv)
+
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    stocks = {
+        "manuscrits": inv_map.get("Manuscrits d'Expert (Manuscripts)", 0),
+        "xp": inv_map.get("EXP Compétence Expert", 0),
+        "emblemes": inv_map.get("Emblèmes d'Affinité Expert", 0),
+    }
+
+    bilan = construire_tableau_bord_masters(
+        referentiel=ref_masters,
+        experts_qs=request.user.experts.all(),
+        stocks=stocks,
+        profil_jeu=profil_choisi,
+        respecter_soft_caps=respect_caps,
+        mode_kvk_strict=mode_kvk_strict,
+    )
+
+    sel_id = request.GET.get("sel", "").lower()
+    master_actif = next((c for c in bilan["cartes"] if c["id"] == sel_id), bilan["cartes"][0] if bilan["cartes"] else None)
+
+    return render(
+        request,
+        "progression/masters.html",
+        {
+            "bilan": bilan,
+            "master_actif": master_actif,
+            "stocks": stocks,
+            "profils_choices": list(ORDRES_PRIORITE_GUIDE.keys()),
+            "profil_choisi": profil_choisi,
+            "respect_caps": respect_caps,
+            "mode_kvk_strict": mode_kvk_strict,
+            "radar_serveur": radar_serveur,
+        },
+    )
+
+
+@login_required
+def masters_academy(request):
+    """Page dédiée au suivi et à l'optimisation des 10 Experts / Maîtres (Master Academy)."""
+    ref_masters = charger_referentiel_masters(os.path.join(settings.BASE_DIR, "data", "masters.json"))
+
+    for idx, m in enumerate(ref_masters):
+        ExpertJoueur.objects.get_or_create(
+            joueur=request.user,
+            expert_id=m["id"],
+            defaults={
+                "nom": m["name"]["FR"],
+                "debloque": idx < 1,
+            },
+        )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+        
+        if action == "save_master":
+            eid = request.POST.get("expert_id", "").strip()
+            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            if exp_obj:
+                exp_obj.debloque = request.POST.get("debloque") == "on"
+                exp_obj.niveau_affinite = max(1, min(100, int(request.POST.get("niveau_affinite") or 1)))
+                exp_obj.emblemes_specifiques = max(0, int(request.POST.get("emblemes_specifiques") or 0))
+                exp_obj.skill_1_niv = max(0, min(20, int(request.POST.get("skill_1_niv") or 0)))
+                exp_obj.skill_2_niv = max(0, min(20, int(request.POST.get("skill_2_niv") or 0)))
+                exp_obj.skill_3_niv = max(0, min(20, int(request.POST.get("skill_3_niv") or 0)))
+                exp_obj.skill_4_niv = max(0, min(20, int(request.POST.get("skill_4_niv") or 0)))
+                for idx_s in range(1, 5):
+                    setattr(exp_obj, f"skill_{idx_s}_niv", max(0, min(20, int(request.POST.get(f"skill_{idx_s}_niv") or 0))))
+                    setattr(exp_obj, f"skill_{idx_s}_xp", max(0, int(request.POST.get(f"skill_{idx_s}_xp") or 0)))
+                exp_obj.save()
+
+                # Dans action == "save_master" (juste après exp_obj.save()) :
+                from apps.accounts.models import InventaireItem
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item=f"Emblèmes — {exp_obj.nom}",
+                    defaults={"categorie": "Experts / Maîtres", "stock_actuel": exp_obj.emblemes_specifiques},
+                )
+
+
+                bilan_maj = construire_tableau_bord_masters(
+                    referentiel=ref_masters,
+                    experts_qs=request.user.experts.all(),
+                    stocks={},
+                    profil_jeu=next(iter(ORDRES_PRIORITE_GUIDE.keys())),
+                )
+                releve, _ = RelevePuissanceJoueur.objects.get_or_create(
+                    joueur=request.user,
+                    date_releve=timezone.localdate(),
+                )
+                releve.master_power = bilan_maj["total_master_power"]
+                releve.save(update_fields=["master_power"])
+                messages.success(request, f"✅ « {exp_obj.nom} » mis à jour ({bilan_maj['total_master_power']:,} pts) !")
+            return redirect(f"{request.path}?sel={eid}")
+        
+        elif action == "add_session_xp":
+            eid = request.POST.get("expert_id", "").strip()
+            s_idx = int(request.POST.get("skill_index") or 1)
+            gain_xp = max(0, int(request.POST.get("gain_xp") or 0))
+            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            if exp_obj and s_idx in (1, 2, 3, 4) and gain_xp > 0:
+                champ_xp = f"skill_{s_idx}_xp"
+                nouveau_xp = getattr(exp_obj, champ_xp, 0) + gain_xp
+                setattr(exp_obj, champ_xp, nouveau_xp)
+                exp_obj.save(update_fields=[champ_xp])
+                messages.success(request, f"⏱️ +{gain_xp:,} XP crédités sur la compétence #{s_idx} de {exp_obj.nom} (Total : {nouveau_xp:,} XP).")
+            return redirect(f"{request.path}?sel={eid}")
+
+        elif action == "finish_skill_level":
+            eid = request.POST.get("expert_id", "").strip()
+            s_idx = int(request.POST.get("skill_index") or 1)
+            xp_req = max(0, int(request.POST.get("xp_requis") or 0))
+            man_req = max(0, int(request.POST.get("man_requis") or 0))
+            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+
+            if exp_obj and s_idx in (1, 2, 3, 4):
+                cur_xp = getattr(exp_obj, f"skill_{s_idx}_xp", 0)
+                cur_niv = getattr(exp_obj, f"skill_{s_idx}_niv", 0)
+                inv_man = request.user.inventaire_items.filter(item="Manuscrits d'Expert (Manuscripts)").first()
+                stock_man = inv_man.stock_actuel if inv_man else 0
+
+                if cur_xp < xp_req:
+                    messages.error(request, f"❌ EXP insuffisant ({cur_xp:,} / {xp_req:,} XP).")
+                elif stock_man < man_req:
+                    messages.error(request, f"❌ Manuscrits insuffisants ({stock_man:,} / {man_req:,}).")
+                else:
+                    # Monte le niveau, conserve le surplus d'EXP et déduit les Manuscrits
+                    setattr(exp_obj, f"skill_{s_idx}_niv", cur_niv + 1)
+                    setattr(exp_obj, f"skill_{s_idx}_xp", max(0, cur_xp - xp_req))
+                    exp_obj.save(update_fields=[f"skill_{s_idx}_niv", f"skill_{s_idx}_xp"])
+
+                    if inv_man and man_req > 0:
+                        inv_man.stock_actuel = max(0, stock_man - man_req)
+                        inv_man.save(update_fields=["stock_actuel"])
+
+                    # Met à jour le Master Power du jour
+                    bilan_maj = construire_tableau_bord_masters(
+                        referentiel=ref_masters,
+                        experts_qs=request.user.experts.all(),
+                        stocks={},
+                        profil_jeu=next(iter(ORDRES_PRIORITE_GUIDE.keys())),
+                    )
+                    releve, _ = RelevePuissanceJoueur.objects.get_or_create(
+                        joueur=request.user,
+                        date_releve=timezone.localdate(),
+                    )
+                    releve.master_power = bilan_maj["total_master_power"]
+                    releve.save(update_fields=["master_power"])
+
+                    messages.success(
+                        request,
+                        f"🎉 Compétence #{s_idx} de {exp_obj.nom} passée au Niv. {cur_niv + 1} ! "
+                        f"Surplus conservé : {max(0, cur_xp - xp_req):,} XP.",
+                    )
+            return redirect(f"{request.path}?sel={eid}")
+
+        elif action == "save_stocks":
+            from apps.accounts.models import InventaireItem
+            for nom_it, champ in (
+                ("Manuscrits d'Expert (Manuscripts)", "manuscrits"),
+                ("Accélérateurs Compétence Expert (min)", "accel_min"),
+                ("Emblèmes d'Affinité Génériques", "emblemes_generiques"),
+            ):
+                val_s = max(0, int(request.POST.get(champ) or 0))
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item=nom_it,
+                    defaults={"categorie": "Experts / Maîtres", "stock_actuel": val_s},
+                )
+            messages.success(request, "✅ Stocks Master Academy enregistrés !")
+            return redirect(request.path)
+
+
+    profil_choisi = request.GET.get("profil") or next(iter(ORDRES_PRIORITE_GUIDE.keys()))
+    if "profil" in request.GET:
+        respect_caps = request.GET.get("caps") == "1"
+    else:
+        respect_caps = request.GET.get("caps", "1") == "1"
+    mode_kvk_strict = request.GET.get("kvk") == "1"
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    for exp_obj in request.user.experts.all():
+        cle_inv = f"Emblèmes — {exp_obj.nom}"
+        if cle_inv in inv_map and exp_obj.emblemes_specifiques != inv_map[cle_inv]:
+            exp_obj.emblemes_specifiques = inv_map[cle_inv]
+            exp_obj.save(update_fields=["emblemes_specifiques"])
+
+    stocks = {
+        "manuscrits": inv_map.get("Manuscrits d'Expert (Manuscripts)", 0),
+        "accel_min": inv_map.get("Accélérateurs Compétence Expert (min)", 0),
+        "emblemes_generiques": inv_map.get("Emblèmes d'Affinité Génériques", 0),
+    }
+
+    bilan = construire_tableau_bord_masters(
+        referentiel=ref_masters,
+        experts_qs=request.user.experts.all(),
+        stocks=stocks,
+        profil_jeu=profil_choisi,
+        respecter_soft_caps=respect_caps,
+        mode_kvk_strict=mode_kvk_strict,
+    )
+
+    
+    sel_id = request.GET.get("sel", "").lower()
+    master_actif = next(
+        (c for c in bilan["cartes"] if c["id"] == sel_id),
+        bilan["cartes"][0] if bilan["cartes"] else None,
+    )
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_serveur = evaluer_disponibilite_masters_serveur(age_srv, kid_srv)
+
+    return render(
+        request,
+        "progression/masters.html",
+        {
+            "bilan": bilan,
+            "master_actif": master_actif,
+            "stocks": stocks,
+            "radar_serveur": radar_serveur,
+            "profils_choices": list(ORDRES_PRIORITE_GUIDE.keys()),
+            "profil_choisi": profil_choisi,
+            "respect_caps": respect_caps,
+            "mode_kvk_strict": mode_kvk_strict,
+        },
+    )
+
+
+@login_required
+def heros_academy(request):
+    """Page dédiée aux 37 Héros : Radar Génération Serveur, Tier List par rôle et Allocation d'éclats."""
+    # 1. Initialise automatiquement les 37 héros du référentiel pour ce joueur s'ils manquent
+    for h_meta in CATALOGUE_37_HEROS:
+        obj_h, cree = HeroJoueur.objects.get_or_create(
+            joueur=request.user,
+            nom=h_meta["nom"],
+            defaults={
+                "generation": h_meta["gen"],
+                "classe": h_meta["classe"],
+                "actif": h_meta["nom"] in ("Jabel", "Chenko", "Howard", "Quinn"),
+                "niveau": 1,
+                "etoiles": 1.0 if h_meta["nom"] == "Jabel" else 0.0,
+                "equipement_exclusif": 0,
+            },
+        )
+        if not cree and (obj_h.generation != h_meta["gen"] or obj_h.classe != h_meta["classe"]):
+            obj_h.generation = h_meta["gen"]
+            obj_h.classe = h_meta["classe"]
+            obj_h.save(update_fields=["generation", "classe"])
+
+
+    # 2. Traitement des actions POST
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_hero":
+            hid = request.POST.get("hero_id")
+            hero_obj = HeroJoueur.objects.filter(joueur=request.user, id=hid).first()
+            if hero_obj:
+                hero_obj.actif = request.POST.get("actif") == "on"
+                hero_obj.niveau = max(1, min(100, int(request.POST.get("niveau") or 1)))
+                etoiles_val = float(str(request.POST.get("etoiles") or "0").replace(",", "."))
+                hero_obj.etoiles = max(0.0, min(5.0, round(etoiles_val * 2) / 2))
+                hero_obj.equipement_exclusif = max(0, min(10, int(request.POST.get("arme") or 0)))
+                hero_obj.save()
+                messages.success(request, f"✅ Fiche de « {hero_obj.nom} » mise à jour !")
+            return redirect(f"{request.path}?sel={hid}")
+
+        elif action == "save_stocks":
+            for nom_it, champ in (
+                ("Éclats Héros Mythique (Or)", "eclats_or"),
+                ("Éclats Héros Épique (Violet)", "eclats_violet"),
+                ("Éclats Héros Rare (Bleu)", "eclats_bleu"),
+                ("Gemmes (Hero Roulette - 1500/tirage)", "gemmes"),
+            ):
+                val_s = max(0, int(request.POST.get(champ) or 0))
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item=nom_it,
+                    defaults={"categorie": "Héros", "stock_actuel": val_s},
+                )
+            messages.success(request, "✅ Stocks d'éclats et gemmes enregistrés !")
+            return redirect(request.path)
+
+        elif action == "valider_etape_hero":
+            hid = request.POST.get("hero_id")
+            vers_et = float(str(request.POST.get("vers_etoiles") or "0").replace(",", "."))
+            cout_ec = max(0, int(request.POST.get("cout_eclats") or 0))
+            item_sac = request.POST.get("item_sac", "")
+            hero_obj = HeroJoueur.objects.filter(joueur=request.user, id=hid).first()
+            inv_obj = request.user.inventaire_items.filter(item=item_sac).first()
+
+            if hero_obj and inv_obj and inv_obj.stock_actuel >= cout_ec:
+                hero_obj.etoiles = vers_et
+                hero_obj.save(update_fields=["etoiles"])
+                inv_obj.stock_actuel = max(0, inv_obj.stock_actuel - cout_ec)
+                inv_obj.save(update_fields=["stock_actuel"])
+                messages.success(request, f"🎉 {hero_obj.nom} est passé à {vers_et:.1f}⭐ (-{cout_ec} éclats) !")
+            else:
+                messages.error(request, "❌ Stock d'éclats insuffisant pour valider cette étape.")
+            return redirect(f"{request.path}?sel={hid}")
+
+    # 3. Lecture du serveur, des stocks et des filtres GET
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_gen = evaluer_generation_serveur(age_srv, kid_srv)
+
+    strategie = request.GET.get("strategie") or STRATEGIES_HEROS[0]
+    afficher_futurs = request.GET.get("futurs") == "1"
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    stocks = {
+        "eclats_or": inv_map.get("Éclats Héros Mythique (Or)", 0),
+        "eclats_violet": inv_map.get("Éclats Héros Épique (Violet)", 0),
+        "eclats_bleu": inv_map.get("Éclats Héros Rare (Bleu)", 0),
+        "gemmes": inv_map.get("Gemmes (Hero Roulette - 1500/tirage)", 0),
+    }
+
+    bilan = construire_tableau_bord_heros(
+        heros_qs=request.user.heros.all(),
+        stocks=stocks,
+        gen_serveur_max=radar_gen["gen_actuelle"],
+        strategie=strategie,
+        masquer_futurs=not afficher_futurs,
+    )
+
+    sel_id = request.GET.get("sel", "")
+    hero_actif = next(
+        (f for f in bilan["fiches"] if str(f["id"]) == str(sel_id)),
+        bilan["fiches"][0] if bilan["fiches"] else None,
+    )
+
+    simu_objectif = None
+    if hero_actif:
+        try:
+            et_cible = float(str(request.GET.get("et_cible") or max(hero_actif["etoiles"], 4.0)).replace(",", "."))
+        except ValueError:
+            et_cible = max(hero_actif["etoiles"], 4.0)
+        try:
+            arme_cible = int(request.GET.get("arme_cible") or max(hero_actif["arme"], 4))
+        except ValueError:
+            arme_cible = max(hero_actif["arme"], 4)
+
+        simu_objectif = calculer_cout_objectif_hero(
+            nom_hero=hero_actif["nom"],
+            etoiles_actuelles=hero_actif["etoiles"],
+            etoiles_cible=et_cible,
+            arme_actuelle=hero_actif["arme"],
+            arme_cible=arme_cible,
+            stocks=stocks,
+        )
+
+    return render(
+        request,
+        "progression/heros.html",
+        {
+            "radar_gen": radar_gen,
+            "bilan": bilan,
+            "hero_actif": hero_actif,
+            "stocks": stocks,
+            "tirages_roulette": stocks["gemmes"] // 1500,
+            "strategies": STRATEGIES_HEROS,
+            "strategie_choisie": strategie,
+            "afficher_futurs": afficher_futurs,
+            "simu_objectif": simu_objectif,
+        },
+    )

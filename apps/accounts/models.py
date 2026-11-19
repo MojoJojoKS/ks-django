@@ -46,6 +46,13 @@ class MembreAlliance(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     date_creation = models.DateTimeField(auto_now_add=True)
 
+    mightpulse_api_key = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        help_text="Clé API personnelle MightPulse (kss_...) pour synchroniser votre compte sans consommer le quota de l'alliance.",
+    )
+
     objects = MembreAllianceManager()
 
     USERNAME_FIELD = "game_id"

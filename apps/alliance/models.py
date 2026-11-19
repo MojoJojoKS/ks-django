@@ -103,3 +103,49 @@ def lier_compte_au_roster_alliance(sender, instance, created, **kwargs):
             "actif_dans_alliance": instance.is_active,
         },
     )
+
+class MedailleAlliance(models.Model):
+    icone = models.CharField(max_length=10, default="🏅", verbose_name="Icône / Emoji")
+    titre = models.CharField(max_length=100, unique=True)
+    description = models.CharField(max_length=250)
+
+    class Meta:
+        verbose_name = "Médaille d'Alliance"
+        verbose_name_plural = "Médailles d'Alliance"
+        ordering = ["titre"]
+
+    def __str__(self):
+        return f"{self.icone} {self.titre}"
+
+
+class AttributionMedaille(models.Model):
+    joueur = models.ForeignKey(JoueurAlliance, on_delete=models.CASCADE, related_name="medailles_recues")
+    medaille = models.ForeignKey(MedailleAlliance, on_delete=models.CASCADE, related_name="attributions")
+    attribue_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    motif = models.CharField(max_length=200, blank=True, default="", verbose_name="Motif / Événement")
+    date_attribution = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        verbose_name = "Attribution de Médaille"
+        verbose_name_plural = "Attributions de Médailles"
+        ordering = ["-date_attribution", "-id"]
+
+    def __str__(self):
+        return f"{self.medaille} → {self.joueur.pseudo_jeu}"
+
+class ConfigurationServeur(models.Model):
+    kingdom_id = models.PositiveIntegerField(default=1, help_text="Numéro du royaume (kid)")
+    alliance_tag = models.CharField(max_length=10, default="", help_text="Tag exact de l'alliance (sensible à la casse)")
+    mightpulse_api_key = models.CharField(max_length=120, blank=True, default="", help_text="Clé API MightPulse (kss_...)")
+    est_cle_mighty = models.BooleanField(default=False, help_text="Cocher si compte Mighty (débloque Events & KvK live)")
+    
+    date_ouverture_serveur = models.DateField(default=timezone.localdate)
+    decalage_cycle_jours = models.IntegerField(default=0)
+    derniere_synchro_utc = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Configuration Serveur & API MightPulse"
+
+    @property
+    def age_serveur_jours(self) -> int:
+        return max(1, (timezone.localdate() - self.date_ouverture_serveur).days + 1)

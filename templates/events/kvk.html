@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Kingdom of Power (KvK) — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Phase de Préparation (5 Jours) & Castle Battle
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Kingdom of Power (KvK)</h1>
+            <p class="text-sm text-slate-400 mt-1">Planifiez la consommation de vos stocks sur les 5 jours de préparation pour maximiser le score du royaume.</p>
+        </div>
+
+        <div class="card-surface px-5 py-3 rounded-2xl border-amber-400 text-right">
+            <div class="text-[11px] text-slate-400 uppercase font-bold">Potentiel Total Simulé</div>
+            <div class="text-2xl font-extrabold text-amber-400">{{ simulation.total_general|intcomma }} pts</div>
+        </div>
+    </div>
+
+    <!-- Simulateur des 5 Jours de Préparation -->
+    <form method="post" class="space-y-6">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {% for j in simulation.jours %}
+            <div class="card-surface rounded-2xl p-6 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-bold text-white">{{ j.nom }}</h2>
+                    <span class="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-extrabold">
+                        {{ j.total_jour|intcomma }} pts
+                    </span>
+                </div>
+
+                <ul class="space-y-1 text-xs text-slate-300">
+                    {% for act in j.actions_cles %}
+                    <li>▸ {{ act }}</li>
+                    {% endfor %}
+                </ul>
+
+                <div class="space-y-2.5 pt-2 border-t border-slate-800 text-xs">
+                    {% for item in j.items %}
+                    <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#141A27] border border-slate-800">
+                        <div class="col-span-6">
+                            <div class="font-bold text-white">{{ item.nom }}</div>
+                            <div class="text-[10px] text-slate-400">{{ item.points_unitaire|intcomma }} pts / unité</div>
+                        </div>
+                        <div class="col-span-3">
+                            <input type="number" name="qte_{{ item.slug }}" value="{{ item.qte }}" min="0" class="w-full text-right">
+                        </div>
+                        <div class="col-span-3 text-right font-bold text-amber-400">
+                            {{ item.points_total|intcomma }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div class="p-3 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] text-slate-400">
+                    <strong class="text-amber-400">Consigne R4/R5 :</strong> {{ j.conseil_r4 }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="px-6 py-3 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-sm">
+                ⚡ Recalculer mon score KvK Prep
+            </button>
+        </div>
+    </form>
+
+    <!-- Salle de Guerre Samedi (Castle Battle & Règles R4/R5) -->
+    <div class="card-surface rounded-2xl p-6 space-y-4 border-amber-400">
+        <div class="flex items-center justify-between">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">⚔️ Samedi · Phase d'Invasion & Château</span>
+                <h2 class="text-lg font-bold text-white">Protocole de Guerre KvK (R4 / R5)</h2>
+            </div>
+            <button type="button" onclick="copierOrdresKvK()" class="px-4 py-2 rounded-xl bg-slate-800 text-amber-400 text-xs font-bold">
+                📋 Copier l'annonce pour le chat
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="font-bold text-amber-400">1. Bouclier Obligatoire (09:50 UTC)</div>
+                <p class="text-slate-300 leading-relaxed">Tous les membres hors ralliement Château doivent activer un bouclier 8h ou 24h avant 10:00 UTC.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="font-bold text-amber-400">2. Ralliements Château & Tourelles</div>
+                <p class="text-slate-300 leading-relaxed">Uniquement les capitaines désignés lancent. Rejoignez avec vos héros de garnison/ralliement (50/20/30).</p>
+            </div>
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="font-bold text-amber-400">3. Résurrection post-KvK</div>
+                <p class="text-slate-300 leading-relaxed">Conservez vos Loyalty Badges et demandes d'aide d'alliance pour récupérer jusqu'à 90 % des pertes.</p>
+            </div>
+        </div>
+
+        <textarea id="texte-ordres-kvk" class="hidden">═══ ORDRES KVK — KINGDOM OF POWER ═══
+1. BOUCLIER OBLIGATOIRE avant 10:00 UTC pour toute ville non engagée au Château !
+2. RALLIEMENTS : Capitaines R4/R5 uniquement · Formation 50% Inf / 20% Cav / 30% Arch.
+3. Videz vos infirmeries entre chaque vague pour éviter les morts définitives.</textarea>
+    </div>
+
+</div>
+
+<script>
+function copierOrdresKvK() {
+    const zone = document.getElementById("texte-ordres-kvk");
+    navigator.clipboard.writeText(zone.value).then(() => {
+        alert("✅ Ordres KvK copiés dans le presse-papiers !");
+    });
+}
+</script>
+{% endblock %}

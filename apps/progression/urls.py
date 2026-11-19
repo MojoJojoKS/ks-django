@@ -11,4 +11,10 @@ urlpatterns = [
     path("heros/sauvegarder/", views.sauvegarder_heros, name="sauvegarder_heros"),
     path("heros/ajouter/", views.ajouter_hero_perso, name="ajouter_hero"),
     path("compagnons/sauvegarder/", views.sauvegarder_ile_pets_experts, name="sauvegarder_compagnons"),
+    path("synchroniser-piliers/", views.synchroniser_piliers_mightpulse, name="synchroniser_piliers"),
+    path("importer-piliers-ocr/", views.importer_piliers_ocr, name="importer_piliers_ocr"),
+    path("piliers/", views.gerer_piliers, name="gerer_piliers"),
+    path("piliers/<slug:pilier_slug>/", views.detail_pilier, name="detail_pilier"),
+    path("masters/", views.masters_academy, name="masters_academy"),
+    path("heros/", views.heros_academy, name="heros_academy"),
 ]

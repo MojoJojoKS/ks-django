@@ -237,3 +237,92 @@ class PackEvenement(models.Model):
     contenu_items_json = models.JSONField(default=dict, blank=True)
     exclure_items_du_roi = models.BooleanField(default=True)
     note = models.TextField(blank=True, default="")
+
+# ==============================================================================
+# 3. AGENDA OFFICIEL DE L'ALLIANCE (R4 / R5)
+# ==============================================================================
+
+class EvenementAlliance(models.Model):
+    CATEGORIES = (
+        ("SPECIAL", "⛵ Événement Spécial / Simulateur"),
+        ("BEAR", "🐻 Bear Trap (Chasse à l'Ours)"),
+        ("CHAMPIONSHIP", "🏆 Alliance Championship"),
+        ("SWORDLAND", "⚔️ Swordland Showdown / Tri-Alliance"),
+        ("KVK", "👑 Kingdom of Power (KvK)"),
+        ("AUTRE", "📢 Autre événement d'Alliance"),
+    )
+
+    OUTILS_DISPONIBLES = (
+        ("", "Aucun outil lié (Annonce simple)"),
+        ("voyage-of-light", "⛵ Simulateur Voyage of Light"),
+        ("brew-workshop", "🧪 Solveur Brew Workshop"),
+        ("buccaneer-bounty", "🏴‍☠️ Simulateur Buccaneer Bounty"),
+    )
+
+    titre = models.CharField(max_length=120)
+    categorie = models.CharField(max_length=20, choices=CATEGORIES, default="SPECIAL")
+    outil_slug = models.CharField(max_length=50, choices=OUTILS_DISPONIBLES, blank=True, default="")
+    date_heure_utc = models.DateTimeField(help_text="Date et heure de début (UTC)")
+    duree_jours = models.PositiveIntegerField(default=3, help_text="Durée en jours (0 si ponctuel)")
+    consignes = models.TextField(blank=True, default="")
+    actif = models.BooleanField(default=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["date_heure_utc"]
+
+    def __str__(self):
+        return f"{self.titre} ({self.date_heure_utc.strftime('%d/%m %H:%M')} UTC)"
+
+class PresetEvenementAlliance(models.Model):
+    code = models.CharField(max_length=30, unique=True)
+    bouton_label = models.CharField(max_length=50, help_text="Ex: 🐻 Bear Trap")
+    titre = models.CharField(max_length=120)
+    categorie = models.CharField(max_length=20, choices=EvenementAlliance.CATEGORIES, default="SPECIAL")
+    outil_slug = models.CharField(max_length=50, choices=EvenementAlliance.OUTILS_DISPONIBLES, blank=True, default="")
+    duree_jours = models.PositiveIntegerField(default=3)
+    consignes = models.TextField(blank=True, default="")
+    ordre = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        ordering = ["ordre", "bouton_label"]
+        verbose_name = "Modèle rapide d'événement (R4/R5)"
+        verbose_name_plural = "Modèles rapides d'événements (R4/R5)"
+
+    def __str__(self):
+        return f"{self.bouton_label} ({self.titre})"
+
+from django.db import models
+from django.utils import timezone
+
+
+class ConfigurationServeur(models.Model):
+    numero_serveur = models.PositiveIntegerField(default=1, help_text="Numéro de votre royaume / serveur")
+    date_ouverture_serveur = models.DateField(
+        default=timezone.localdate,
+        help_text="Date exacte du Jour 1 du serveur (calculée automatiquement si vous saisissez son âge en jours).",
+    )
+    decalage_cycle_jours = models.IntegerField(
+        default=0,
+        help_text="Ajustement fin (-27 à +27 jours) si le KvK de votre serveur est décalé par rapport au Jour 1.",
+    )
+
+    class Meta:
+        verbose_name = "Configuration du Serveur"
+
+    @property
+    def age_serveur_jours(self) -> int:
+        return max(1, (timezone.localdate() - self.date_ouverture_serveur).days + 1)
+
+    @property
+    def generation_active(self) -> str:
+        age = self.age_serveur_jours
+        if age < 70:
+            return "Génération 1 (Helga, Jabel, Saul)"
+        if age < 150:
+            return "Génération 2 (Zoe, Marlin, Hilde)"
+        if age < 240:
+            return "Génération 3 (Petra, Eric, Jaeger)"
+        return "Génération 4+ (Rosa, Alcar, Margot)"
+
+

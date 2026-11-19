@@ -1,201 +1,216 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KingTrack — Profil de {{ profil.pseudo_jeu|default:profil.game_id }}</title>
-  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
-  <style>
-    .exploits-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 1rem;
-      margin-top: 1rem;
-    }
-    .exploit-card {
-      padding: 1.25rem;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(11, 24, 40, 0.7);
-      opacity: 0.45;
-      filter: grayscale(1);
-      transition: all 0.2s ease;
-    }
-    .exploit-card.unlocked {
-      opacity: 1;
-      filter: none;
-      border-color: rgba(250, 204, 21, 0.4);
-      background: linear-gradient(145deg, rgba(250, 204, 21, 0.1), rgba(11, 24, 40, 0.92));
-      box-shadow: 0 10px 30px rgba(250, 204, 21, 0.08);
-    }
-    .exploit-icon {
-      font-size: 28px;
-      margin-bottom: 0.65rem;
-    }
-    .history-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 1rem;
-      font-size: 13px;
-    }
-    .history-table th, .history-table td {
-      padding: 0.85rem 0.75rem;
-      text-align: left;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    }
-    .history-table th {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-dim);
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KingTrack — Profil de {{ profil.pseudo_jeu|default:profil.game_id }}</title>
+    <script src="{% static 'vendor/tailwind.js' %}"></script>
+    <link rel="stylesheet" href="{% static 'css/kingtrack.css' %}">
 </head>
-<body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a href="{% url 'accounts:profil' %}" class="brand">
-        <div class="logo-mark">👑</div>
-        <div>
-          <div class="brand-title">KING<span>TRACK</span></div>
-          <div class="brand-sub">[{{ profil.tag_alliance }}] Espace Membre</div>
-        </div>
-      </a>
+<body class="bg-[#090D16] text-slate-200 min-h-screen flex flex-col">
 
-      <nav class="nav-links">
-        <a href="{% url 'accounts:profil' %}" class="tool-link active">Mon Profil & Exploits</a>
-        <a href="{% url 'accounts:inventaire' %}" class="tool-link">Mon Inventaire</a>
-        {% if user.is_staff or user.role_alliance in "R4,R5" %}
-          <a href="{% url 'alliance:dashboard' %}" class="tool-link">Gestion Alliance</a>
-        {% endif %}
-      </nav>
-
-      <div class="topbar-actions">
-        <span class="raz-pill">ID : {{ profil.game_id }}</span>
-        <div class="hq-badge">{{ profil.niveau_tc }}</div>
-      </div>
-    </div>
-  </header>
-
-  <main class="container">
-    <div class="page-header">
-      <div>
-        <div class="eyebrow"><span class="eyebrow-dot"></span> {{ profil.get_role_alliance_display }}</div>
-        <h1>{{ profil.pseudo_jeu|default:profil.game_id }}</h1>
-        <p class="subtitle">Consultez votre progression, votre assiduité aux événements d'alliance et vos hauts faits.</p>
-      </div>
-      <form method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit" class="raz-pill" style="border-color: rgba(251, 113, 133, 0.3); color: #fda4af;">
-          Déconnexion
-        </button>
-      </form>
-    </div>
-
-    <!-- Cartes de niveau et statistiques personnelles -->
-    <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 2rem;">
-      <article class="stat-card">
-        <div class="stat-top">
-          <div class="stat-icon building">🏰</div>
-          <span class="badge-gain">{{ profil.role_alliance }}</span>
-        </div>
-        <div class="stat-name">Niveau Hôtel de Ville</div>
-        <div class="stat-val">{{ profil.niveau_tc }}</div>
-      </article>
-
-      <article class="stat-card">
-        <div class="stat-top">
-          <div class="stat-icon troops">⚡</div>
-          <span class="badge-gain">Actif</span>
-        </div>
-        <div class="stat-name">Puissance Estimée</div>
-        <div class="stat-val">{{ puissance_formatee }}</div>
-      </article>
-
-      <article class="stat-card">
-        <div class="stat-top">
-          <div class="stat-icon research">🛡️</div>
-          <span class="badge-gain">{{ nb_presents }}/{{ total_events }}</span>
-        </div>
-        <div class="stat-name">Assiduité Alliance</div>
-        <div class="stat-val">{{ taux_presence }}%</div>
-      </article>
-
-      <article class="stat-card">
-        <div class="stat-top">
-          <div class="stat-icon heroes">🐻</div>
-          <span class="badge-gain">Record</span>
-        </div>
-        <div class="stat-name">Meilleur Score Ours</div>
-        <div class="stat-val">{{ meilleur_score_bear }}</div>
-      </article>
-    </div>
-
-    <!-- Section Exploits & Hauts Faits -->
-    <section class="chart-card" style="margin-bottom: 2rem;">
-      <div class="section-header">
-        <div>
-          <h2 class="section-title">Mes Exploits & Hauts Faits</h2>
-          <p class="delta-text">{{ nb_exploits_debloques }} sur {{ exploits|length }} exploits débloqués</p>
-        </div>
-      </div>
-
-      <div class="exploits-grid">
-        {% for exp in exploits %}
-          <div class="exploit-card {% if exp.debloque %}unlocked{% endif %}">
-            <div class="exploit-icon">{{ exp.icone }}</div>
-            <strong style="display: block; font-size: 14px; color: #fff; margin-bottom: 0.25rem;">
-              {{ exp.titre }}
-            </strong>
-            <span class="delta-text">{{ exp.description }}</span>
-            <div style="margin-top: 0.75rem;">
-              {% if exp.debloque %}
-                <span class="badge-gain">✓ Débloqué</span>
-              {% else %}
-                <span class="tag-category">Verrouillé</span>
-              {% endif %}
+    <!-- Barre de navigation Espace Membre -->
+    <header class="border-b border-slate-800 bg-[#0D1320]/90 backdrop-blur sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <a href="/" class="flex items-center gap-2 font-black text-white tracking-wider">
+                    <span class="text-xl">👑</span>
+                    <span>KING <span class="text-amber-400">TRACK</span></span>
+                </a>
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[11px] font-bold">
+                    [{{ profil.tag_alliance }}] Espace Membre
+                </span>
             </div>
-          </div>
-        {% endfor %}
-      </div>
-    </section>
 
-    <!-- Historique des participations aux événements d'alliance -->
-    <section class="chart-card">
-      <h2 class="section-title">Dernières participations aux événements</h2>
-      {% if participations %}
-        <table class="history-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Événement</th>
-              <th>Statut</th>
-              <th>Score / Dégâts</th>
-              <th>Note R4</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for part in participations %}
-              <tr>
-                <td>{{ part.evenement.date_event|date:"d/m/Y" }}</td>
-                <td><strong>{{ part.evenement.titre }}</strong></td>
-                <td>{{ part.get_statut_display }}</td>
-                <td style="color: var(--gold-primary); font-weight: 700;">{{ part.score_degats }}</td>
-                <td class="delta-text">{{ part.commentaire|default:"—" }}</td>
-              </tr>
+            <nav class="flex flex-wrap items-center gap-4 text-xs font-bold">
+                <a href="/" class="text-slate-400 hover:text-white">Tableau de bord</a>
+                <a href="{% url 'accounts:profil' %}" class="text-amber-400">Mon Profil & Exploits</a>
+                <a href="{% url 'accounts:inventaire' %}" class="text-slate-400 hover:text-white">Mon Inventaire</a>
+                {% if user.is_staff or user.role_alliance in "R4,R5" %}
+                <a href="{% url 'alliance:commandement_r4' %}" class="text-slate-400 hover:text-amber-400">Gestion Alliance</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+        <!-- Messages Django -->
+        {% if messages %}
+        <div class="space-y-2">
+            {% for message in messages %}
+            <div class="p-3.5 rounded-xl bg-[#141A27] border border-amber-400/40 text-xs font-bold text-white">
+                {{ message }}
+            </div>
             {% endfor %}
-          </tbody>
-        </table>
-      {% else %}
-        <p class="delta-text" style="margin-top: 0.75rem;">Aucune participation enregistrée pour le moment.</p>
-      {% endif %}
-    </section>
+        </div>
+        {% endif %}
 
-    <footer class="footer">
-      <span>KingTrack · Espace Commandant</span>
-      <span>Non affilié à Kingshot</span>
+        <!-- En-tête du Profil -->
+        <div class="card-surface rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border-slate-800">
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <span class="px-2.5 py-0.5 rounded bg-slate-800 text-slate-300">ID : {{ profil.game_id }}</span>
+                    <span class="px-2.5 py-0.5 rounded bg-slate-800 text-slate-300">{{ profil.niveau_tc }}</span>
+                    <span class="px-2.5 py-0.5 rounded bg-amber-500/10 text-amber-400 uppercase tracking-wider">
+                        {{ profil.get_role_alliance_display }}
+                    </span>
+                </div>
+                <h1 class="text-3xl font-extrabold text-white tracking-tight">
+                    {{ profil.pseudo_jeu|default:profil.game_id }}
+                </h1>
+                <p class="text-xs text-slate-400">
+                    Consultez votre progression, votre assiduité aux événements d'alliance et vos hauts faits.
+                </p>
+            </div>
+
+            <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="px-4 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-bold hover:bg-rose-500/20">
+                    Déconnexion
+                </button>
+            </form>
+        </div>
+
+        <!-- Clé API MightPulse Personnelle -->
+        <form method="post" class="card-surface rounded-2xl p-6 space-y-3 border-slate-800">
+            {% csrf_token %}
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-bold text-white">🔑 Clé API MightPulse Personnelle</h2>
+                {% if profil.mightpulse_api_key %}
+                <span class="px-2.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">🟢 Active</span>
+                {% else %}
+                <span class="px-2.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold">⚪ Optionnelle</span>
+                {% endif %}
+            </div>
+            <p class="text-xs text-slate-400">
+                Permet de synchroniser vos 9 piliers et équipements avec votre propre quota gratuit (5 000 req/jour) sans utiliser le quota de l'alliance.
+            </p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                    type="password"
+                    name="mightpulse_api_key"
+                    value="{{ profil.mightpulse_api_key }}"
+                    placeholder="Collez votre clé kss_..."
+                    class="flex-1"
+                >
+                <button type="submit" name="action_cle_api" value="save" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                    💾 Enregistrer ma clé
+                </button>
+                {% if profil.mightpulse_api_key %}
+                <button type="submit" name="action_cle_api" value="clear" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">
+                    🗑️ Effacer
+                </button>
+                {% endif %}
+            </div>
+        </form>
+
+        <!-- 4 Cartes de Statistiques Clés -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card-surface rounded-2xl p-5 space-y-2 border-slate-800">
+                <div class="flex items-center justify-between">
+                    <span class="text-xl">🏰</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-bold">{{ profil.role_alliance }}</span>
+                </div>
+                <div class="text-xs text-slate-400">Niveau Hôtel de Ville</div>
+                <div class="text-2xl font-extrabold text-white">{{ profil.niveau_tc }}</div>
+            </div>
+
+            <div class="card-surface rounded-2xl p-5 space-y-2 border-slate-800">
+                <div class="flex items-center justify-between">
+                    <span class="text-xl">⚡</span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold">Actif</span>
+                </div>
+                <div class="text-xs text-slate-400">Puissance Estimée</div>
+                <div class="text-2xl font-extrabold text-amber-400">{{ puissance_formatee }}</div>
+            </div>
+
+            <div class="card-surface rounded-2xl p-5 space-y-2 border-slate-800">
+                <div class="flex items-center justify-between">
+                    <span class="text-xl">🛡️</span>
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">{{ nb_presents }}/{{ total_events }}</span>
+                </div>
+                <div class="text-xs text-slate-400">Assiduité Alliance</div>
+                <div class="text-2xl font-extrabold text-white">{{ taux_presence }}%</div>
+            </div>
+
+            <div class="card-surface rounded-2xl p-5 space-y-2 border-slate-800">
+                <div class="flex items-center justify-between">
+                    <span class="text-xl">🐻</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold">Record</span>
+                </div>
+                <div class="text-xs text-slate-400">Meilleur Score Ours</div>
+                <div class="text-2xl font-extrabold text-white">{{ meilleur_score_bear }}</div>
+            </div>
+        </div>
+
+        <!-- Mes Exploits & Hauts Faits -->
+        <div class="card-surface rounded-2xl p-6 space-y-4 border-slate-800">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-bold text-white">🏆 Mes Exploits & Hauts Faits</h2>
+                <span class="text-xs text-amber-400 font-bold">{{ nb_exploits_debloques }} sur {{ exploits|length }} exploits débloqués</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                {% for exp in exploits %}
+                <div class="p-4 rounded-xl bg-[#141A27] border {% if exp.debloque %}border-amber-400/40{% else %}border-slate-800 opacity-60{% endif %} flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3">
+                        <span class="text-2xl">{{ exp.icone }}</span>
+                        <div>
+                            <div class="font-bold text-white">{{ exp.titre }}</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">{{ exp.description }}</div>
+                        </div>
+                    </div>
+                    {% if exp.debloque %}
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-bold whitespace-nowrap">✓ Débloqué</span>
+                    {% else %}
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold whitespace-nowrap">Verrouillé</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Dernières participations aux événements -->
+        <div class="card-surface rounded-2xl p-6 space-y-4 border-slate-800">
+            <h2 class="text-lg font-bold text-white">📅 Dernières participations aux événements</h2>
+
+            {% if participations %}
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2.5 pr-4">Date</th>
+                            <th class="py-2.5 pr-4">Événement</th>
+                            <th class="py-2.5 pr-4">Statut</th>
+                            <th class="py-2.5 pr-4">Score / Dégâts</th>
+                            <th class="py-2.5">Note R4</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for part in participations %}
+                        <tr>
+                            <td class="py-3 pr-4 text-slate-400">{{ part.evenement.date_event|date:"d/m/Y" }}</td>
+                            <td class="py-3 pr-4 font-bold text-white">{{ part.evenement.titre }}</td>
+                            <td class="py-3 pr-4">{{ part.get_statut_display }}</td>
+                            <td class="py-3 pr-4 text-amber-400 font-bold">{{ part.score_degats }}</td>
+                            <td class="py-3 text-slate-400">{{ part.commentaire|default:"—" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-xs text-slate-400">Aucune participation enregistrée pour le moment.</p>
+            {% endif %}
+        </div>
+
+    </main>
+
+    <footer class="border-t border-slate-800 py-4 text-center text-[11px] text-slate-500">
+        KingTrack · Espace Commandant · Non affilié à Kingshot
     </footer>
-  </main>
+
 </body>
 </html>
