@@ -44,6 +44,10 @@
                    class="transition flex items-center gap-2 py-5 border-b-2 {% if request.path == '/' %}text-amber-400 border-amber-400{% else %}text-slate-400 border-transparent hover:text-white{% endif %}">
                     <span>⊞</span> Tableau de bord
                 </a>
+                <a href="{% url 'progression:routine_quotidienne' %}" class="text-slate-300 hover:text-amber-400 font-bold">
+                    ✅ Routine
+                </a>
+
                 <a href="{% url 'progression:heros_academy' %}"
                     class="{% if request.resolver_match.url_name == 'heros_academy' %}text-amber-400{% else %}text-slate-300 hover:text-amber-400{% endif %} font-bold">
                     🦸‍♂️ Héros

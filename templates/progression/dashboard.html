@@ -134,63 +134,166 @@
 
         <!-- COLONNE DROITE : OBJECTIFS JOURNALIERS & PROCHAINES ACTIONS -->
         <div class="lg:col-span-4 space-y-6">
-            <div class="card-surface rounded-2xl p-6"
-                 x-data="{
-                    taches: [
-                        { id: 1, titre: 'Journey Supplies (40/jour)', sous: 'Ne jamais laisser atteindre le plafond 100', pts: 150, fait: false },
-                        { id: 2, titre: 'File d\'apprentissage Maître', sous: 'Vérifier qu\'une compétence est en cours', pts: 200, fait: false },
-                        { id: 3, titre: 'Lancer une recherche', sous: '{{ roadmap_tech.0.name_fr|default:"Développement"|escapejs }}', pts: 100, fait: false },
-                        { id: 4, titre: 'Chasse aux Bêtes / Rallyes', sous: '10 Bêtes & 5 missions Intel', pts: 120, fait: false },
-                        { id: 5, titre: 'Aventures Familiers & Arène', sous: 'Récupérer nourriture & jetons', pts: 80, fait: false }
-                    ],
-                    get nbFaits() { return this.taches.filter(t => t.fait).length; },
-                    get pct() { return Math.round((this.nbFaits / this.taches.length) * 100); }
-                 }">
+            <div id="carte-routine"
+                 data-toggle-url="{% url 'progression:toggle_tache_routine' %}"
+                 class="card-surface rounded-2xl p-6 flex flex-col justify-between">
+                {% csrf_token %}
 
-                <div class="flex items-start justify-between mb-3">
-                    <div>
-                        <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase flex items-center gap-1.5 mb-1">
-                            ◎ Routine Stratégique
-                        </span>
-                        <h2 class="text-lg font-bold text-white">Objectifs journaliers</h2>
-                    </div>
-                    <div class="w-11 h-11 rounded-full border-2 border-amber-400/40 flex items-center justify-center text-xs font-bold text-white"
-                         x-text="pct + '%'"></div>
-                </div>
-
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
-                    <div class="h-full bg-amber-400 transition-all duration-300" :style="'width: ' + pct + '%'"></div>
-                </div>
-
-                <div class="space-y-2.5 mb-5">
-                    <template x-for="t in taches" :key="t.id">
-                        <div @click="t.fait = !t.fait"
-                             class="p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3"
-                             :class="t.fait ? 'bg-[#161D2C]/60 border-slate-800/60' : 'bg-[#141A27] border-slate-800 hover:border-slate-700'">
-                            <div class="flex items-center gap-3">
-                                <div class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold transition"
-                                     :class="t.fait ? 'bg-amber-400 text-slate-950' : 'border border-slate-600 text-transparent'">✓</div>
-                                <div>
-                                    <div class="text-xs font-semibold" :class="t.fait ? 'line-through text-slate-500' : 'text-slate-200'" x-text="t.titre"></div>
-                                    <div class="text-[11px] text-slate-500" x-text="t.sous"></div>
-                                </div>
-                            </div>
-                            <span class="px-2 py-1 rounded bg-amber-500/10 text-amber-400 text-[11px] font-bold" x-text="'+' + t.pts"></span>
+                <div>
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase flex items-center gap-1.5 mb-1">
+                                ◎ Routine Stratégique · {{ routine_jour.get_mode_routine_display }}
+                            </span>
+                            <h2 class="text-lg font-bold text-white">Objectifs journaliers</h2>
                         </div>
-                    </template>
+                        <div id="routine-cercle"
+                             class="w-11 h-11 shrink-0 rounded-full border-2 border-amber-400/40 flex items-center justify-center text-xs font-bold text-white">
+                            {{ pourcentage_routine|default:0 }}%
+                        </div>
+                    </div>
+
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-5">
+                        <div id="routine-barre"
+                             class="h-full bg-amber-400 transition-all duration-300"
+                             style="width: {{ pourcentage_routine|default:0 }}%;"></div>
+                    </div>
+
+                    <!-- Déroulé dynamique par phase (uniquement les tâches restantes) -->
+                    <div id="routine-liste-phases" class="space-y-4 max-h-96 overflow-y-auto pr-1 mb-5">
+                        {% for phase, taches in checklist.items %}
+                            <div class="routine-phase space-y-2">
+                                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                                    {{ phase }}
+                                </div>
+                                {% for t in taches %}
+                                    {% if not t.est_fait %}
+                                    <div data-tache-id="{{ t.id }}"
+                                         class="routine-item p-3.5 rounded-xl border transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 bg-[#141A27] border-slate-800 hover:border-slate-700">
+                                        <div class="flex items-start gap-3">
+                                            <input type="checkbox"
+                                                   class="routine-checkbox mt-0.5 accent-amber-400 w-4 h-4 rounded pointer-events-none">
+                                            <div>
+                                                <div class="text-xs font-bold text-white">
+                                                    {{ t.titre }}
+                                                </div>
+                                                {% if t.detail %}
+                                                <div class="text-[11px] text-slate-400 mt-0.5">{{ t.detail }}</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                                                                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                                            {% if t.timing %}
+                                            <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300">
+                                                {{ t.timing }}
+                                            </span>
+                                            {% endif %}
+
+                                            {% if t.lien %}
+                                            <a href="{{ t.lien }}"
+                                               onclick="event.stopPropagation();"
+                                               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition {% if t.type_lien == 'event' %}bg-rose-500/15 border border-rose-500/40 text-rose-300 hover:bg-rose-500/25{% else %}bg-amber-400/15 border border-amber-400/40 text-amber-300 hover:bg-amber-400/25{% endif %}">
+                                                {{ t.lien_label|default:"📖 Ouvrir" }} ↗
+                                            </a>
+                                            {% endif %}
+                                        </div>
+
+                                    </div>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+
+                        <p id="routine-vide-msg" class="text-xs text-emerald-400 font-semibold {% if not routine_completee %}hidden{% endif %}">
+                            🎉 Toutes les tâches du jour sont terminées !
+                        </p>
+                    </div>
                 </div>
 
-                <div class="p-4 rounded-xl bg-[#0D121D] border border-slate-800/90 flex items-center justify-between">
+                <!-- Coffre quotidien -->
+                <div id="coffre-quotidien"
+                     class="p-3.5 rounded-xl border transition flex items-center justify-between gap-3 {% if routine_completee %}border-amber-400/50 bg-amber-400/10{% else %}border-slate-800 bg-[#0D121D]{% endif %}">
                     <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">🎁</div>
+                        <span class="text-xl">🎁</span>
                         <div>
                             <div class="text-xs font-bold text-white">Coffre quotidien</div>
-                            <div class="text-[11px] text-slate-500">Routine complétée</div>
+                            <div id="coffre-statut" class="text-[11px] text-slate-400">
+                                {% if routine_completee %}Routine complétée{% else %}Terminez vos objectifs du jour{% endif %}
+                            </div>
                         </div>
                     </div>
-                    <div class="text-xs font-extrabold text-amber-400" x-text="nbFaits + '/' + taches.length"></div>
+                    <a href="{% url 'progression:routine_quotidienne' %}" class="text-[11px] font-bold text-amber-400 hover:underline">
+                        Vue complète ›
+                    </a>
                 </div>
             </div>
+
+            <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                const carte = document.getElementById("carte-routine");
+                if (!carte) return;
+
+                const urlToggle = carte.dataset.toggleUrl;
+                const csrfToken = carte.querySelector("[name=csrfmiddlewaretoken]")?.value;
+
+                // Masque les titres de phases dont toutes les tâches sont déjà terminées
+                const nettoyerPhasesVides = () => {
+                    carte.querySelectorAll(".routine-phase").forEach((phase) => {
+                        if (phase.querySelectorAll(".routine-item").length === 0) {
+                            phase.classList.add("hidden");
+                        }
+                    });
+                };
+                nettoyerPhasesVides();
+
+                carte.querySelectorAll(".routine-item").forEach((item) => {
+                    item.addEventListener("click", async () => {
+                        const tacheId = item.dataset.tacheId;
+                        const checkbox = item.querySelector(".routine-checkbox");
+                        checkbox.checked = true;
+
+                        const reponse = await fetch(urlToggle, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json",
+                                "X-CSRFToken": csrfToken,
+                            },
+                            body: JSON.stringify({ tache_id: tacheId }),
+                        });
+                        const data = await reponse.json();
+                        if (!data.ok) return;
+
+                        // Disparition fluide de la tâche cochée
+                        if (data.est_fait) {
+                            item.classList.add("opacity-0", "scale-95");
+                            setTimeout(() => {
+                                item.remove();
+                                nettoyerPhasesVides();
+                                if (data.routine_completee) {
+                                    document.getElementById("routine-vide-msg")?.classList.remove("hidden");
+                                }
+                            }, 200);
+                        }
+
+                        // Mise à jour du cercle, de la barre et du coffre
+                        document.getElementById("routine-cercle").textContent = `${data.pourcentage}%`;
+                        document.getElementById("routine-barre").style.width = `${data.pourcentage}%`;
+
+                        const coffre = document.getElementById("coffre-quotidien");
+                        const statut = document.getElementById("coffre-statut");
+                        if (data.routine_completee) {
+                            coffre.className = "p-3.5 rounded-xl border transition flex items-center justify-between gap-3 border-amber-400/50 bg-amber-400/10";
+                            statut.textContent = "Routine complétée";
+                        } else {
+                            coffre.className = "p-3.5 rounded-xl border transition flex items-center justify-between gap-3 border-slate-800 bg-[#0D121D]";
+                            statut.textContent = `${data.faites}/${data.total} objectifs validés`;
+                        }
+                    });
+                });
+            });
+            </script>
+
+
         </div>
     </div>
 

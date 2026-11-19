@@ -106,6 +106,33 @@
             </div>
         </form>
 
+        <form method="post" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="action_routine" value="1">
+
+    <div>
+        <label class="block text-sm font-bold text-slate-300 mb-1">Type de routine quotidienne</label>
+        <select name="mode_routine_defaut" class="w-full rounded bg-slate-800 text-white p-2 border border-slate-700">
+            {% for code, label in modes_routine %}
+                <option value="{{ code }}" {% if pref_routine.mode_routine_defaut == code %}selected{% endif %}>
+                    {{ label }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div>
+        <label class="block text-sm font-bold text-slate-300 mb-1">Âge du serveur (en jours)</label>
+        <input type="number" name="age_serveur" min="1" value="{{ pref_routine.age_serveur }}"
+               class="w-full rounded bg-slate-800 text-white p-2 border border-slate-700">
+    </div>
+
+    <button type="submit" class="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded">
+        Enregistrer ma routine
+    </button>
+</form>
+
+
         <!-- 4 Cartes de Statistiques Clés -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="card-surface rounded-2xl p-5 space-y-2 border-slate-800">

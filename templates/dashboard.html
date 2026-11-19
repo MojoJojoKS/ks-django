@@ -204,111 +204,125 @@
             </div>
 
             <!-- COLONNE DROITE : MISSIONS DU JOUR (INTERACTIF ALPINE.JS) -->
-            <div class="lg:col-span-4 card-surface rounded-2xl p-6"
-                 x-data="{
-                    taches: [
-                        { id: 1, titre: 'Améliorer un bâtiment', sous: 'Niveau 25 ou supérieur', pts: 150, fait: true },
-                        { id: 2, titre: 'Entraîner des troupes', sous: '2 500 unités', pts: 200, fait: false },
-                        { id: 3, titre: 'Lancer une recherche', sous: 'Développement · 8 h', pts: 100, fait: false },
-                        { id: 4, titre: 'Participer à un rallye', sous: '0 / 3 rallyes', pts: 120, fait: false },
-                        { id: 5, titre: 'Utiliser l\'énergie', sous: '68 / 120 énergie', pts: 80, fait: false }
-                    ],
-                    get nbFaits() { return this.taches.filter(t => t.fait).length; },
-                    get pct() { return Math.round((this.nbFaits / this.taches.length) * 100); }
-                 }">
+            <div id="carte-routine"
+     data-toggle-url="{% url 'progression:toggle_tache_routine' %}"
+     class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6">
+    {% csrf_token %}
 
-                <div class="flex items-start justify-between mb-3">
-                    <div>
-                        <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase flex items-center gap-1.5 mb-1">
-                            ◎ Missions du jour
-                        </span>
-                        <h2 class="text-lg font-bold text-white">Objectifs journaliers</h2>
-                    </div>
-                    <div class="w-11 h-11 rounded-full border-2 border-amber-400/40 flex items-center justify-center text-xs font-bold text-white"
-                         x-text="pct + '%'">
-                    </div>
-                    </div>
-                </div>
+    <div class="flex justify-between items-start gap-4">
+        <div>
+            <span class="text-amber-400 text-xs font-bold uppercase tracking-wider">
+                🎯 ROUTINE STRATÉGIQUE • {{ routine_jour.get_mode_routine_display }}
+            </span>
+            <h2 class="text-white text-xl font-bold mt-1">Objectifs journaliers</h2>
+        </div>
+
+        <!-- Cercle de progression -->
+        <div id="routine-cercle"
+             class="w-12 h-12 shrink-0 rounded-full border-2 border-amber-400 flex items-center justify-center text-xs font-bold text-amber-400">
+            {{ pourcentage_routine|default:0 }}%
+        </div>
+    </div>
+
+    <!-- Barre de progression -->
+    <div class="w-full bg-slate-800 h-2 rounded-full my-4 overflow-hidden">
+        <div id="routine-barre"
+             class="bg-amber-400 h-full transition-all duration-300"
+             style="width: {{ pourcentage_routine|default:0 }}%;"></div>
+    </div>
+
+    <!-- Déroulé des tâches par phase -->
+    <div class="space-y-4 max-h-96 overflow-y-auto pr-1">
+        {% for phase, taches in checklist.items %}
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+                    {{ phase }}
+                </h3>
+                <ul class="space-y-2">
+                    {% for tache in taches %}
+                        <li>
+                            <label class="flex items-start gap-3 text-sm cursor-pointer select-none {% if tache.est_fait %}line-through text-slate-500{% else %}text-slate-200{% endif %}">
+                                <input type="checkbox"
+                                       class="routine-checkbox mt-1 accent-amber-400 w-4 h-4 rounded"
+                                       data-tache-id="{{ tache.id }}"
+                                       {% if tache.est_fait %}checked{% endif %}>
+                                <span>{{ tache.libelle }}</span>
+                            </label>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
+        {% empty %}
+            <p class="text-sm text-slate-400">Aucune tâche configurée pour ce mode.</p>
+        {% endfor %}
+    </div>
 
-            <!-- COLONNE DROITE : MISSIONS DU JOUR (INTERACTIF ALPINE.JS) -->
-            <div class="lg:col-span-4 card-surface rounded-2xl p-6"
-                 x-data="{
-                    taches: [
-                        { id: 1, titre: 'Améliorer un bâtiment', sous: 'Niveau 25 ou supérieur', pts: 150, fait: true },
-                        { id: 2, titre: 'Entraîner des troupes', sous: '2 500 unités', pts: 200, fait: false },
-                        { id: 3, titre: 'Lancer une recherche', sous: 'Développement · 8 h', pts: 100, fait: false },
-                        { id: 4, titre: 'Participer à un rallye', sous: '0 / 3 rallyes', pts: 120, fait: false },
-                        { id: 5, titre: 'Utiliser l\'énergie', sous: '68 / 120 énergie', pts: 80, fait: false }
-                    ],
-                    get nbFaits() { return this.taches.filter(t => t.fait).length; },
-                    get pct() { return Math.round((this.nbFaits / this.taches.length) * 100); }
-                 }">
+    <!-- Coffre quotidien -->
+    <div id="coffre-quotidien"
+         class="mt-4 p-3 rounded-xl border transition-all flex items-center gap-3 {% if routine_completee %}border-amber-400/50 bg-amber-400/10{% else %}border-slate-800 bg-slate-950/60{% endif %}">
+        <span class="text-2xl">🎁</span>
+        <div>
+            <p class="text-white font-bold text-sm">Coffre quotidien</p>
+            <p id="coffre-statut" class="text-xs text-slate-400">
+                {% if routine_completee %}Routine complétée{% else %}Terminez vos objectifs du jour{% endif %}
+            </p>
+        </div>
+    </div>
+</div>
 
-                <div class="flex items-start justify-between mb-3">
-                    <div>
-                        <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase flex items-center gap-1.5 mb-1">
-                            ◎ Missions du jour
-                        </span>
-                        <h2 class="text-lg font-bold text-white">Objectifs journaliers</h2>
-                    </div>
-                    <div class="w-11 h-11 rounded-full border-2 border-amber-400/40 flex items-center justify-center text-xs font-bold text-white"
-                         x-text="pct + '%'">
-                    </div>
-                </div>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const carte = document.getElementById("carte-routine");
+    if (!carte) return;
 
-                <div class="flex justify-between text-[11px] text-slate-400 mb-2">
-                    <span x-text="nbFaits + ' sur ' + taches.length + ' terminés'"></span>
-                    <span>Réinitialisation 14:32</span>
-                </div>
+    const urlToggle = carte.dataset.toggleUrl;
+    const csrfToken = carte.querySelector("[name=csrfmiddlewaretoken]")?.value;
 
-                <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-6">
-                    <div class="h-full bg-amber-400 transition-all duration-300" :style="'width: ' + pct + '%'"></div>
-                </div>
+    carte.querySelectorAll(".routine-checkbox").forEach((checkbox) => {
+        checkbox.addEventListener("change", async () => {
+            const label = checkbox.closest("label");
+            const tacheId = checkbox.dataset.tacheId;
 
-                <div class="space-y-2.5 mb-6">
-                    <template x-for="t in taches" :key="t.id">
-                        <div @click="t.fait = !t.fait"
-                             class="p-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3"
-                             :class="t.fait ? 'bg-[#161D2C]/60 border-slate-800/60' : 'bg-[#141A27] border-slate-800 hover:border-slate-700'">
-                            <div class="flex items-center gap-3">
-                                <div class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold transition"
-                                     :class="t.fait ? 'bg-amber-400 text-slate-950' : 'border border-slate-600 text-transparent'">
-                                    ✓
-                                </div>
-                                <div>
-                                    <div class="text-xs font-semibold transition"
-                                         :class="t.fait ? 'line-through text-slate-500' : 'text-slate-200'"
-                                         x-text="t.titre"></div>
-                                    <div class="text-[11px] text-slate-500" x-text="t.sous"></div>
-                                </div>
-                            </div>
-                            <span class="px-2 py-1 rounded bg-amber-500/10 text-amber-400 text-[11px] font-bold whitespace-nowrap"
-                                  x-text="'+' + t.pts + ' pts'"></span>
-                        </div>
-                    </template>
-                </div>
+            try {
+                const reponse = await fetch(urlToggle, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": csrfToken,
+                    },
+                    body: JSON.stringify({ tache_id: tacheId }),
+                });
 
-                <div class="p-4 rounded-xl bg-[#0D121D] border border-slate-800/90 flex items-center justify-between mb-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                            🎁
-                        </div>
-                        <div>
-                            <div class="text-xs font-bold text-white">Coffre quotidien</div>
-                            <div class="text-[11px] text-slate-500">Terminez tous les objectifs</div>
-                        </div>
-                    </div>
-                    <div class="text-right">
-                        <div class="text-xs font-extrabold text-amber-400" x-text="nbFaits + '/' + taches.length"></div>
-                        <div class="text-[9px] text-slate-500 uppercase tracking-wider">Missions</div>
-                    </div>
-                </div>
+                const data = await reponse.json();
+                if (!data.ok) return;
 
-                <button class="w-full py-2.5 rounded-xl border border-dashed border-slate-700 text-xs font-medium text-slate-400 hover:text-white hover:border-slate-500 transition">
-                    + Ajouter un objectif personnel
-                </button>
-            </div>
+                label.classList.toggle("line-through", data.est_fait);
+                label.classList.toggle("text-slate-500", data.est_fait);
+                label.classList.toggle("text-slate-200", !data.est_fait);
+
+                document.getElementById("routine-cercle").textContent = `${data.pourcentage}%`;
+                document.getElementById("routine-barre").style.width = `${data.pourcentage}%`;
+
+                const coffre = document.getElementById("coffre-quotidien");
+                const statut = document.getElementById("coffre-statut");
+                if (data.routine_completee) {
+                    coffre.classList.remove("border-slate-800", "bg-slate-950/60");
+                    coffre.classList.add("border-amber-400/50", "bg-amber-400/10");
+                    statut.textContent = "Routine complétée";
+                } else {
+                    coffre.classList.add("border-slate-800", "bg-slate-950/60");
+                    coffre.classList.remove("border-amber-400/50", "bg-amber-400/10");
+                    statut.textContent = `${data.faites}/${data.total} objectifs validés`;
+                }
+            } catch (err) {
+                checkbox.checked = !checkbox.checked;
+            }
+        });
+    });
+});
+</script>
+
+
 
         </div>
     </main>

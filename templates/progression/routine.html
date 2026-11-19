@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Routine Quotidienne (Check-list UTC) — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête & Sélecteur de Mode -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Royaume #{{ kid_serveur }} · Jour {{ age_serveur }} · Réinitialisation à 00:00 UTC
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">✅ Routine Quotidienne</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Gardez vos files actives 24h/24, videz vos missions <strong>Intel</strong> avant chaque refresh et vérifiez les événements avant toute dépense.
+            </p>
+        </div>
+
+        <form method="post" class="flex items-center gap-2 card-surface p-3 rounded-2xl text-xs">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="set_mode">
+            <select name="mode_routine" onchange="this.form.submit()" class="font-bold">
+                {% for code, label in modes_choices %}
+                <option value="{{ code }}" {% if code == routine.mode_routine %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <!-- Timers UTC & Barre de Progression du Jour -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Heure Serveur & Reset</div>
+            <div class="text-xl font-extrabold text-white">{{ timers.heure_utc_str }}</div>
+            <div class="text-[11px] text-amber-400 font-bold">Reset quotidien dans {{ timers.reset_dans }}</div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Prochain Refresh Intel</div>
+            <div class="text-xl font-extrabold text-sky-400">{{ timers.prochain_creneau_intel }}</div>
+            <div class="text-[11px] text-slate-300">Dans <strong>{{ timers.intel_dans }}</strong> (00h / 08h / 16h UTC)</div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 space-y-2 lg:col-span-2">
+            <div class="flex items-center justify-between">
+                <span class="text-slate-400">Avancement du jour ({{ timers.date_utc|date:"d/m/Y" }} UTC)</span>
+                <strong class="text-sm font-extrabold {% if checklist.tout_termine %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                    {{ checklist.total_faites }} / {{ checklist.total_taches }} tâches ({{ checklist.pct_progression }}%)
+                </strong>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                <div class="h-full {% if checklist.tout_termine %}bg-emerald-500{% else %}bg-amber-400{% endif %}"
+                     style="width: {{ checklist.pct_progression }}%;"></div>
+            </div>
+            <div class="flex justify-end">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="reset_today">
+                    <button type="submit" class="text-[11px] text-slate-400 hover:text-white">
+                        🔄 Réinitialiser la check-list du jour
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Phases de la Routine -->
+    <div class="space-y-6">
+        {% for phase in checklist.phases %}
+        <div class="card-surface rounded-2xl p-6 space-y-3">
+            <h2 class="text-base font-extrabold text-white">{{ phase.titre }}</h2>
+
+            <div class="divide-y divide-slate-800/70">
+                {% for t in phase.taches %}
+                <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <form method="post" class="flex items-start gap-3 text-xs cursor-pointer">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle_task">
+                        <input type="hidden" name="task_id" value="{{ t.id }}">
+                        <input type="checkbox" {% if t.faite %}checked{% endif %} onchange="this.form.submit()" class="mt-0.5">
+                        <div>
+                            <div class="font-bold {% if t.faite %}line-through text-slate-500{% else %}text-white{% endif %}">
+                                {{ t.titre }}
+                            </div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">{{ t.detail }}</div>
+                        </div>
+                    </form>
+
+                    <div class="flex items-center gap-2 shrink-0 text-[11px]">
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">
+                            ⏱️ {{ t.timing }}
+                        </span>
+                        {% if t.lien %}
+                        <a href="{{ t.lien }}" class="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-400/40 text-amber-400 font-extrabold">
+                            {{ t.lien_label }} ›
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

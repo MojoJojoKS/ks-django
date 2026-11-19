@@ -1,9 +1,16 @@
 import os
+import json
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.http import JsonResponse
 from django.views.decorators.http import require_POST
+
+from datetime import datetime, timezone as dt_timezone
+from apps.accounts.models import PreferenceRoutineJoueur
+from apps.progression.models import RoutineQuotidienneJoueur
 
 from core.island_engine import simuler_plan_ile
 from core.progression_tracker_engine import (
@@ -18,6 +25,7 @@ from core.master_engine import ORDRES_PRIORITE_GUIDE, charger_referentiel_master
 
 from core.hero_engine import evaluer_generation_serveur
 from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
+from core.routine_engine import calculer_timers_utc, construire_checklist_quotidienne
 
 from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
 from core.research_engine import (
@@ -32,6 +40,7 @@ from .models import (
     OrientationRechercheJoueur,
     PetJoueur,
     TroupeJoueur,
+    RoutineQuotidienneJoueur,
 )
 from core.hero_engine import (
     CATALOGUE_37_HEROS,
@@ -65,6 +74,59 @@ from core.mightpulse_client import MightPulseClient, MightPulseError, obtenir_cl
 from .models import RelevePuissanceJoueur, SeuilServeurPilier
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
+
+
+@login_required
+@require_POST
+def toggle_tache_routine(request):
+    try:
+        data = json.loads(request.body)
+        tache_id = str(data.get("tache_id", "")).strip()
+    except (json.JSONDecodeError, TypeError):
+        return JsonResponse({"erreur": "Données invalides"}, status=400)
+
+    if not tache_id:
+        return JsonResponse({"erreur": "Identifiant de tâche manquant"}, status=400)
+
+    timers = calculer_timers_utc()
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+
+    pref, _ = PreferenceRoutineJoueur.objects.get_or_create(joueur=request.user)
+    routine_jour, _ = RoutineQuotidienneJoueur.objects.get_or_create(
+        joueur=request.user,
+        date_utc=timers["date_utc"],
+        defaults={"mode_routine": pref.mode_routine_defaut, "taches_cochees_json": []},
+    )
+
+    coches = list(routine_jour.taches_cochees_json or [])
+    if tache_id in coches:
+        coches.remove(tache_id)
+        est_fait = False
+    else:
+        coches.append(tache_id)
+        est_fait = True
+
+    routine_jour.taches_cochees_json = coches
+    routine_jour.save(update_fields=["taches_cochees_json"])
+
+    checklist = construire_checklist_quotidienne(
+        age_serveur=age_srv,
+        mode_routine=routine_jour.mode_routine,
+        taches_cochees=coches,
+    )
+    total = sum(len(taches) for taches in checklist.values())
+    faites = sum(1 for taches in checklist.values() for t in taches if t["est_fait"])
+    pourcentage = round((faites / total) * 100) if total > 0 else 0
+
+    return JsonResponse({
+        "ok": True,
+        "est_fait": est_fait,
+        "pourcentage": pourcentage,
+        "faites": faites,
+        "total": total,
+        "routine_completee": total > 0 and faites == total,
+    })
 
 
 def _initialiser_elements_manquants(user):
@@ -183,6 +245,33 @@ def dashboard_progression(request):
         "Archers": request.user.ratio_archers,
     }
 
+    
+        # 0. Routine quotidienne (synchronisée avec ConfigurationServeur et PreferenceRoutineJoueur)
+    timers = calculer_timers_utc()
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+
+    pref_routine, _ = PreferenceRoutineJoueur.objects.get_or_create(joueur=request.user)
+    routine_jour, _ = RoutineQuotidienneJoueur.objects.get_or_create(
+        joueur=request.user,
+        date_utc=timers["date_utc"],
+        defaults={"mode_routine": pref_routine.mode_routine_defaut, "taches_cochees_json": []},
+    )
+
+    checklist = construire_checklist_quotidienne(
+        age_serveur=age_srv,
+        mode_routine=routine_jour.mode_routine,
+        taches_cochees=routine_jour.taches_cochees_json or [],
+    )
+
+    total_taches = sum(len(taches) for taches in checklist.values())
+    taches_faites = sum(1 for taches in checklist.values() for t in taches if t["est_fait"])
+    pourcentage_routine = round((taches_faites / total_taches) * 100) if total_taches > 0 else 0
+    routine_completee = total_taches > 0 and taches_faites == total_taches
+
+
+
+
     # 1. Arbre de Recherches
     cfg_tech = request.user.config_recherche
     acad_obj = request.user.batiments.filter(nom__icontains="Académie").first()
@@ -300,6 +389,10 @@ def dashboard_progression(request):
             "plan_experts": plan_experts[:6],
             "piliers_cards": piliers_cards,
             "analyse_piliers": analyse_piliers,
+            "routine_jour": routine_jour,
+            "checklist": checklist,
+            "pourcentage_routine": pourcentage_routine,
+            "routine_completee": routine_completee,
 
         },
     )
@@ -1434,5 +1527,67 @@ def batiments_academy(request):
             "stocks": stocks,
             "jours_accel": round(stocks["accel_const"] / 1440, 1),
             "profil_jeu": profil_jeu,
+        },
+    )
+
+@login_required
+def routine_quotidienne(request):
+    """Check-list quotidienne interactive synchronisée sur l'horloge UTC et l'âge du serveur."""
+    from apps.alliance.models import ConfigurationServeur
+
+    timers = calculer_timers_utc()
+    routine_obj, _ = RoutineQuotidienneJoueur.objects.get_or_create(
+        joueur=request.user,
+        date_utc=timers["date_utc"],
+        defaults={"mode_routine": "STANDARD", "taches_cochees_json": []},
+    )
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "set_mode":
+            nouveau_mode = request.POST.get("mode_routine", "STANDARD")
+            if nouveau_mode in ("EXPRESS", "STANDARD", "COMPETITIF"):
+                routine_obj.mode_routine = nouveau_mode
+                routine_obj.save(update_fields=["mode_routine"])
+            return redirect(request.path)
+
+        elif action == "toggle_task":
+            tid = request.POST.get("task_id", "").strip()
+            coches = list(routine_obj.taches_cochees_json or [])
+            if tid in coches:
+                coches.remove(tid)
+            elif tid:
+                coches.append(tid)
+            routine_obj.taches_cochees_json = coches
+            routine_obj.save(update_fields=["taches_cochees_json"])
+            return redirect(request.path)
+
+        elif action == "reset_today":
+            routine_obj.taches_cochees_json = []
+            routine_obj.save(update_fields=["taches_cochees_json"])
+            messages.info(request, "🔄 Check-list du jour réinitialisée.")
+            return redirect(request.path)
+
+    checklist = construire_checklist_quotidienne(
+        age_serveur=age_srv,
+        mode_routine=routine_obj.mode_routine,
+        taches_cochees=routine_obj.taches_cochees_json or [],
+    )
+
+    return render(
+        request,
+        "progression/routine.html",
+        {
+            "timers": timers,
+            "routine": routine_obj,
+            "checklist": checklist,
+            "age_serveur": age_srv,
+            "kid_serveur": kid_srv,
+            "modes_choices": RoutineQuotidienneJoueur.MODES_CHOICES,
         },
     )

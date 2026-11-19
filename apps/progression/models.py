@@ -151,3 +151,18 @@ class RelevePuissanceJoueur(models.Model):
 class SeuilServeurPilier(models.Model):
     pilier = models.CharField(max_length=50, unique=True)
     seuil_s = models.BigIntegerField(default=0)
+
+class RoutineQuotidienneJoueur(models.Model):
+    MODES_CHOICES = [
+        ("EXPRESS", "⚡ Express (10 min — Journée chargée)"),
+        ("STANDARD", "🌱 Standard F2P (30 min — Routine complète)"),
+        ("COMPETITIF", "⚔️ Compétitif / Événement (KvK · Strongest Governor)"),
+    ]
+    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="routines_quotidiennes")
+    date_utc = models.DateField()
+    mode_routine = models.CharField(max_length=20, choices=MODES_CHOICES, default="STANDARD")
+    taches_cochees_json = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        unique_together = ("joueur", "date_utc")
+        ordering = ["-date_utc"]

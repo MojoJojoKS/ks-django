@@ -4,6 +4,8 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from apps.progression.models import RoutineQuotidienneJoueur
+
 
 class MembreAllianceManager(BaseUserManager):
     def create_user(self, game_id, password=None, **extra_fields):
@@ -132,3 +134,22 @@ def creer_inventaire_initial(sender, instance, created, **kwargs):
     InventaireItem.objects.bulk_create(
         [InventaireItem(joueur=instance, item=nom, categorie=cat, stock_actuel=0) for nom, cat in items_initiaux]
     )
+
+class PreferenceRoutineJoueur(models.Model):
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="preference_routine",
+    )
+    age_serveur = models.PositiveIntegerField(default=1)
+    mode_routine_defaut = models.CharField(
+        max_length=20,
+        choices=RoutineQuotidienneJoueur.MODES_CHOICES,
+        default="STANDARD",
+    )
+@receiver(post_save, sender=settings.AUTH_USER_MODEL)
+def creer_inventaire_initial(sender, instance, created, **kwargs):
+    if not created:
+        return
+    PreferenceRoutineJoueur.objects.get_or_create(joueur=instance)
+    # ... votre code existant pour items_initiaux ...

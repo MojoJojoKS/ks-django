@@ -3,10 +3,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
-from .models import InventaireItem, MembreAlliance
+from datetime import datetime, timezone as dt_timezone
+from .models import InventaireItem, MembreAlliance, PreferenceRoutineJoueur
 from apps.alliance.views import _puissance_et_soldats_joueur
 from apps.alliance.models import EvenementAlliance
-
+from apps.progression.models import RoutineQuotidienneJoueur
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
@@ -192,18 +193,32 @@ def _format_fr(valeur):
 @login_required
 def mon_profil_exploits(request):
     user = request.user
+    pref_routine, _ = PreferenceRoutineJoueur.objects.get_or_create(joueur=user)
 
-    # Sauvegarde directe de la clé API personnelle MightPulse depuis la page Profil
-    if request.method == "POST" and "action_cle_api" in request.POST:
-        if request.POST.get("action_cle_api") == "clear":
-            user.mightpulse_api_key = ""
-            user.save(update_fields=["mightpulse_api_key"])
-            messages.info(request, "🗑️ Votre clé API personnelle MightPulse a été supprimée.")
-        else:
-            user.mightpulse_api_key = request.POST.get("mightpulse_api_key", "").strip()
-            user.save(update_fields=["mightpulse_api_key"])
-            messages.success(request, "✅ Votre clé API personnelle MightPulse a été enregistrée !")
+    # Sauvegarde du type de routine et de l'âge du serveur depuis la page Profil / Compte
+    if request.method == "POST" and "action_routine" in request.POST:
+        nouveau_mode = request.POST.get("mode_routine_defaut", "STANDARD").strip().upper()
+        modes_valides = dict(RoutineQuotidienneJoueur.MODES_CHOICES).keys()
+
+        if nouveau_mode in modes_valides:
+            pref_routine.mode_routine_defaut = nouveau_mode
+            pref_routine.age_serveur = max(1, int(request.POST.get("age_serveur") or pref_routine.age_serveur))
+            pref_routine.save(update_fields=["mode_routine_defaut", "age_serveur"])
+
+            # Synchronise immédiatement la routine du jour (UTC) pour le dashboard
+            date_utc = datetime.now(dt_timezone.utc).date()
+            RoutineQuotidienneJoueur.objects.update_or_create(
+                joueur=user,
+                date_utc=date_utc,
+                defaults={"mode_routine": nouveau_mode},
+            )
+            messages.success(request, "✅ Préférence de routine quotidienne enregistrée !")
         return redirect("accounts:profil")
+
+    # ... votre code existant (action_cle_api, fiche, exploits, context) ...
+
+    
+
 
     fiche = getattr(user, "fiche_roster", None)
     medailles_exploits = []
@@ -266,7 +281,6 @@ def mon_profil_exploits(request):
             "debloque": user.role_alliance in ("R3", "R4", "R5"),
         },
     ]
-
     context = {
         "profil": user,
         "fiche": fiche,
@@ -280,6 +294,8 @@ def mon_profil_exploits(request):
         "releves": releves,
         "exploits": exploits,
         "nb_exploits_debloques": sum(1 for e in exploits if e["debloque"]),
+        "pref_routine": pref_routine,
+        "modes_routine": RoutineQuotidienneJoueur.MODES_CHOICES,
     }
     return render(request, "accounts/profil.html", context)
 
