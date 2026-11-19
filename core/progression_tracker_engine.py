@@ -33,8 +33,8 @@ DETAILS_OBJECTIFS_PILIERS = {
         "titre": "Tech Power (Recherches Académie)",
         "icone": "🔬",
         "jour_optimal": "Strongest Governor Jour 1 · KvK Prep Jour 5",
-        "lien_outil": "/events/",
-        "nom_outil": "Centre des Événements",
+        "lien_outil": "/recherches/",
+        "nom_outil":  "🔬 Gérer mes Recherches Académie",
         "objectifs_rang_s": (
             "Maximiser Tool Enhancement (arbre Growth) en priorité pour réduire le temps de toutes les recherches.",
             "Débloquer Command Tactics (files de marche) et Regimental Expansion (taille des marches).",

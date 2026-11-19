@@ -28,6 +28,7 @@ from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
 from core.routine_engine import calculer_timers_utc, construire_checklist_quotidienne
 
 from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
+
 from core.research_engine import (
     charger_referentiel_recherches,
     extraire_catalogue_technologies,
@@ -41,6 +42,7 @@ from .models import (
     PetJoueur,
     TroupeJoueur,
     RoutineQuotidienneJoueur,
+    EtatAcademieJoueur,
 )
 from core.hero_engine import (
     CATALOGUE_37_HEROS,
@@ -63,6 +65,12 @@ from core.building_engine import (
     CATALOGUE_BATIMENTS,
     construire_tableau_bord_batiments,
     evaluer_timeline_truegold,
+)
+
+from core.tech_engine import (
+    ANGLES_RECHERCHE,
+    appliquer_prerequis_cascades,
+    construire_optimiseur_academie,
 )
 
 
@@ -1617,5 +1625,142 @@ def routine_quotidienne(request):
             "age_serveur": age_srv,
             "kid_serveur": kid_srv,
             "modes_choices": RoutineQuotidienneJoueur.MODES_CHOICES,
+        },
+    )
+
+@login_required
+def recherches_academy(request):
+    """Planificateur de Recherches Académie (Control Panel, Optimal Search Order, Growth/Economy/Battle)."""
+    from apps.accounts.models import InventaireItem
+
+    acad_obj = request.user.batiments.filter(nom__icontains="Académie").first()
+    acad_defaut = acad_obj.niveau_actuel if acad_obj else 25
+
+    etat, _ = EtatAcademieJoueur.objects.get_or_create(
+        joueur=request.user,
+        defaults={
+            "niveau_academie": acad_defaut,
+            "bonus_vitesse_pct": 110.0,
+            "angle_recherche": "CROISSANCE_VITESSE",
+            "arbres_cibles_json": ["GROWTH", "ECONOMY", "BATTLE"],
+            "prio_vitesse_recherche": True,
+            "prio_vitesse_construction": True,
+            "mode_kvk": False,
+            "limiter_par_ressources": False,
+            "auto_prerequis": True,
+            "niveaux_tech_json": {},
+        },
+    )
+
+    onglet_actif = request.GET.get("tab") or request.POST.get("tab") or "optimal"
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_control_panel":
+            etat.angle_recherche = request.POST.get("angle_recherche", "CROISSANCE_VITESSE")
+            etat.bonus_vitesse_pct = max(0.0, float(str(request.POST.get("bonus_vitesse_pct") or 0).replace(",", ".")))
+            etat.niveau_academie = max(1, min(30, int(request.POST.get("niveau_academie") or 1)))
+            cibles = request.POST.getlist("arbres_cibles")
+            etat.arbres_cibles_json = cibles if cibles else ["GROWTH", "ECONOMY", "BATTLE"]
+            etat.prio_vitesse_recherche = request.POST.get("prio_vitesse_recherche") == "on"
+            etat.prio_vitesse_construction = request.POST.get("prio_vitesse_construction") == "on"
+            etat.mode_kvk = request.POST.get("mode_kvk") == "on"
+            etat.limiter_par_ressources = request.POST.get("limiter_par_ressources") == "on"
+            etat.auto_prerequis = request.POST.get("auto_prerequis") == "on"
+            etat.save()
+
+            # Mise à jour optionnelle des accélérateurs (jours + heures) dans l'inventaire
+            if "accel_jours" in request.POST or "accel_heures" in request.POST:
+                j_val = max(0, int(request.POST.get("accel_jours") or 0))
+                h_val = max(0, int(request.POST.get("accel_heures") or 0))
+                total_min_rech = (j_val * 1440) + (h_val * 60)
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item="Accélérateurs Recherche (min)",
+                    defaults={"categorie": "Accélérateurs", "stock_actuel": total_min_rech},
+                )
+
+            messages.success(request, "✅ Réglages du Control Panel enregistrés !")
+            return redirect(f"{request.path}?tab={onglet_actif}")
+
+        elif action == "mark_done":
+            tid = request.POST.get("tech_id", "").strip()
+            step_val = int(request.POST.get("step") or 1)
+            etat.niveaux_tech_json = appliquer_prerequis_cascades(
+                etat.niveaux_tech_json or {},
+                tech_id=tid,
+                nouveau_niveau=step_val,
+                auto_prerequis=etat.auto_prerequis,
+            )
+            etat.save(update_fields=["niveaux_tech_json"])
+            messages.success(request, "✅ Recherche marquée comme terminée !")
+            return redirect(f"{request.path}?tab={onglet_actif}")
+
+        elif action == "toggle_step":
+            tid = request.POST.get("tech_id", "").strip()
+            step_val = int(request.POST.get("step") or 1)
+            cur = int((etat.niveaux_tech_json or {}).get(tid, 0))
+            nouveau = (step_val - 1) if cur >= step_val else step_val
+            etat.niveaux_tech_json = appliquer_prerequis_cascades(
+                etat.niveaux_tech_json or {},
+                tech_id=tid,
+                nouveau_niveau=nouveau,
+                auto_prerequis=etat.auto_prerequis,
+            )
+            etat.save(update_fields=["niveaux_tech_json"])
+            return redirect(f"{request.path}?tab={onglet_actif}")
+
+        elif action == "reset_tree":
+            code_arbre = request.POST.get("arbre_code", "").strip()
+            prefixe = "g_" if code_arbre == "GROWTH" else ("e_" if code_arbre == "ECONOMY" else "b_")
+            etat.niveaux_tech_json = {k: v for k, v in (etat.niveaux_tech_json or {}).items() if not k.startswith(prefixe)}
+            etat.save(update_fields=["niveaux_tech_json"])
+            messages.info(request, f"🔄 Arbre {code_arbre} réinitialisé.")
+            return redirect(f"{request.path}?tab={onglet_actif}")
+
+        elif action == "reset_all":
+            etat.niveaux_tech_json = {}
+            etat.save(update_fields=["niveaux_tech_json"])
+            messages.info(request, "🔄 Toutes les recherches ont été réinitialisées.")
+            return redirect(f"{request.path}?tab={onglet_actif}")
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    total_acc_min = inv_map.get("Accélérateurs Recherche (min)", 0) + inv_map.get("Accélérateurs Universels (min)", 0)
+    acc_jours = total_acc_min // 1440
+    acc_heures = (total_acc_min % 1440) // 60
+
+    stocks_ressources = {
+        "food": inv_map.get("Pain / Nourriture (Food)", 0),
+        "wood": inv_map.get("Bois (Wood)", 0),
+        "stone": inv_map.get("Pierre (Stone)", 0),
+        "iron": inv_map.get("Fer (Iron)", 0),
+    }
+
+    bilan = construire_optimiseur_academie(
+        niveaux_actuels=etat.niveaux_tech_json or {},
+        niveau_academie=etat.niveau_academie,
+        bonus_vitesse_pct=etat.bonus_vitesse_pct,
+        angle_recherche=etat.angle_recherche,
+        arbres_cibles=etat.arbres_cibles_json or ["GROWTH", "ECONOMY", "BATTLE"],
+        prio_vitesse_recherche=etat.prio_vitesse_recherche,
+        prio_vitesse_construction=etat.prio_vitesse_construction,
+        mode_kvk=etat.mode_kvk,
+        budget_accel_secondes=total_acc_min * 60,
+        limiter_par_ressources=etat.limiter_par_ressources,
+        stocks_ressources=stocks_ressources,
+    )
+
+    return render(
+        request,
+        "progression/recherches.html",
+        {
+            "etat": etat,
+            "bilan": bilan,
+            "onglet_actif": onglet_actif,
+            "angles_choices": ANGLES_RECHERCHE,
+            "acc_jours": acc_jours,
+            "acc_heures": acc_heures,
+            "stocks_ressources": stocks_ressources,
         },
     )

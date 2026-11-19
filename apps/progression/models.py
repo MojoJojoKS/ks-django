@@ -166,3 +166,30 @@ class RoutineQuotidienneJoueur(models.Model):
     class Meta:
         unique_together = ("joueur", "date_utc")
         ordering = ["-date_utc"]
+
+class EtatAcademieJoueur(models.Model):
+    ANGLES_CHOICES = [
+        ("CROISSANCE_VITESSE", "🚀 Croissance & Vitesse (Rush Académie / Construction)"),
+        ("EQUILIBRE", "⚖️ Équilibré (Vitesse + Économie + Combat)"),
+        ("COMBAT_RALLYE", "⚔️ Combat & Rallye (Capacité Marche, Létalité & Santé)"),
+        ("ECONOMIE_RECOLTE", "🌾 Économie & Récolte (Or & Ressources)"),
+    ]
+
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="etat_academie",
+    )
+    niveau_academie = models.PositiveIntegerField(default=25)
+    bonus_vitesse_pct = models.FloatField(default=110.0)
+    angle_recherche = models.CharField(max_length=30, choices=ANGLES_CHOICES, default="CROISSANCE_VITESSE")
+    arbres_cibles_json = models.JSONField(default=list, blank=True)  # ["GROWTH", "ECONOMY", "BATTLE"]
+    prio_vitesse_recherche = models.BooleanField(default=True)
+    prio_vitesse_construction = models.BooleanField(default=True)
+    mode_kvk = models.BooleanField(default=False)
+    limiter_par_ressources = models.BooleanField(default=False)
+    auto_prerequis = models.BooleanField(default=True)
+    niveaux_tech_json = models.JSONField(default=dict, blank=True)  # {"g_tooling_1": 3, ...}
+
+    def __str__(self):
+        return f"Académie {self.joueur} (Acad. {self.niveau_academie})"
