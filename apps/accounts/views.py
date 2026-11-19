@@ -52,6 +52,19 @@ def mon_inventaire(request):
         ("Satin (Matériau Équipement)", "Équipement"),
         ("Fils Dorés (Gilded Threads)", "Équipement"),
         ("Visions d'Artisan (Artisan's Vision)", "Équipement"),
+        # Familiers (Pets · Gen 1 à Gen 7)
+        ("Nourriture de Familier (Pet Food)", "Familiers (Pets)"),
+        ("Manuels de Croissance (Growth Manuals)", "Familiers (Pets)"),
+        ("Potions Nutritives (Nutrient Potions)", "Familiers (Pets)"),
+        ("Médaillons de Promotion (Promotion Medallions)", "Familiers (Pets)"),
+        ("Marques de Dressage Communes (Common Marks)", "Familiers (Pets)"),
+        ("Marques de Dressage Avancées (Advanced Marks)", "Familiers (Pets)"),
+        # Bâtiments & Truegold (TG1–TG8 & War Academy T11)
+        ("Truegold (Or Pur)", "Bâtiments & Truegold"),
+        ("Tempered Truegold (TTG)", "Bâtiments & Truegold"),
+        ("Truegold Dust (War Academy T11)", "Bâtiments & Truegold"),
+
+
     )
 
     for nom_item, cat_item in NOUVEAUX_ITEMS_INVENTAIRE:

@@ -50,6 +50,12 @@ from core.pet_engine import (
     evaluer_timeline_pets_serveur,
 )
 
+from core.building_engine import (
+    CATALOGUE_BATIMENTS,
+    construire_tableau_bord_batiments,
+    evaluer_timeline_truegold,
+)
+
 
 from apps.alliance.models import ConfigurationServeur
 from core.master_engine import evaluer_disponibilite_masters_serveur
@@ -1358,5 +1364,75 @@ def pets_academy(request):
             "strategies": STRATEGIES_PETS,
             "strategie_choisie": strategie,
             "afficher_futurs": afficher_futurs,
+        },
+    )
+
+@login_required
+def batiments_academy(request):
+    """Page dédiée aux Bâtiments (TC 1–30), Truegold (TG1–TG8) & War Academy (T11)."""
+    from apps.accounts.models import InventaireItem
+    from apps.alliance.models import ConfigurationServeur
+
+    for b_meta in CATALOGUE_BATIMENTS:
+        BatimentJoueur.objects.get_or_create(joueur=request.user, nom=b_meta["nom"])
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_batiments":
+            for b in request.user.batiments.all():
+                niv_val = max(1, min(30, int(request.POST.get(f"niv_{b.id}") or b.niveau_actuel)))
+                tg_val = max(0, min(8, int(request.POST.get(f"tg_{b.id}") or 0))) if niv_val >= 30 else 0
+                b.niveau_actuel = niv_val
+                b.niveau_truegold = tg_val
+                b.save()
+            messages.success(request, "✅ Niveaux des bâtiments et paliers Truegold enregistrés !")
+            return redirect(request.path)
+
+        elif action == "save_stocks":
+            for nom_it, champ in (
+                ("Truegold (Or Pur)", "truegold"),
+                ("Tempered Truegold (TTG)", "tempered_tg"),
+                ("Truegold Dust (War Academy T11)", "truegold_dust"),
+                ("Accélérateurs Construction (min)", "accel_const"),
+            ):
+                val_s = max(0, int(request.POST.get(champ) or 0))
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item=nom_it,
+                    defaults={"categorie": "Bâtiments & Truegold", "stock_actuel": val_s},
+                )
+            messages.success(request, "✅ Stocks Truegold & Accélérateurs enregistrés !")
+            return redirect(request.path)
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_tg = evaluer_timeline_truegold(age_srv, kid_srv)
+
+    profil_jeu = request.GET.get("profil") or "F2P / Équilibré (Infanterie → Archers → Cavalerie)"
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    stocks = {
+        "truegold": inv_map.get("Truegold (Or Pur)", 0),
+        "tempered_tg": inv_map.get("Tempered Truegold (TTG)", 0),
+        "truegold_dust": inv_map.get("Truegold Dust (War Academy T11)", 0),
+        "accel_const": inv_map.get("Accélérateurs Construction (min)", 0),
+    }
+
+    bilan = construire_tableau_bord_batiments(
+        batiments_qs=request.user.batiments.all(),
+        stocks=stocks,
+        profil_jeu=profil_jeu,
+    )
+
+    return render(
+        request,
+        "progression/batiments.html",
+        {
+            "radar_tg": radar_tg,
+            "bilan": bilan,
+            "stocks": stocks,
+            "jours_accel": round(stocks["accel_const"] / 1440, 1),
+            "profil_jeu": profil_jeu,
         },
     )

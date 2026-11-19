@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Bâtiments, Truegold (TG1–TG8) & T11 — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- ======================================================================= -->
+    <!-- EN-TÊTE & SÉLECTEUR DE PROFIL                                           -->
+    <!-- ======================================================================= -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Construction (TC 1–30) · Truegold (TG1–TG8) & War Academy (T11)
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">🏰 Bâtiments & Truegold</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Suivez vos prérequis de Centre-Ville, planifiez vos coûts en <strong>Truegold / Tempered Truegold</strong> et gardez vos gros chantiers pour le <strong>Jour 1 du KvK Prep</strong> ou du <strong>Strongest Governor</strong>.
+            </p>
+        </div>
+
+        <form method="get" class="card-surface p-3 rounded-2xl text-xs">
+            <select name="profil" onchange="this.form.submit()" class="font-bold">
+                <option value="F2P / Équilibré (Infanterie → Archers → Cavalerie)" {% if "F2P" in profil_jeu %}selected{% endif %}>
+                    🛡️ Lead / F2P (Infanterie → Archers → Cavalerie)
+                </option>
+                <option value="Rally Joiner (Archers → Infanterie → Cavalerie)" {% if "Joiner" in profil_jeu %}selected{% endif %}>
+                    🏹 Rally Joiner (Archers → Infanterie → Cavalerie)
+                </option>
+            </select>
+        </form>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- RADAR TIMELINE TRUEGOLD & WAR ACADEMY                                   -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">
+                    📡 Radar Royaume #{{ radar_tg.kid }} · Jour {{ radar_tg.age_serveur }}
+                </span>
+                <h2 class="text-sm font-bold text-white">Jalons Truegold, Creuset & War Academy (T11)</h2>
+            </div>
+            <span class="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-400 text-xs font-extrabold">
+                Centre-Ville actuel : Niv. {{ bilan.tc_niv }}{% if bilan.tc_tg > 0 %} · TG {{ bilan.tc_tg }}{% endif %}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            {% for j in radar_tg.etapes %}
+            <div class="p-3.5 rounded-xl bg-[#141A27] border {% if j.actif %}border-emerald-500/30{% else %}border-slate-800{% endif %} space-y-1">
+                <div class="font-bold text-white">{{ j.jalon }}</div>
+                <div class="text-[11px] font-extrabold {% if j.actif %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                    {% if j.actif %}✅ Débloqué{% else %}⏳ Dans ~{{ j.reste }} j. (Jour {{ j.jour }}){% endif %}
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed pt-1">{{ j.detail }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- KPIs STOCKS EN SAC                                                      -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Truegold (Or Pur)</div>
+            <div class="text-2xl font-extrabold text-amber-400">{{ stocks.truegold|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Bâtiments TG1–TG8</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Tempered Truegold (TTG)</div>
+            <div class="text-2xl font-extrabold text-rose-400">{{ stocks.tempered_tg|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Super Raffinage (TG6–TG8)</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Truegold Dust</div>
+            <div class="text-2xl font-extrabold text-sky-400">{{ stocks.truegold_dust|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">War Academy (Troupes T11)</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Accél. Construction</div>
+            <div class="text-2xl font-extrabold text-white">{{ jours_accel }} j.</div>
+            <div class="text-[11px] text-slate-400">{{ stocks.accel_const|intcomma }} minutes</div>
+        </div>
+    </div>
+
+    <!-- Mini-éditeur rapide des stocks en sac -->
+    <details class="card-surface rounded-2xl p-4 text-xs border-slate-800">
+        <summary class="font-bold text-amber-400 cursor-pointer">
+            🎒 Mettre à jour rapidement mes stocks Bâtiments (Truegold / TTG / Dust / Accélérateurs)
+        </summary>
+        <form method="post" class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end pt-3 mt-3 border-t border-slate-800">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_stocks">
+            <div><label class="block text-slate-400 mb-1">Truegold</label><input type="number" name="truegold" value="{{ stocks.truegold }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Tempered TG</label><input type="number" name="tempered_tg" value="{{ stocks.tempered_tg }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Truegold Dust</label><input type="number" name="truegold_dust" value="{{ stocks.truegold_dust }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Accél. Const. (min)</label><input type="number" name="accel_const" value="{{ stocks.accel_const }}" min="0" class="w-full"></div>
+            <button type="submit" class="py-2 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold">💾 Enregistrer</button>
+        </form>
+    </details>
+
+        <!-- ======================================================================= -->
+    <!-- FORMULAIRE DES BÂTIMENTS & COÛTS DU PROCHAIN PALIER TRUEGOLD            -->
+    <!-- ======================================================================= -->
+    <form method="post" class="card-surface rounded-2xl p-6 space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_batiments">
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🏗️ Gestion du Royaume</span>
+                <h2 class="text-lg font-bold text-white">Niveaux de vos Bâtiments (1–30) & Paliers Truegold (TG1–TG8)</h2>
+            </div>
+            <span class="text-xs text-amber-400 font-bold">💡 Activez Ministre de l'Intérieur + Aide d'Alliance avant chaque lancement</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            {% for b in bilan.fiches %}
+            <div class="p-4 rounded-xl bg-[#141A27] border {% if b.tier_prio == 'S' %}border-amber-400/50{% else %}border-slate-800{% endif %} space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 font-extrabold text-[10px]">Tier {{ b.tier_prio }}</span>
+                    {% if b.est_phase_tg and b.tg > 0 %}
+                    <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold text-[10px]">TG {{ b.tg }}</span>
+                    {% endif %}
+                </div>
+
+                <div>
+                    <div class="text-sm font-extrabold text-white">{{ b.nom }}</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">{{ b.role }}</div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Niveau (1–30)</label>
+                        <input type="number" name="niv_{{ b.id }}" value="{{ b.niveau }}" min="1" max="30" class="w-full font-bold text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Palier TG (0–8)</label>
+                        <input type="number" name="tg_{{ b.id }}" value="{{ b.tg }}" min="0" max="8" class="w-full font-bold text-amber-400">
+                    </div>
+                </div>
+
+                <div class="pt-2 border-t border-slate-800 text-[11px] space-y-0.5">
+                    <div class="text-slate-300 font-bold">{{ b.prochain_objectif }}</div>
+                    {% if b.cout_prochain_tg > 0 %}
+                    <div class="{% if b.couvert %}text-emerald-400{% else %}text-amber-400{% endif %} font-bold">
+                        Coût : {{ b.cout_prochain_tg|intcomma }} TG{% if b.cout_prochain_ttg > 0 %} + {{ b.cout_prochain_ttg }} TTG{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                💾 Enregistrer mes bâtiments
+            </button>
+        </div>
+    </form>
+
+    <!-- ======================================================================= -->
+    <!-- ORDRE OPTIMAL D'AMÉLIORATION                                            -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-4">
+        <div>
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧭 Ordre Optimal</span>
+            <h2 class="text-lg font-bold text-white">Prochaines améliorations recommandées</h2>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">#</th>
+                        <th class="py-2.5 pr-4">Bâtiment</th>
+                        <th class="py-2.5 pr-4">Action</th>
+                        <th class="py-2.5 pr-4">Coût</th>
+                        <th class="py-2.5">Statut</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for r in bilan.roadmap %}
+                    <tr>
+                        <td class="py-3 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
+                        <td class="py-3 pr-4 font-bold text-white">{{ r.batiment }} <span class="text-amber-400">(Tier {{ r.tier }})</span></td>
+                        <td class="py-3 pr-4 text-slate-200">{{ r.action }}</td>
+                        <td class="py-3 pr-4 font-bold text-amber-400">{{ r.cout }}</td>
+                        <td class="py-3 font-bold text-emerald-400">{{ r.statut }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
