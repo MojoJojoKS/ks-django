@@ -11,6 +11,7 @@ urlpatterns = [
     path("evenements/creer/", views.creer_evenement_alliance, name="creer_evenement"),
     path("serveur/synchroniser/", views.synchroniser_serveur_mightpulse, name="synchroniser_serveur"),
     path("vikings/", views.coordination_vikings, name="coordination_vikings"),
+    path("tri-alliance/", views.coordination_tri_alliance, name="coordination_tri_alliance"),
 
 
     #path("evenements/<int:event_id>/modifier/", views.modifier_evenement_alliance, name="modifier_evenement"),

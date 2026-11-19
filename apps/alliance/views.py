@@ -19,6 +19,14 @@ from .models import ConfigurationServeur
 
 from apps.events.models import ModeleEvenement
 
+from core.tri_alliance_engine import (
+    CHECKLIST_OFFICIERS_TAC,
+    GUIDE_3_ESCOUADES,
+    PHASES_TRI_ALLIANCE,
+    generer_plan_tri_alliance,
+)
+
+
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
 PRESETS_DEFAUT_R4 = (
@@ -587,5 +595,49 @@ def coordination_vikings(request):
             "taille_groupe": taille_groupe,
             "rally_cap_hq": rally_cap_hq,
             "resultat": resultat,
+        },
+    )
+
+
+@login_required
+def coordination_tri_alliance(request):
+    """Planificateur R4/R5 Tri-Alliance Clash : 30 Titulaires + 10 Remplaçants, Rôles & Temple."""
+    roster_complet = _extraire_roster_et_comptes()
+
+    # Par défaut : les 30 premiers du roster en titulaires, les 10 suivants en remplaçants
+    uids_titulaires = {m["uid"] for m in roster_complet[:30]}
+    uids_remplacants = {m["uid"] for m in roster_complet[30:40]}
+    lead_caller_uid = roster_complet[0]["uid"] if roster_complet else ""
+    backup_caller_uid = roster_complet[1]["uid"] if len(roster_complet) > 1 else ""
+
+    if request.method == "POST":
+        uids_titulaires = set(request.POST.getlist("titulaires_uids")[:30])
+        uids_remplacants = set(request.POST.getlist("remplacants_uids")[:10]) - uids_titulaires
+        lead_caller_uid = request.POST.get("lead_caller_uid", "")
+        backup_caller_uid = request.POST.get("backup_caller_uid", "")
+
+    titulaires = [m for m in roster_complet if m["uid"] in uids_titulaires]
+    remplacants = [m for m in roster_complet if m["uid"] in uids_remplacants]
+
+    plan = generer_plan_tri_alliance(
+        titulaires=titulaires,
+        remplacants=remplacants,
+        lead_caller_uid=lead_caller_uid,
+        backup_caller_uid=backup_caller_uid,
+    )
+
+    return render(
+        request,
+        "alliance/tri_alliance.html",
+        {
+            "roster_complet": roster_complet,
+            "uids_titulaires": uids_titulaires,
+            "uids_remplacants": uids_remplacants,
+            "lead_caller_uid": lead_caller_uid,
+            "backup_caller_uid": backup_caller_uid,
+            "plan": plan,
+            "phases": PHASES_TRI_ALLIANCE,
+            "guide_escouades": GUIDE_3_ESCOUADES,
+            "checklist_officiers": CHECKLIST_OFFICIERS_TAC,
         },
     )
