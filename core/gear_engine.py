@@ -1,5 +1,5 @@
 # ==============================================================================
-# 1. HERO GEAR (0-200, MASTERY 0-20 & RED IMBUEMENT)
+# 1. HERO GEAR (0-200, MASTERY 0-20 & RED IMBUEMENT — CALIBRÉ KINGSHOT OPTIMIZER)
 # ==============================================================================
 def construire_table_xp_hero_gear():
     xp_inc = {0: 0}
@@ -31,12 +31,28 @@ def construire_table_xp_hero_gear():
 
 XP_INCREMENTAL = construire_table_xp_hero_gear()
 
+# Priorité vérifiée par pièce (Kingshot Mastery & Kingshot Optimizer)
+PRIORITE_PIECES_HERO_GEAR = {
+    ("Infanterie", "Gants"): {"rang": 1, "poids": 1.50, "stat_cle": "Health + Défense", "role": "Priorité #1 (Frontline)"},
+    ("Archers", "Casque"): {"rang": 2, "poids": 1.45, "stat_cle": "Létalité + Attaque", "role": "Priorité #2 (DPS principal)"},
+    ("Cavalerie", "Casque"): {"rang": 3, "poids": 1.35, "stat_cle": "Létalité + Attaque", "role": "Priorité #3 (DPS mobile)"},
+    ("Infanterie", "Plastron"): {"rang": 4, "poids": 1.15, "stat_cle": "Health + Attaque", "role": "Priorité #4 (Survie Inf.)"},
+    ("Archers", "Bottes"): {"rang": 5, "poids": 1.10, "stat_cle": "Létalité + Défense", "role": "Priorité #5 (DPS Archers)"},
+    ("Cavalerie", "Bottes"): {"rang": 6, "poids": 1.00, "stat_cle": "Létalité + Défense", "role": "Priorité #6 (DPS Cavalerie)"},
+    ("Infanterie", "Casque"): {"rang": 7, "poids": 0.45, "stat_cle": "Létalité + Défense", "role": "Secondaire (Banque d'EXP)"},
+    ("Infanterie", "Bottes"): {"rang": 8, "poids": 0.45, "stat_cle": "Létalité + Défense", "role": "Secondaire (Banque d'EXP)"},
+    ("Archers", "Gants"): {"rang": 9, "poids": 0.40, "stat_cle": "Health + Attaque", "role": "Secondaire (Banque d'EXP)"},
+    ("Archers", "Plastron"): {"rang": 10, "poids": 0.40, "stat_cle": "Health + Attaque", "role": "Secondaire (Banque d'EXP)"},
+    ("Cavalerie", "Gants"): {"rang": 11, "poids": 0.30, "stat_cle": "Health + Attaque", "role": "Dernier (Banque d'EXP)"},
+    ("Cavalerie", "Plastron"): {"rang": 12, "poids": 0.30, "stat_cle": "Health + Attaque", "role": "Dernier (Banque d'EXP)"},
+}
+
 RED_IMBUEMENT_PALIERS = {
-    120: {"req_mastery": 11, "mithril": 10, "mythic_gear": 3, "milestone": "+20% Expédition (Atk/Def)"},
-    140: {"req_mastery": 12, "mithril": 20, "mythic_gear": 5, "milestone": "+7.5% PV Héros Conquête"},
-    160: {"req_mastery": 13, "mithril": 30, "mythic_gear": 5, "milestone": "+30% Expédition (Def/Atk)"},
-    180: {"req_mastery": 14, "mithril": 40, "mythic_gear": 10, "milestone": "+15% Atk/Def Héros Conquête"},
-    200: {"req_mastery": 15, "mithril": 50, "mythic_gear": 10, "milestone": "+50% Expédition (Atk/Def)"},
+    120: {"req_mastery": 11, "mithril": 10, "mythic_gear": 3, "expedition": True, "milestone": "+20% Expédition (Atk/Def)"},
+    140: {"req_mastery": 12, "mithril": 20, "mythic_gear": 5, "expedition": False, "milestone": "+7.5% PV Héros Conquête"},
+    160: {"req_mastery": 13, "mithril": 30, "mythic_gear": 5, "expedition": True, "milestone": "+30% Expédition (Def/Atk)"},
+    180: {"req_mastery": 14, "mithril": 40, "mythic_gear": 10, "expedition": False, "milestone": "+15% Atk/Def Héros Conquête"},
+    200: {"req_mastery": 15, "mithril": 50, "mythic_gear": 10, "expedition": True, "milestone": "+50% Expédition (Atk/Def)"},
 }
 
 
@@ -46,19 +62,42 @@ def cout_xp_hero_gear(niv_debut, niv_fin):
     return sum(XP_INCREMENTAL.get(l, 0) for l in range(niv_debut + 1, niv_fin + 1))
 
 
-def bonus_stat_hero_gear(rarete, niveau):
+def bonus_stat_hero_gear(rarete, niveau, niveau_forge=0):
+    """Formule multiplicative : Base(Niveau) * (1 + 0.1 * Mastery)."""
     lvl = max(0, int(niveau))
+    mst = max(0, int(niveau_forge))
     if rarete == "Épique":
-        return round(9.0 + (min(80, lvl) * 0.21), 2)
-    if rarete == "Mythique":
-        return round(15.0 + (min(100, lvl) * 0.35), 2)
-    return round(50.0 + ((max(100, min(200, lvl)) - 100) * 0.50), 2)
+        base = 9.0 + (min(80, lvl) * 0.21)
+    elif rarete == "Mythique":
+        base = 15.0 + (min(100, lvl) * 0.35)
+    else:
+        base = 50.0 + ((max(100, min(200, lvl)) - 100) * 0.50)
+    return round(base * (1.0 + 0.1 * mst), 2)
 
 
-def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, pas_xp=5):
+def calculer_xp_reforge_recuperable(pieces_list):
+    """Calcule l'EXP récupérable gratuitement à 100% sur les pièces secondaires (rangs 7-12) non-Rouges."""
+    xp_recup = 0
+    for g in pieces_list:
+        meta = PRIORITE_PIECES_HERO_GEAR.get((g["classe"], g["piece"]), {"rang": 99})
+        if meta["rang"] >= 7 and g["rarete"] != "Rouge" and int(g["niveau_amelioration"]) > 0:
+            xp_recup += cout_xp_hero_gear(0, int(g["niveau_amelioration"]))
+    return xp_recup
+
+
+def simuler_roadmap_hero_gear(
+    pieces_list,
+    stocks,
+    ratios_classes,
+    poids_stats,
+    pas_xp=5,
+    tc_niveau=30,
+    age_serveur=100,
+):
     sim_list = [dict(piece) for piece in pieces_list]
     dispo = dict(stocks)
     roadmap = []
+    imbuement_ouvert = (int(tc_niveau) >= 30) and (int(age_serveur) >= 40)
 
     for _ in range(30):
         candidats = []
@@ -66,19 +105,22 @@ def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, 
         for idx, g in enumerate(sim_list):
             cl, pc, st_t, rar = g["classe"], g["piece"], g["stat_type"], g["rarete"]
             niv_am, niv_fg = int(g["niveau_amelioration"]), int(g["niveau_forge"])
-            mult = (ratios_classes.get(cl, 33.3) / 100.0) * poids_stats.get(st_t, 1.0)
+            meta_p = PRIORITE_PIECES_HERO_GEAR.get((cl, pc), {"rang": 99, "poids": 0.5})
+            mult = meta_p["poids"] * (ratios_classes.get(cl, 33.3) / 33.3) * poids_stats.get(st_t, 1.0)
 
-            if rar == "Mythique" and niv_am >= 100 and niv_fg >= 10:
+            # 1. Ascension Rouge (Mythique 100 + Mastery 10 + 2 Mythic Gear + TC 30 + J40)
+            if rar == "Mythique" and niv_am >= 100 and niv_fg >= 10 and imbuement_ouvert:
                 faisable = dispo["mythic_gear"] >= 2
                 candidats.append(
                     {
-                        "roi": (10.0 * mult * 100.0) / 300.0,
+                        "roi": (25.0 * mult * 100.0) / 300.0,
                         "type_op": "ascension_rouge",
                         "idx": idx,
                         "classe": cl,
                         "piece": pc,
-                        "action": f"🔴 Ascension Rouge : {cl} — {pc} (Mythique 100 ➡️ Rouge 100)",
-                        "gain_stat": "Débloque niveaux 101-200",
+                        "rang": meta_p["rang"],
+                        "action": f"🔴 Ascension Rouge : {cl} — {pc} (Mythique 100 ➡️ Rouge 101)",
+                        "gain_stat": "Débloque niveaux 101–200 & paliers Expédition",
                         "xp_req": 0,
                         "hammers_req": 0,
                         "mythic_req": 2,
@@ -87,22 +129,30 @@ def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, 
                         "faisable": faisable,
                         "manque_str": f"{2 - dispo['mythic_gear']} Mythic" if not faisable else "—",
                         "next_rar": "Rouge",
-                        "next_am": 100,
+                        "next_am": 101,
                         "next_fg": niv_fg,
                     }
                 )
+
+            # 2. Imbuement Rouge : cible uniquement les paliers Expédition (120, 160, 200)
             elif rar == "Rouge" and (niv_am + 1) in RED_IMBUEMENT_PALIERS:
                 cible = niv_am + 1
                 pal = RED_IMBUEMENT_PALIERS[cible]
+                if not pal["expedition"] and cible < 200:
+                    # Saute les paliers Conquest (140, 180) vers le palier Expédition suivant (160, 200)
+                    cible = cible + 1
+                    pal = RED_IMBUEMENT_PALIERS[cible]
+
                 if niv_fg >= pal["req_mastery"]:
                     faisable = dispo["mithril"] >= pal["mithril"] and dispo["mythic_gear"] >= pal["mythic_gear"]
                     candidats.append(
                         {
-                            "roi": 50.0 * mult,
+                            "roi": 55.0 * mult,
                             "type_op": "imbuement",
                             "idx": idx,
                             "classe": cl,
                             "piece": pc,
+                            "rang": meta_p["rang"],
                             "action": f"💎 Imbuement Rouge : {cl} — {pc} ({niv_am} ➡️ {cible})",
                             "gain_stat": pal["milestone"],
                             "xp_req": 0,
@@ -117,12 +167,20 @@ def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, 
                             "next_fg": niv_fg,
                         }
                     )
+
+            # 3. Montée d'EXP (jalons 75 -> 100 en Mythique)
             else:
                 max_lvl = 80 if rar == "Épique" else (100 if rar == "Mythique" else 200)
                 if niv_am < max_lvl:
-                    cible = min(max_lvl, niv_am + pas_xp)
+                    if rar == "Mythique" and niv_am < 75:
+                        cible = min(75, niv_am + max(pas_xp, 15))
+                    else:
+                        cible = min(max_lvl, niv_am + pas_xp)
                     cout_x = cout_xp_hero_gear(niv_am, cible)
-                    g_brut = round(bonus_stat_hero_gear(rar, cible) - bonus_stat_hero_gear(rar, niv_am), 2)
+                    g_brut = round(
+                        bonus_stat_hero_gear(rar, cible, niv_fg) - bonus_stat_hero_gear(rar, niv_am, niv_fg),
+                        2,
+                    )
                     faisable = dispo["xp_gear"] >= cout_x
                     candidats.append(
                         {
@@ -131,6 +189,7 @@ def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, 
                             "idx": idx,
                             "classe": cl,
                             "piece": pc,
+                            "rang": meta_p["rang"],
                             "action": f"⬆️ {cl} — {pc} ({rar}) : Niv. {niv_am} ➡️ {cible}",
                             "gain_stat": f"+{g_brut:.2f}% {st_t}",
                             "xp_req": cout_x,
@@ -146,19 +205,26 @@ def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, 
                         }
                     )
 
-            if niv_fg < 20:
+            # 4. Forge Mastery (+10% par niveau de Mastery, débloqué à TC 20 + Mythique Niv. 20)
+            if niv_fg < 20 and (rar in ("Mythique", "Rouge")) and (niv_am >= 20 or rar == "Rouge") and int(tc_niveau) >= 20:
                 cible_fg = niv_fg + 1
                 ham_req = cible_fg * 10
                 myth_req = max(0, cible_fg - 10)
-                g_brut_fg = round(bonus_stat_hero_gear(rar, niv_am) * 0.01, 2)
+                g_brut_fg = round(
+                    bonus_stat_hero_gear(rar, niv_am, cible_fg) - bonus_stat_hero_gear(rar, niv_am, niv_fg),
+                    2,
+                )
                 faisable_fg = dispo["hammers"] >= ham_req and dispo["mythic_gear"] >= myth_req
+                # Pénalité d'irréversibilité sur les Forgehammers (remboursement 50% seulement)
+                cout_normalise = (ham_req * 1.5) + (myth_req * 250)
                 candidats.append(
                     {
-                        "roi": (g_brut_fg * mult * 100.0) / max(1, ham_req + myth_req * 150),
+                        "roi": (g_brut_fg * mult * 100.0) / max(1.0, cout_normalise),
                         "type_op": "forge",
                         "idx": idx,
                         "classe": cl,
                         "piece": pc,
+                        "rang": meta_p["rang"],
                         "action": f"🔨 {cl} — {pc} : Mastery +{niv_fg} ➡️ +{cible_fg}",
                         "gain_stat": f"+{g_brut_fg:.2f}% {st_t}",
                         "xp_req": 0,
@@ -192,6 +258,7 @@ def simuler_roadmap_hero_gear(pieces_list, stocks, ratios_classes, poids_stats, 
         roadmap.append(best)
 
     return roadmap
+
 
 
 # ==============================================================================

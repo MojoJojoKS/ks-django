@@ -2,9 +2,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
+from apps.alliance.models import ConfigurationServeur
 
 from apps.accounts.models import InventaireItem
 from core.gear_engine import (
+    PRIORITE_PIECES_HERO_GEAR,
+    bonus_stat_hero_gear,
+    calculer_xp_reforge_recuperable,
     LABELS_PALIERS,
     simuler_roadmap_charmes,
     simuler_roadmap_gov_gear,
@@ -37,8 +41,22 @@ def _verifier_reset_quotas(quotas_obj):
         quotas_obj.save()
 
 
+from .models import CharmeGovGear, PieceGovGear, PieceHeroGear, QuotaEchangeGovGear, init_gear_joueur
+
 @login_required
 def dashboard_gear(request):
+    # Initialise automatiquement les pièces Gov Gear, Charmes et Hero Gear si le compte est ancien
+    if not request.user.hero_gear.exists():
+        sets_hero = [
+            ("Infanterie", "Gants", "Défense"), ("Infanterie", "Bottes", "Défense"), ("Infanterie", "Casque", "Attaque"), ("Infanterie", "Plastron", "Attaque"),
+            ("Archers", "Casque", "Attaque"), ("Archers", "Plastron", "Attaque"), ("Archers", "Gants", "Défense"), ("Archers", "Bottes", "Défense"),
+            ("Cavalerie", "Casque", "Attaque"), ("Cavalerie", "Plastron", "Attaque"), ("Cavalerie", "Gants", "Défense"), ("Cavalerie", "Bottes", "Défense"),
+        ]
+        PieceHeroGear.objects.bulk_create([
+            PieceHeroGear(joueur=request.user, classe=cl, piece=pc, stat_type=st)
+            for cl, pc, st in sets_hero
+        ])
+
     quotas_obj, _ = QuotaEchangeGovGear.objects.get_or_create(joueur=request.user)
     _verifier_reset_quotas(quotas_obj)
 
@@ -83,17 +101,51 @@ def dashboard_gear(request):
     )
 
     # 3. Hero Gear (3 sets)
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    tc_obj = request.user.batiments.filter(nom__icontains="Centre-Ville").first()
+    tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+
     hero_gear_qs = request.user.hero_gear.all()
+    pieces_hero_data = []
+    for g in hero_gear_qs:
+        meta_p = PRIORITE_PIECES_HERO_GEAR.get(
+            (g.classe, g.piece),
+            {"rang": 99, "poids": 0.5, "stat_cle": g.stat_type, "role": "Standard"},
+        )
+        pieces_hero_data.append({
+            "id": g.id,
+            "classe": g.classe,
+            "piece": g.piece,
+            "stat_type": g.stat_type,
+            "rarete": g.rarete,
+            "niveau_amelioration": g.niveau_amelioration,
+            "niveau_forge": g.niveau_forge,
+            "hero_porteur": g.hero_porteur,
+            "rang": meta_p["rang"],
+            "stat_cle": meta_p["stat_cle"],
+            "role": meta_p["role"],
+            "bonus_actuel": bonus_stat_hero_gear(g.rarete, g.niveau_amelioration, g.niveau_forge),
+        })
+
+    pieces_hero_data.sort(key=lambda x: x["rang"])
+    xp_reforge_dispo = calculer_xp_reforge_recuperable(pieces_hero_data)
+
+    stocks_hero = {
+        "xp_gear": inv.get("EXP d'Équipement Héros (Points)", 0),
+        "hammers": inv.get("Forgehammer (Marteau de Forge)", 0),
+        "mythic_gear": inv.get("Coffres Équipement Mythique Héros", 0),
+        "mithril": inv.get("Mithril (Ascension Red Gear)", 0),
+    }
+
     roadmap_hero = simuler_roadmap_hero_gear(
-        list(hero_gear_qs.values()),
-        {
-            "xp_gear": inv.get("EXP d'Équipement Héros (Points)", 0),
-            "hammers": inv.get("Forgehammer (Marteau de Forge)", 0),
-            "mythic_gear": inv.get("Coffres Équipement Mythique Héros", 0),
-            "mithril": inv.get("Mithril (Ascension Red Gear)", 0),
-        },
-        ratios,
-        {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+        pieces_list=pieces_hero_data,
+        stocks=stocks_hero,
+        ratios_classes=ratios,
+        poids_stats={"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+        pas_xp=5,
+        tc_niveau=tc_niv,
+        age_serveur=age_srv,
     )
 
     return render(
@@ -106,6 +158,9 @@ def dashboard_gear(request):
             "gov_gear": gov_qs,
             "charmes_par_piece": charmes_par_piece,
             "hero_gear": hero_gear_qs,
+            "pieces_hero_data": pieces_hero_data,
+            "xp_reforge_dispo": xp_reforge_dispo,
+            "imbuement_rouge_ouvert": (tc_niv >= 30 and age_srv >= 40),
             "gov_faisables": [r for r in roadmap_gov if r["faisable"]],
             "gov_a_venir": [r for r in roadmap_gov if not r["faisable"]][:6],
             "charmes_faisables": [r for r in roadmap_charmes if r["faisable"]],
@@ -119,13 +174,11 @@ def dashboard_gear(request):
                 "guides": inv.get("Charm Guide (Guide de Charme)", 0),
                 "designs": inv.get("Charm Design (Plan de Charme)", 0),
                 "secrets": inv.get("Charm Secret (Joyau de Charme)", 0),
-                "xp_gear": inv.get("EXP d'Équipement Héros (Points)", 0),
-                "hammers": inv.get("Forgehammer (Marteau de Forge)", 0),
-                "mythic_gear": inv.get("Coffres Équipement Mythique Héros", 0),
-                "mithril": inv.get("Mithril (Ascension Red Gear)", 0),
+                **stocks_hero,
             },
         },
     )
+
 
 
 @login_required
