@@ -1329,12 +1329,33 @@ def troupes_academy(request):
         "accel_universel": inv_map.get("Accélérateurs Universels (min)", 0),
     }
 
+    try:
+        nb_marches = max(1, min(7, int(request.GET.get("marches") or 6)))
+    except ValueError:
+        nb_marches = 6
+    try:
+        bonus_vitesse_pct = max(0.0, float(str(request.GET.get("vitesse") or "120").replace(",", ".")))
+    except ValueError:
+        bonus_vitesse_pct = 120.0
+
+    ministre_education = request.GET.get("ministre", "1") == "1"
+    tier_entrainement = request.GET.get("tier_train") if request.GET.get("tier_train") in TIERS_TROUPES else "T10"
+
+    qte_train_raw = request.GET.get("qte_train", "").strip()
+    qte_custom = int(qte_train_raw) if qte_train_raw.isdigit() else None
+
     bilan = construire_tableau_bord_troupes(
         troupes_qs=request.user.troupes.all(),
         stocks=stocks,
         gen_serveur=radar_gen["gen_actuelle"],
         capacite_marche=capacite_marche,
         preset_id=preset_id,
+        nb_marches=nb_marches,
+        heros_qs=request.user.heros.all(),
+        bonus_vitesse_pct=bonus_vitesse_pct,
+        ministre_education=ministre_education,
+        qte_custom_entrainement=qte_custom,
+        tier_entrainement=tier_entrainement,
     )
 
     return render(
@@ -1347,8 +1368,15 @@ def troupes_academy(request):
             "tiers_choices": TIERS_TROUPES,
             "capacite_marche": capacite_marche,
             "preset_id": preset_id,
+            "nb_marches": nb_marches,
+            "bonus_vitesse_pct": bonus_vitesse_pct,
+            "ministre_education": ministre_education,
+            "tier_entrainement": tier_entrainement,
+            "qte_train_raw": qte_train_raw,
         },
     )
+
+
 
 from core.pet_engine import (
     CATALOGUE_14_PETS,

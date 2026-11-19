@@ -51,7 +51,182 @@
             <div class="text-[11px] text-slate-400">Inf / Cav / Arc</div>
         </div>
     </div>
+        <!-- ======================================================================= -->
+    <!-- SIMULATEUR MULTI-MARCHES BEAR HUNT (1 LEADER + N JOINERS)               -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🐻 Optimisation Chasse à l'Ours</span>
+                <h2 class="text-lg font-bold text-white">Simulateur Multi-Marches Bear Hunt ({{ bilan.bear_multimarches.nb_marches }} files simultanées)</h2>
+            </div>
 
+            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+                <input type="hidden" name="cap" value="{{ capacite_marche }}">
+                <input type="hidden" name="preset" value="{{ preset_id }}">
+                <label class="text-slate-400">Nombre de marches :</label>
+                <select name="marches" onchange="this.form.submit()" class="font-bold">
+                    <option value="4" {% if nb_marches == 4 %}selected{% endif %}>4 marches (1 Lead + 3 Joiners)</option>
+                    <option value="5" {% if nb_marches == 5 %}selected{% endif %}>5 marches (1 Lead + 4 Joiners)</option>
+                    <option value="6" {% if nb_marches == 6 %}selected{% endif %}>6 marches (1 Lead + 5 Joiners)</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Bilan des réserves nécessaires pour déployer les N marches pleines -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
+                <div class="text-slate-400">🏹 Archers requis ({{ bilan.bear_multimarches.nb_marches }} marches)</div>
+                <div class="text-base font-extrabold text-amber-400 mt-0.5">{{ bilan.bear_multimarches.besoin_arc|intcomma }}</div>
+                <div class="text-[11px] mt-0.5 {% if bilan.bear_multimarches.manque_arc == 0 %}text-emerald-400{% else %}text-rose-400 font-bold{% endif %}">
+                    {% if bilan.bear_multimarches.manque_arc == 0 %}✅ Réserve suffisante{% else %}⚠️ Manque {{ bilan.bear_multimarches.manque_arc|intcomma }} Archers{% endif %}
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
+                <div class="text-slate-400">🐎 Cavaliers requis</div>
+                <div class="text-base font-extrabold text-white mt-0.5">{{ bilan.bear_multimarches.besoin_cav|intcomma }}</div>
+                <div class="text-[11px] mt-0.5 {% if bilan.bear_multimarches.manque_cav == 0 %}text-emerald-400{% else %}text-rose-400 font-bold{% endif %}">
+                    {% if bilan.bear_multimarches.manque_cav == 0 %}✅ Réserve suffisante{% else %}⚠️ Manque {{ bilan.bear_multimarches.manque_cav|intcomma }} Cavaliers{% endif %}
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
+                <div class="text-slate-400">🛡️ Infanterie requise</div>
+                <div class="text-base font-extrabold text-white mt-0.5">{{ bilan.bear_multimarches.besoin_inf|intcomma }}</div>
+                <div class="text-[11px] mt-0.5 {% if bilan.bear_multimarches.manque_inf == 0 %}text-emerald-400{% else %}text-rose-400 font-bold{% endif %}">
+                    {% if bilan.bear_multimarches.manque_inf == 0 %}✅ Réserve suffisante{% else %}⚠️ Manque {{ bilan.bear_multimarches.manque_inf|intcomma }} Infanterie{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau des marches prêtes à enregistrer en presets en jeu -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">Preset</th>
+                        <th class="py-2.5 pr-4">Héros de tête</th>
+                        <th class="py-2.5 pr-4">🛡️ Inf</th>
+                        <th class="py-2.5 pr-4">🐎 Cav</th>
+                        <th class="py-2.5 pr-4">🏹 Arc</th>
+                        <th class="py-2.5">Remplissage</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for m in bilan.bear_multimarches.marches %}
+                    <tr>
+                        <td class="py-3 pr-4 font-bold {% if m.numero == 1 %}text-amber-400{% else %}text-white{% endif %}">
+                            {{ m.role }}
+                        </td>
+                        <td class="py-3 pr-4">
+                            <div class="font-bold text-slate-200">{{ m.hero_lead }}</div>
+                            {% if m.alerte_hero %}
+                            <div class="text-[10px] text-rose-400 font-bold">{{ m.alerte_hero }}</div>
+                            {% endif %}
+                        </td>
+                        <td class="py-3 pr-4 text-slate-300">{{ m.inf|intcomma }}</td>
+                        <td class="py-3 pr-4 text-slate-300">{{ m.cav|intcomma }}</td>
+                        <td class="py-3 pr-4 font-extrabold text-amber-400">{{ m.arc|intcomma }}</td>
+                        <td class="py-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold {% if m.taux_remplissage >= 100 %}bg-emerald-500/15 text-emerald-400{% else %}bg-rose-500/15 text-rose-400{% endif %}">
+                                {{ m.taux_remplissage }}% ({{ m.total|intcomma }})
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+        <!-- ======================================================================= -->
+    <!-- CALCULATEUR DE VITESSE D'ENTRAÎNEMENT & ACCÉLÉRATEURS                   -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">⏱️ Temps Réel & KvK Jour 3</span>
+                <h2 class="text-lg font-bold text-white">Calculateur de Vitesse d'Entraînement & Accélérateurs</h2>
+            </div>
+
+            <form method="get" class="flex flex-wrap items-center gap-2.5 text-xs">
+                <input type="hidden" name="cap" value="{{ capacite_marche }}">
+                <input type="hidden" name="preset" value="{{ preset_id }}">
+                <input type="hidden" name="marches" value="{{ nb_marches }}">
+
+                <div>
+                    <label class="text-slate-400 mr-1">Vitesse base (%) :</label>
+                    <input type="number" name="vitesse" value="{{ bonus_vitesse_pct|floatformat:0 }}" min="0" step="5"
+                           class="w-20 font-bold text-white text-center" title="Tech Académie + VIP + Maîtres + Familiers + Île">
+                </div>
+
+                <div>
+                    <label class="text-slate-400 mr-1">Tier :</label>
+                    <select name="tier_train" class="font-bold">
+                        {% for tr in tiers_choices %}
+                        <option value="{{ tr }}" {% if tr == tier_entrainement %}selected{% endif %}>{{ tr }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="text-slate-400 mr-1">Quantité :</label>
+                    <input type="number" name="qte_train" value="{{ qte_train_raw }}" min="0" step="1000"
+                           placeholder="Auto ({{ bilan.calc_entrainement.unites|intcomma }})"
+                           class="w-36 font-bold text-amber-400">
+                </div>
+
+                <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141A27] border border-slate-800 text-slate-200 cursor-pointer">
+                    <input type="hidden" name="ministre" value="0">
+                    <input type="checkbox" name="ministre" value="1" {% if ministre_education %}checked{% endif %} class="accent-amber-400">
+                    <span>Ministre Éducation (+50%)</span>
+                </label>
+
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                    Estimer
+                </button>
+            </form>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">Unités à former ({{ bilan.calc_entrainement.tier }})</div>
+                <div class="text-2xl font-extrabold text-white">{{ bilan.calc_entrainement.unites|intcomma }}</div>
+                <div class="text-[11px] text-slate-400">
+                    {% if qte_train_raw %}Quantité personnalisée{% else %}Manque total Bear Hunt{% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">Bonus Total Appliqué</div>
+                <div class="text-2xl font-extrabold text-sky-400">+{{ bilan.calc_entrainement.bonus_total_pct }}%</div>
+                <div class="text-[11px] text-slate-400">
+                    Base {{ bilan.calc_entrainement.bonus_base_pct }}% {% if bilan.calc_entrainement.ministre_education %}+ 50% Ministre{% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">Accélérateurs Requis</div>
+                <div class="text-2xl font-extrabold text-amber-400">{{ bilan.calc_entrainement.jours_reels }} j.</div>
+                <div class="text-[11px] text-emerald-400 font-bold">
+                    Économie Ministre : {{ bilan.calc_entrainement.economie_ministre_jours }} j.
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">Verdict Stock Sac</div>
+                <div class="text-2xl font-extrabold {% if bilan.calc_entrainement.couvert %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                    {% if bilan.calc_entrainement.couvert %}✅ Couvert{% else %}-{{ bilan.calc_entrainement.manque_acc_jours }} j.{% endif %}
+                </div>
+                <div class="text-[11px] text-slate-400">
+                    En sac : {{ bilan.jours_acc_dispo }} j. (Entraînement + Univ.)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
     <!-- ======================================================================= -->
     <!-- SIMULATEUR DE MARCHE EXACTE & RÈGLE DES 5 000 INFANTERIE                -->
     <!-- ======================================================================= -->
@@ -121,6 +296,8 @@
             <span class="text-slate-400">{{ bilan.preset_actif.note }}</span>
         </div>
     </div>
+
+    
 
         <!-- ======================================================================= -->
     <!-- GESTION DES 3 CASERNES & PROMOTIONS KVK                                 -->
