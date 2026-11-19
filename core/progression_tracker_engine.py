@@ -46,8 +46,8 @@ DETAILS_OBJECTIFS_PILIERS = {
         "titre": "Troop Power (Effectifs & Tiers)",
         "icone": "⚔️",
         "jour_optimal": "Strongest Governor Jours 4 & 6 · KvK Prep Jour 3",
-        "lien_outil": "/events/kvk/",
-        "nom_outil": "Planificateur KvK Prep",
+        "lien_outil": "/troupes/",
+        "nom_outil": "⚔️ Gérer mes Troupes & Formations",
         "objectifs_rang_s": (
             "Promouvoir toutes les troupes de tiers inférieurs (T6–T9) vers votre tiers maximal (T10 / T11).",
             "Maintenir la production continue des 3 casernes avec une répartition équilibrée (50% Inf / 20% Cav / 30% Arch).",

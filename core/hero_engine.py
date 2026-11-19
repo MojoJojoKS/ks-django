@@ -192,8 +192,9 @@ def calculer_cout_objectif_hero(
     arme_actuelle: int,
     arme_cible: int,
     stocks: dict[str, int],
+    eclats_specifiques: int = 0,
 ) -> dict:
-    """Calcule le coût cumulé en éclats et widgets entre l'état actuel et l'objectif visé."""
+    """Calcule le coût cumulé en éclats (nominatifs + génériques) et widgets vers l'objectif visé."""
     eclats_req = 0
     cur_et = round(float(etoiles_actuelles), 1)
     cible_et = round(max(cur_et, min(5.0, float(etoiles_cible))), 1)
@@ -213,20 +214,25 @@ def calculer_cout_objectif_hero(
     rarete = meta.get("rarete", "Mythique")
 
     if rarete == "Épique":
-        stock_dispo = int(stocks.get("eclats_violet", 0))
+        stock_gen = int(stocks.get("eclats_violet", 0))
     elif rarete == "Rare":
-        stock_dispo = int(stocks.get("eclats_bleu", 0))
+        stock_gen = int(stocks.get("eclats_bleu", 0))
     else:
-        stock_dispo = int(stocks.get("eclats_or", 0))
+        stock_gen = int(stocks.get("eclats_or", 0))
 
-    manque_eclats = max(0, eclats_req - stock_dispo)
+    spec_dispo = max(0, int(eclats_specifiques))
+    total_dispo = spec_dispo + stock_gen
+    spec_utilises = min(eclats_req, spec_dispo)
+    gen_utilises = max(0, eclats_req - spec_utilises)
+    manque_eclats = max(0, eclats_req - total_dispo)
 
     return {
         "rarete": rarete,
         "etoiles_cible": cible_et,
         "arme_cible": a_cib,
         "eclats_requis": eclats_req,
-        "stock_dispo": stock_dispo,
+        "spec_utilises": spec_utilises,
+        "gen_utilises": gen_utilises,
         "manque_eclats": manque_eclats,
         "couvert": manque_eclats == 0,
         "widgets_requis": widgets_req,
@@ -267,6 +273,7 @@ def construire_tableau_bord_heros(
         tier_garrison = meta.get("garrison", "B")
         tier_bear = meta.get("bear", "D")
         alerte_bear_4s = (tier_bear == "S+") and actif and (etoiles < 4.0)
+        eclats_spec = int(getattr(h, "eclats_specifiques", 0) or 0)
 
         item = {
             "id": h.id,
@@ -280,6 +287,7 @@ def construire_tableau_bord_heros(
             "etoiles": etoiles,
             "niveau": niveau,
             "arme": arme,
+            "eclats_specifiques": eclats_spec,
             "tier_rally": tier_rally,
             "tier_garrison": tier_garrison,
             "tier_bear": tier_bear,
@@ -288,6 +296,7 @@ def construire_tableau_bord_heros(
             "disponible_serveur": disponible_serveur,
             "alerte_bear_4s": alerte_bear_4s,
         }
+
         fiches.append(item)
         if actif and disponible_serveur and rarete in ("Mythique", "Épique"):
             sim_actifs.append(dict(item))
@@ -340,17 +349,22 @@ def construire_tableau_bord_heros(
         candidats.sort(key=lambda x: x[0], reverse=True)
         _, best_idx, best_h, pas = candidats[0]
         cout_req = pas["eclats"]
+        spec_dispo_h = sim_actifs[best_idx]["eclats_specifiques"]
+        spec_pris = min(cout_req, spec_dispo_h)
+        gen_requis = cout_req - spec_pris
 
         if best_h["est_mythique"]:
-            faisable = dispo_or >= cout_req
-            manque = max(0, cout_req - dispo_or)
+            faisable = dispo_or >= gen_requis
+            manque = max(0, gen_requis - dispo_or)
             if faisable:
-                dispo_or -= cout_req
+                dispo_or -= gen_requis
+                sim_actifs[best_idx]["eclats_specifiques"] -= spec_pris
         else:
-            faisable = dispo_violet >= cout_req
-            manque = max(0, cout_req - dispo_violet)
+            faisable = dispo_violet >= gen_requis
+            manque = max(0, gen_requis - dispo_violet)
             if faisable:
-                dispo_violet -= cout_req
+                dispo_violet -= gen_requis
+                sim_actifs[best_idx]["eclats_specifiques"] -= spec_pris
 
         sim_actifs[best_idx]["etoiles"] = pas["vers"]
         etapes.append({
@@ -363,6 +377,8 @@ def construire_tableau_bord_heros(
             "de": pas["de"],
             "vers": pas["vers"],
             "cout_eclats": cout_req,
+            "spec_pris": spec_pris,
+            "gen_requis": gen_requis,
             "faisable": faisable,
             "manque": manque,
             "debloque": pas["debloque"],

@@ -16,6 +16,9 @@ from core.progression_tracker_engine import (
 
 from core.master_engine import ORDRES_PRIORITE_GUIDE, charger_referentiel_masters, construire_tableau_bord_masters
 
+from core.hero_engine import evaluer_generation_serveur
+from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
+
 from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
 from core.research_engine import (
     charger_referentiel_recherches,
@@ -28,6 +31,7 @@ from .models import (
     HeroJoueur,
     OrientationRechercheJoueur,
     PetJoueur,
+    TroupeJoueur,
 )
 from core.hero_engine import (
     CATALOGUE_37_HEROS,
@@ -1046,25 +1050,16 @@ def heros_academy(request):
                 etoiles_val = float(str(request.POST.get("etoiles") or "0").replace(",", "."))
                 hero_obj.etoiles = max(0.0, min(5.0, round(etoiles_val * 2) / 2))
                 hero_obj.equipement_exclusif = max(0, min(10, int(request.POST.get("arme") or 0)))
+                hero_obj.eclats_specifiques = max(0, int(request.POST.get("eclats_specifiques") or 0))
                 hero_obj.save()
-                messages.success(request, f"✅ Fiche de « {hero_obj.nom} » mise à jour !")
-            return redirect(f"{request.path}?sel={hid}")
 
-        elif action == "save_stocks":
-            for nom_it, champ in (
-                ("Éclats Héros Mythique (Or)", "eclats_or"),
-                ("Éclats Héros Épique (Violet)", "eclats_violet"),
-                ("Éclats Héros Rare (Bleu)", "eclats_bleu"),
-                ("Gemmes (Hero Roulette - 1500/tirage)", "gemmes"),
-            ):
-                val_s = max(0, int(request.POST.get(champ) or 0))
                 InventaireItem.objects.update_or_create(
                     joueur=request.user,
-                    item=nom_it,
-                    defaults={"categorie": "Héros", "stock_actuel": val_s},
+                    item=f"Éclats — {hero_obj.nom}",
+                    defaults={"categorie": "Héros", "stock_actuel": hero_obj.eclats_specifiques},
                 )
-            messages.success(request, "✅ Stocks d'éclats et gemmes enregistrés !")
-            return redirect(request.path)
+                messages.success(request, f"✅ Fiche de « {hero_obj.nom} » mise à jour !")
+            return redirect(f"{request.path}?sel={hid}")
 
         elif action == "valider_etape_hero":
             hid = request.POST.get("hero_id")
@@ -1072,17 +1067,37 @@ def heros_academy(request):
             cout_ec = max(0, int(request.POST.get("cout_eclats") or 0))
             item_sac = request.POST.get("item_sac", "")
             hero_obj = HeroJoueur.objects.filter(joueur=request.user, id=hid).first()
-            inv_obj = request.user.inventaire_items.filter(item=item_sac).first()
+            inv_gen = request.user.inventaire_items.filter(item=item_sac).first()
 
-            if hero_obj and inv_obj and inv_obj.stock_actuel >= cout_ec:
-                hero_obj.etoiles = vers_et
-                hero_obj.save(update_fields=["etoiles"])
-                inv_obj.stock_actuel = max(0, inv_obj.stock_actuel - cout_ec)
-                inv_obj.save(update_fields=["stock_actuel"])
-                messages.success(request, f"🎉 {hero_obj.nom} est passé à {vers_et:.1f}⭐ (-{cout_ec} éclats) !")
-            else:
-                messages.error(request, "❌ Stock d'éclats insuffisant pour valider cette étape.")
+            if hero_obj:
+                spec_dispo = hero_obj.eclats_specifiques
+                gen_dispo = inv_gen.stock_actuel if inv_gen else 0
+
+                if spec_dispo + gen_dispo >= cout_ec:
+                    spec_pris = min(cout_ec, spec_dispo)
+                    gen_pris = cout_ec - spec_pris
+
+                    hero_obj.etoiles = vers_et
+                    hero_obj.eclats_specifiques = max(0, spec_dispo - spec_pris)
+                    hero_obj.save(update_fields=["etoiles", "eclats_specifiques"])
+
+                    InventaireItem.objects.update_or_create(
+                        joueur=request.user,
+                        item=f"Éclats — {hero_obj.nom}",
+                        defaults={"categorie": "Héros", "stock_actuel": hero_obj.eclats_specifiques},
+                    )
+                    if inv_gen and gen_pris > 0:
+                        inv_gen.stock_actuel = max(0, gen_dispo - gen_pris)
+                        inv_gen.save(update_fields=["stock_actuel"])
+
+                    messages.success(
+                        request,
+                        f"🎉 {hero_obj.nom} est passé à {vers_et:.1f}⭐ ({spec_pris} nominatifs + {gen_pris} génériques) !",
+                    )
+                else:
+                    messages.error(request, "❌ Stock total d'éclats (nominatifs + génériques) insuffisant.")
             return redirect(f"{request.path}?sel={hid}")
+
 
     # 3. Lecture du serveur, des stocks et des filtres GET
     config_srv = ConfigurationServeur.objects.first()
@@ -1133,7 +1148,9 @@ def heros_academy(request):
             arme_actuelle=hero_actif["arme"],
             arme_cible=arme_cible,
             stocks=stocks,
+            eclats_specifiques=hero_actif.get("eclats_specifiques", 0),
         )
+
 
     return render(
         request,
@@ -1148,5 +1165,80 @@ def heros_academy(request):
             "strategie_choisie": strategie,
             "afficher_futurs": afficher_futurs,
             "simu_objectif": simu_objectif,
+        },
+    )
+
+@login_required
+def troupes_academy(request):
+    """Page dédiée aux Troupes, Promotions KvK et Formations Tactiques par Génération."""
+    from apps.accounts.models import InventaireItem
+    from apps.alliance.models import ConfigurationServeur
+
+    for classe_nom in ("Infanterie", "Cavalerie", "Archers"):
+        TroupeJoueur.objects.get_or_create(joueur=request.user, classe=classe_nom)
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_casernes":
+            for t in request.user.troupes.all():
+                tier_val = request.POST.get(f"tier_{t.id}", t.tier_actuel)
+                if tier_val in TIERS_TROUPES:
+                    t.tier_actuel = tier_val
+                t.effectif_total = max(0, int(request.POST.get(f"eff_{t.id}") or 0))
+                t.qte_a_promouvoir = max(0, int(request.POST.get(f"prom_{t.id}") or 0))
+                t.save()
+            messages.success(request, "✅ Effectifs des 3 casernes et files de promotion enregistrés !")
+            return redirect(request.path)
+
+        elif action == "save_stocks":
+            for nom_it, champ in (
+                ("Accélérateurs Entraînement (min)", "accel_entrainement"),
+                ("Accélérateurs Universels (min)", "accel_universel"),
+            ):
+                val_s = max(0, int(request.POST.get(champ) or 0))
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item=nom_it,
+                    defaults={"categorie": "Accélérateurs", "stock_actuel": val_s},
+                )
+            messages.success(request, "✅ Stocks d'accélérateurs enregistrés !")
+            return redirect(request.path)
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_gen = evaluer_generation_serveur(age_srv, kid_srv)
+
+    try:
+        capacite_marche = max(10_000, int(request.GET.get("cap") or 150_000))
+    except ValueError:
+        capacite_marche = 150_000
+    preset_id = request.GET.get("preset") or "bear_rally"
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    stocks = {
+        "accel_entrainement": inv_map.get("Accélérateurs Entraînement (min)", 0),
+        "accel_universel": inv_map.get("Accélérateurs Universels (min)", 0),
+    }
+
+    bilan = construire_tableau_bord_troupes(
+        troupes_qs=request.user.troupes.all(),
+        stocks=stocks,
+        gen_serveur=radar_gen["gen_actuelle"],
+        capacite_marche=capacite_marche,
+        preset_id=preset_id,
+    )
+
+    return render(
+        request,
+        "progression/troupes.html",
+        {
+            "radar_gen": radar_gen,
+            "bilan": bilan,
+            "stocks": stocks,
+            "tiers_choices": TIERS_TROUPES,
+            "capacite_marche": capacite_marche,
+            "preset_id": preset_id,
         },
     )

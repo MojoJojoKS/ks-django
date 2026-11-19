@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Troupes, Formations & Promotions — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Troupes · Ratios par Génération, Contres PvP & Promotions KvK
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">⚔️ Troupes & Formations Tactiques</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Calculez vos compositions exactes selon la génération active de votre royaume (<strong>Gen {{ radar_gen.gen_actuelle }}</strong>) et préparez vos promotions pour le <strong>Jour 3 KvK Prep</strong>.
+            </p>
+        </div>
+
+        <a href="{% url 'progression:dashboard' %}" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">
+            ← Retour au Tableau de Bord
+        </a>
+    </div>
+
+    <!-- KPIs Casernes & Promotions -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Effectif Total Cumulé</div>
+            <div class="text-2xl font-extrabold text-white">{{ bilan.total_unites|intcomma }}</div>
+            <div class="text-[11px] text-amber-400 font-bold">~{{ bilan.puissance_estimee|intcomma }} pts estimés</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Unités à Promouvoir (T-1)</div>
+            <div class="text-2xl font-extrabold text-amber-400">{{ bilan.total_a_promouvoir|intcomma }}</div>
+            <div class="text-[11px] text-slate-400">Temps requis : {{ bilan.jours_promo_totaux }} jours</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Accél. Entraînement + Univ.</div>
+            <div class="text-2xl font-extrabold text-white">{{ bilan.jours_acc_dispo }} j.</div>
+            <div class="text-[11px] {% if bilan.couverture_promo_ok %}text-emerald-400 font-bold{% else %}text-rose-400{% endif %}">
+                {% if bilan.couverture_promo_ok %}✅ Promotions couvertes{% else %}⏳ Stock partiel{% endif %}
+            </div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Ratio Rallye Gen {{ radar_gen.gen_actuelle }}</div>
+            <div class="text-2xl font-extrabold text-emerald-400">
+                {% if radar_gen.gen_actuelle >= 4 %}1 / 10 / 89{% elif radar_gen.gen_actuelle == 3 %}10 / 10 / 80{% elif radar_gen.gen_actuelle == 2 %}10 / 20 / 70{% else %}10 / 30 / 60{% endif %}
+            </div>
+            <div class="text-[11px] text-slate-400">Inf / Cav / Arc</div>
+        </div>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- SIMULATEUR DE MARCHE EXACTE & RÈGLE DES 5 000 INFANTERIE                -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-5 border-amber-400">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧮 Calculateur de Marche</span>
+                <h2 class="text-lg font-bold text-white">Répartition exacte de vos soldats (Inf / Cav / Arc)</h2>
+            </div>
+
+            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+                <div>
+                    <label class="text-slate-400 mr-1">Capacité de marche :</label>
+                    <input type="number" name="cap" value="{{ capacite_marche }}" min="10000" step="5000" class="w-28 font-bold text-white">
+                </div>
+                <select name="preset" onchange="this.form.submit()" class="font-bold">
+                    {% for pr in bilan.catalogue_formations %}
+                    <option value="{{ pr.id }}" {% if pr.id == preset_id %}selected{% endif %}>
+                        {{ pr.nom }} ({{ pr.ratio_str }})
+                    </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                    Calculer
+                </button>
+            </form>
+        </div>
+
+        {% if bilan.simulation_marche.alerte_plancher %}
+        <div class="p-3.5 rounded-xl bg-[#141A27] border border-amber-400 text-xs text-slate-200">
+            <strong class="text-amber-400">⚠️ Règle du plancher de 5 000 Infanterie appliquée :</strong>
+            Avec une marche de {{ capacite_marche|intcomma }}, 1% d'Infanterie représentait moins de 5 000 soldats. Le calculateur a verrouillé <strong>5 000 Infanterie</strong> (ratio effectif <strong>{{ bilan.simulation_marche.ratio_affiche }}</strong>) pour éviter la pénalité de dégâts et activer les passifs de votre héros Infanterie.
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">🛡️ Infanterie ({{ bilan.preset_actif.r_inf }}%)</div>
+                <div class="text-2xl font-extrabold text-white">{{ bilan.simulation_marche.infanterie.requis|intcomma }}</div>
+                <div class="text-[11px] {% if bilan.simulation_marche.infanterie.manque == 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                    En caserne : {{ bilan.simulation_marche.infanterie.dispo|intcomma }}
+                    {% if bilan.simulation_marche.infanterie.manque > 0 %}(Manque {{ bilan.simulation_marche.infanterie.manque|intcomma }}){% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">🐎 Cavalerie ({{ bilan.preset_actif.r_cav }}%)</div>
+                <div class="text-2xl font-extrabold text-white">{{ bilan.simulation_marche.cavalerie.requis|intcomma }}</div>
+                <div class="text-[11px] {% if bilan.simulation_marche.cavalerie.manque == 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                    En caserne : {{ bilan.simulation_marche.cavalerie.dispo|intcomma }}
+                    {% if bilan.simulation_marche.cavalerie.manque > 0 %}(Manque {{ bilan.simulation_marche.cavalerie.manque|intcomma }}){% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                <div class="text-slate-400">🏹 Archers ({{ bilan.preset_actif.r_arc }}%)</div>
+                <div class="text-2xl font-extrabold text-amber-400">{{ bilan.simulation_marche.archers.requis|intcomma }}</div>
+                <div class="text-[11px] {% if bilan.simulation_marche.archers.manque == 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+                    En caserne : {{ bilan.simulation_marche.archers.dispo|intcomma }}
+                    {% if bilan.simulation_marche.archers.manque > 0 %}(Manque {{ bilan.simulation_marche.archers.manque|intcomma }}){% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#090D16] border border-slate-800 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span><strong class="text-amber-400">Héros recommandés :</strong> {{ bilan.preset_actif.heros_conseilles }}</span>
+            <span class="text-slate-400">{{ bilan.preset_actif.note }}</span>
+        </div>
+    </div>
+
+        <!-- ======================================================================= -->
+    <!-- GESTION DES 3 CASERNES & PROMOTIONS KVK                                 -->
+    <!-- ======================================================================= -->
+    <form method="post" class="card-surface rounded-2xl p-6 space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_casernes">
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🏰 Casernes & Entraînement</span>
+                <h2 class="text-lg font-bold text-white">Effectifs actifs & File de Promotion (SG Jours 4/6 · KvK Jour 3)</h2>
+            </div>
+            <span class="text-xs text-amber-400 font-bold">💡 Activez Ministre de l'Éducation avant de promouvoir</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            {% for c in bilan.casernes %}
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-extrabold text-white">{{ c.classe }}</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold">{{ c.tier }}</span>
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Tier actuel</label>
+                    <select name="tier_{{ c.id }}" class="w-full">
+                        {% for tr in tiers_choices %}
+                        <option value="{{ tr }}" {% if tr == c.tier %}selected{% endif %}>{{ tr }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Effectif total entraîné</label>
+                    <input type="number" name="eff_{{ c.id }}" value="{{ c.effectif }}" min="0" class="w-full font-bold text-white">
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Unités T-1 à promouvoir</label>
+                    <input type="number" name="prom_{{ c.id }}" value="{{ c.a_promouvoir }}" min="0" class="w-full">
+                    <div class="text-[10px] text-slate-400 mt-1">Temps promo estimé : ~{{ c.jours_promo }} jour(s)</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
+                💾 Enregistrer mes effectifs & promotions
+            </button>
+        </div>
+    </form>
+
+    <!-- ======================================================================= -->
+    <!-- TABLEAU DES PRESETS PAR MODE DE BATAILLE                                -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-4">
+        <div>
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📐 Référentiel Kingshot Mastery</span>
+            <h2 class="text-lg font-bold text-white">Presets recommandés pour votre serveur (Gen {{ radar_gen.gen_actuelle }})</h2>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">Mode / Situation</th>
+                        <th class="py-2.5 pr-4">Ratio (Inf/Cav/Arc)</th>
+                        <th class="py-2.5 pr-4">Note Tactique</th>
+                        <th class="py-2.5">Simuler</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for f in bilan.catalogue_formations %}
+                    <tr>
+                        <td class="py-3 pr-4">
+                            <div class="font-bold text-white">{{ f.nom }}</div>
+                            <div class="text-[10px] text-slate-400">{{ f.categorie }}</div>
+                        </td>
+                        <td class="py-3 pr-4 font-extrabold text-amber-400">{{ f.ratio_str }}</td>
+                        <td class="py-3 pr-4 text-slate-300">{{ f.note }}</td>
+                        <td class="py-3">
+                            <a href="?cap={{ capacite_marche }}&preset={{ f.id }}" class="px-3 py-1 rounded-lg bg-slate-800 text-amber-400 font-bold">
+                                Appliquer
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
