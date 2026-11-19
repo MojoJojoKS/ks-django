@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Familiers & Raffinage (Gen 1–7) — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- ======================================================================= -->
+    <!-- EN-TÊTE & FILTRES                                                       -->
+    <!-- ======================================================================= -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Cage aux Bêtes (TC 18 + Jour 55) · Gatekeepers, Avancements & Raffinage
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">🐺 Familiers (Pets · Gen 1 à Gen 7)</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Anticipez les <strong>Gatekeepers</strong> (Élan 15 → Lion · Rhinocéros 30 → Bison Puissant) et réservez vos avancements et <strong>Taming Marks</strong> pour les jours Familiers (KvK / Strongest Governor).
+            </p>
+        </div>
+
+        <form method="get" class="flex flex-wrap items-center gap-2 card-surface p-3 rounded-2xl text-xs">
+            {% if pet_actif %}<input type="hidden" name="sel" value="{{ pet_actif.id }}">{% endif %}
+
+            <select name="strategie" onchange="this.form.submit()" class="font-bold">
+                {% for st in strategies %}
+                <option value="{{ st }}" {% if st == strategie_choisie %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+            </select>
+
+            <label class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-200">
+                <input type="hidden" name="futurs" value="0">
+                <input type="checkbox" name="futurs" value="1" {% if afficher_futurs %}checked{% endif %} onchange="this.form.submit()">
+                Voir toutes les Gen (1–7)
+            </label>
+        </form>
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- RADAR TIMELINE SERVEUR                                                  -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-5 space-y-2 border-amber-400">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">
+                    📡 Radar Royaume #{{ radar_pets.kid }} · Jour {{ radar_pets.age_serveur }}
+                </span>
+                <h2 class="text-base font-extrabold text-white mt-0.5">
+                    {% if radar_pets.cage_ouverte %}
+                        Cage aux Bêtes débloquée — {{ bilan.nb_captures }} / {{ bilan.cartes|length }} familiers capturés
+                    {% else %}
+                        Cage aux Bêtes verrouillée (ouverture au Jour 55 · dans {{ radar_pets.jours_avant_cage }} j.)
+                    {% endif %}
+                </h2>
+            </div>
+
+            {% if radar_pets.prochaine_vague %}
+            <span class="px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-400/50 text-amber-400 text-xs font-extrabold">
+                ⏳ {{ radar_pets.prochaine_vague.label }} au Jour {{ radar_pets.prochaine_vague.jour }} (dans {{ radar_pets.prochaine_vague.reste }} j.)
+            </span>
+            {% else %}
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-extrabold">
+                🏆 Toutes les générations de familiers débloquées (Gen 1–7)
+            </span>
+            {% endif %}
+        </div>
+
+        {% for alerte in bilan.alertes_gatekeepers %}
+        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-xs text-rose-300 font-bold">
+            ⚠️ {{ alerte }}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- KPIs STOCKS EN SAC                                                      -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 text-xs">
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Pet Food</div>
+            <div class="text-lg font-extrabold text-white">{{ stocks.food|intcomma }}</div>
+            <div class="text-[10px] text-slate-400">Montée de niveaux</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Growth Manuals</div>
+            <div class="text-lg font-extrabold text-white">{{ stocks.manuals|intcomma }}</div>
+            <div class="text-[10px] text-slate-400">Paliers Niv. 10+</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Nutrient Potions</div>
+            <div class="text-lg font-extrabold text-white">{{ stocks.potions|intcomma }}</div>
+            <div class="text-[10px] text-slate-400">Paliers Niv. 30+</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Promotion Medallions</div>
+            <div class="text-lg font-extrabold text-amber-400">{{ stocks.medallions|intcomma }}</div>
+            <div class="text-[10px] text-slate-400">Goulot F2P (Niv. 50+)</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Common Marks</div>
+            <div class="text-lg font-extrabold text-sky-400">{{ stocks.common_marks|intcomma }}</div>
+            <div class="text-[10px] text-slate-400">Common → Rare</div>
+        </div>
+        <div class="card-surface rounded-2xl p-4 space-y-1">
+            <div class="text-slate-400">Advanced Marks</div>
+            <div class="text-lg font-extrabold text-purple-400">{{ stocks.adv_marks|intcomma }}</div>
+            <div class="text-[10px] text-slate-400">Rare → Mythic</div>
+        </div>
+    </div>
+
+    <!-- Mini-éditeur rapide des stocks en sac -->
+    <details class="card-surface rounded-2xl p-4 text-xs border-slate-800">
+        <summary class="font-bold text-amber-400 cursor-pointer">
+            🎒 Mettre à jour rapidement mes stocks Familiers (Nourriture / Manuels / Potions / Médaillons / Marks)
+        </summary>
+        <form method="post" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 items-end pt-3 mt-3 border-t border-slate-800">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="save_stocks">
+            <div><label class="block text-slate-400 mb-1">Pet Food</label><input type="number" name="food" value="{{ stocks.food }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Growth Manuals</label><input type="number" name="manuals" value="{{ stocks.manuals }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Nutrient Potions</label><input type="number" name="potions" value="{{ stocks.potions }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Medallions</label><input type="number" name="medallions" value="{{ stocks.medallions }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Common Marks</label><input type="number" name="common_marks" value="{{ stocks.common_marks }}" min="0" class="w-full"></div>
+            <div><label class="block text-slate-400 mb-1">Advanced Marks</label><input type="number" name="adv_marks" value="{{ stocks.adv_marks }}" min="0" class="w-full"></div>
+            <button type="submit" class="py-2 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold">💾 Enregistrer</button>
+        </form>
+    </details>
+
+        <!-- ======================================================================= -->
+    <!-- GRILLE DES 14 FAMILIERS (GAUCHE) + PANNEAU DE DÉTAIL (DROITE)           -->
+    <!-- ======================================================================= -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Grille des Familiers (7 colonnes) -->
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            {% for p in bilan.cartes %}
+            <a href="?strategie={{ strategie_choisie|urlencode }}&futurs={% if afficher_futurs %}1{% else %}0{% endif %}&sel={{ p.id }}"
+               class="block rounded-2xl p-3.5 transition border {% if pet_actif and pet_actif.id == p.id %}border-amber-400 bg-[#1B2234]{% elif p.capture %}border-slate-800 bg-[#141A27]{% else %}border-slate-800/60 bg-[#0D121D] opacity-70{% endif %}">
+
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 text-[10px] font-extrabold">
+                        Gen {{ p.gen }} · J{{ p.jour_unlock }}
+                    </span>
+                    {% if p.gatekeeper_pour %}
+                    <span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 text-[9px] font-extrabold">Gatekeeper</span>
+                    {% endif %}
+                </div>
+
+                <div class="text-center py-1.5">
+                    <div class="text-sm font-extrabold text-white">{{ p.nom_fr }}</div>
+                    <div class="text-[10px] text-amber-400 font-bold mt-0.5">{{ p.skill_nom }}</div>
+                </div>
+
+                <div class="mt-2 pt-2 border-t border-slate-800/80 text-center space-y-1">
+                    {% if p.capture %}
+                    <span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-400 font-bold text-[11px]">
+                        Lv. {{ p.niveau }} / {{ p.niv_max }} · Skill {{ p.skill_niveau }}
+                    </span>
+                    <div class="text-[10px] text-slate-400">Raffinage : {{ p.qualite_raffinage_max }}</div>
+                    {% elif not p.debloque_serveur %}
+                    <span class="inline-block px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">
+                        Serveur J{{ p.jour_unlock }} (-{{ p.jours_restants_serveur }}j)
+                    </span>
+                    {% elif not p.prerequis_ok %}
+                    <span class="inline-block px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 text-[10px] font-bold">
+                        🔒 {{ p.prerequis_msg }}
+                    </span>
+                    {% else %}
+                    <span class="inline-block px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
+                        Disponible à la capture
+                    </span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        <!-- Panneau Latéral d'Édition & Raffinage (5 colonnes) -->
+        {% if pet_actif %}
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-4 border-amber-400">
+            <div class="flex items-start justify-between">
+                <div>
+                    <h2 class="text-xl font-extrabold text-white">{{ pet_actif.nom_fr }}</h2>
+                    <div class="text-xs text-slate-400">
+                        Gen {{ pet_actif.gen }} · Déblocage Royaume Jour {{ pet_actif.jour_unlock }} · Max Lv. {{ pet_actif.niv_max }}
+                    </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold {% if pet_actif.capture %}bg-emerald-500/10 text-emerald-400{% else %}bg-slate-800 text-amber-400{% endif %}">
+                    {% if pet_actif.capture %}Lv. {{ pet_actif.niveau }}{% else %}Non capturé{% endif %}
+                </span>
+            </div>
+
+            <div class="p-3 rounded-xl bg-[#090D16] border border-slate-800 text-xs space-y-1.5">
+                <div class="font-bold text-amber-400">⚡ {{ pet_actif.skill_nom }} (Skill Niv. {{ pet_actif.skill_niveau }})</div>
+                <div class="text-slate-200">{{ pet_actif.skill_effet }}</div>
+                <div class="text-[11px] text-slate-400 pt-1 border-t border-slate-800">
+                    🎯 <strong class="text-white">Verdict Guide :</strong> {{ pet_actif.verdict }}
+                </div>
+                {% if pet_actif.prerequis_msg %}
+                <div class="text-[11px] text-rose-400 font-bold">🔒 {{ pet_actif.prerequis_msg }}</div>
+                {% endif %}
+            </div>
+
+            <form method="post" class="space-y-4 text-xs">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="save_pet">
+                <input type="hidden" name="pet_id" value="{{ pet_actif.id }}">
+
+                <div class="flex items-center justify-between p-3 rounded-xl bg-[#141A27] border border-slate-800">
+                    <label class="flex items-center gap-2 font-bold text-white">
+                        <input type="checkbox" name="capture" {% if pet_actif.capture %}checked{% endif %}>
+                        Familier capturé
+                    </label>
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-slate-400">Niveau</span>
+                        <input type="number" name="niveau_actuel" value="{{ pet_actif.niveau|default:1 }}" min="1" max="{{ pet_actif.niv_max }}" class="w-20 text-right font-bold">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Paliers d'Avancement (Skill +1 tous les 10 niv.)</div>
+                    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px;" class="text-center text-[10px]">
+                        {% for pal in pet_actif.paliers_10 %}
+                        <div class="p-1.5 rounded-lg border {% if pal.atteint %}bg-amber-500/10 border-amber-400 text-amber-400 font-bold{% else %}bg-[#141A27] border-slate-800 text-slate-400{% endif %}" title="{{ pal.materiaux }}">
+                            <div>Lv. {{ pal.level }}</div>
+                            <div class="text-[9px]">Skill {{ pal.skill_lvl }}</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase">Plafonds de Raffinage (6 stats)</span>
+                        <span class="text-[11px] font-bold text-amber-400">Max actuel : {{ pet_actif.qualite_raffinage_max }}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+                        <div class="p-2 rounded bg-[#090D16] border border-slate-800">
+                            <div class="text-purple-400 font-bold">Epic (Lv.40)</div>
+                            <div class="text-white font-extrabold mt-0.5">{{ pet_actif.caps_raffinage.epic }}</div>
+                        </div>
+                        <div class="p-2 rounded bg-[#090D16] border border-slate-800">
+                            <div class="text-amber-400 font-bold">Mythic (Lv.50)</div>
+                            <div class="text-white font-extrabold mt-0.5">{{ pet_actif.caps_raffinage.mythic }}</div>
+                        </div>
+                        <div class="p-2 rounded bg-[#090D16] border border-slate-800">
+                            <div class="text-rose-400 font-bold">Legendary</div>
+                            <div class="text-white font-extrabold mt-0.5">{{ pet_actif.caps_raffinage.legendary }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                    💾 Enregistrer {{ pet_actif.nom_fr }}
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- PLAN D'ACTION RECOMMANDÉ                                                -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-4">
+        <div>
+            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧭 Plan d'Action Recommandé</span>
+            <h2 class="text-lg font-bold text-white">Priorités Familiers pour votre Royaume (Jour {{ radar_pets.age_serveur }})</h2>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">#</th>
+                        <th class="py-2.5 pr-4">Familier</th>
+                        <th class="py-2.5 pr-4">Action</th>
+                        <th class="py-2.5 pr-4">Impact Stratégique</th>
+                        <th class="py-2.5">Timing Événement</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for r in bilan.roadmap %}
+                    <tr>
+                        <td class="py-3 pr-4 text-slate-400 font-bold">{{ r.priorite }}</td>
+                        <td class="py-3 pr-4 font-bold text-white">{{ r.pet }}</td>
+                        <td class="py-3 pr-4 text-amber-400 font-bold">{{ r.action }}</td>
+                        <td class="py-3 pr-4 text-slate-300">{{ r.raison }}</td>
+                        <td class="py-3 font-bold text-emerald-400">{{ r.timing }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

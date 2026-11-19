@@ -18,5 +18,6 @@ urlpatterns = [
     path("masters/", views.masters_academy, name="masters_academy"),
     path("heros/", views.heros_academy, name="heros_academy"),
     path("troupes/", views.troupes_academy, name="troupes_academy"),
+    path("pets/", views.pets_academy, name="pets_academy"),
 
 ]

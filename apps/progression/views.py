@@ -43,6 +43,14 @@ from core.hero_engine import (
     simuler_plan_heros,
 )
 
+from core.pet_engine import (
+    CATALOGUE_14_PETS,
+    STRATEGIES_PETS,
+    construire_tableau_bord_pets,
+    evaluer_timeline_pets_serveur,
+)
+
+
 from apps.alliance.models import ConfigurationServeur
 from core.master_engine import evaluer_disponibilite_masters_serveur
 
@@ -1240,5 +1248,115 @@ def troupes_academy(request):
             "tiers_choices": TIERS_TROUPES,
             "capacite_marche": capacite_marche,
             "preset_id": preset_id,
+        },
+    )
+
+from core.pet_engine import (
+    CATALOGUE_14_PETS,
+    STRATEGIES_PETS,
+    construire_tableau_bord_pets,
+    evaluer_timeline_pets_serveur,
+)
+
+
+@login_required
+def pets_academy(request):
+    """Page dédiée aux 14 Familiers (Gen 1 à Gen 7) : Timeline Serveur, Gatekeepers, Avancements & Raffinage."""
+    from apps.accounts.models import InventaireItem
+    from apps.alliance.models import ConfigurationServeur
+
+    # 1. Initialise les 14 familiers du référentiel pour ce joueur s'ils manquent
+    for p_meta in CATALOGUE_14_PETS:
+        PetJoueur.objects.get_or_create(
+            joueur=request.user,
+            pet_id=p_meta["id"],
+            defaults={
+                "nom_fr": p_meta["nom_fr"],
+                "generation": p_meta["gen"],
+                "debloque": False,
+                "niveau_actuel": 1,
+                "palier_avancement": 0,
+            },
+        )
+
+    # 2. Traitement des actions POST
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_pet":
+            pid = request.POST.get("pet_id", "").strip()
+            pet_obj = PetJoueur.objects.filter(joueur=request.user, pet_id=pid).first()
+            meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
+            if pet_obj and meta_p:
+                pet_obj.debloque = request.POST.get("capture") == "on"
+                niv_val = max(1, min(meta_p["niv_max"], int(request.POST.get("niveau_actuel") or 1)))
+                pet_obj.niveau_actuel = niv_val
+                pet_obj.palier_avancement = (niv_val // 10) * 10
+                pet_obj.save()
+                messages.success(request, f"✅ Fiche du familier « {pet_obj.nom_fr} » mise à jour !")
+            return redirect(f"{request.path}?sel={pid}")
+
+        elif action == "save_stocks":
+            for nom_it, champ in (
+                ("Nourriture de Familier (Pet Food)", "food"),
+                ("Manuels de Croissance (Growth Manuals)", "manuals"),
+                ("Potions Nutritives (Nutrient Potions)", "potions"),
+                ("Médaillons de Promotion (Promotion Medallions)", "medallions"),
+                ("Marques de Dressage Communes (Common Marks)", "common_marks"),
+                ("Marques de Dressage Avancées (Advanced Marks)", "adv_marks"),
+            ):
+                val_s = max(0, int(request.POST.get(champ) or 0))
+                InventaireItem.objects.update_or_create(
+                    joueur=request.user,
+                    item=nom_it,
+                    defaults={"categorie": "Familiers (Pets)", "stock_actuel": val_s},
+                )
+            messages.success(request, "✅ Stocks Familiers enregistrés !")
+            return redirect(request.path)
+
+    # 3. Lecture de la timeline serveur et des stocks
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_pets = evaluer_timeline_pets_serveur(age_srv, kid_srv)
+
+    strategie = request.GET.get("strategie") or STRATEGIES_PETS
+    afficher_futurs = request.GET.get("futurs") == "1"
+
+    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
+    stocks = {
+        "food": inv_map.get("Nourriture de Familier (Pet Food)", 0),
+        "manuals": inv_map.get("Manuels de Croissance (Growth Manuals)", 0),
+        "potions": inv_map.get("Potions Nutritives (Nutrient Potions)", 0),
+        "medallions": inv_map.get("Médaillons de Promotion (Promotion Medallions)", 0),
+        "common_marks": inv_map.get("Marques de Dressage Communes (Common Marks)", 0),
+        "adv_marks": inv_map.get("Marques de Dressage Avancées (Advanced Marks)", inv_map.get("Wild Marks", 0)),
+    }
+
+    bilan = construire_tableau_bord_pets(
+        pets_qs=request.user.pets.all(),
+        stocks=stocks,
+        age_serveur=age_srv,
+        strategie=strategie,
+        masquer_futurs=not afficher_futurs,
+    )
+
+    sel_id = request.GET.get("sel", "").lower()
+    pet_actif = next(
+        (c for c in bilan["cartes"] if c["id"] == sel_id),
+        bilan["cartes"] if bilan["cartes"] else None,
+    )
+
+    return render(
+        request,
+        "progression/pets.html",
+        {
+            "radar_pets": radar_pets,
+            "bilan": bilan,
+            "pet_actif": pet_actif,
+            "stocks": stocks,
+            "strategies": STRATEGIES_PETS,
+            "strategie_choisie": strategie,
+            "afficher_futurs": afficher_futurs,
         },
     )
