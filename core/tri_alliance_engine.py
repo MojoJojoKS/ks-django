@@ -98,12 +98,14 @@ def generer_plan_tri_alliance(
         }
 
     # Sélection des Callers (par choix R4/R5 ou les 2 plus forts par défaut)
-    lead_caller = next((j for j in tit_tries if j["uid"] == lead_caller_uid), tit_tries)
+    # Sélection des Callers (par choix R4/R5 ou les 2 plus forts par défaut)
+    lead_caller = next((j for j in tit_tries if j["uid"] == lead_caller_uid), tit_tries[0])
     reste_apres_lead = [j for j in tit_tries if j["uid"] != lead_caller["uid"]]
     backup_caller = next(
         (j for j in reste_apres_lead if j["uid"] == backup_caller_uid),
-        reste_apres_lead if reste_apres_lead else None,
+        reste_apres_lead[0] if reste_apres_lead else None,
     )
+
 
     # Répartition des combattants selon la puissance :
     # - Top 35% : Lane Anchors (tiennent les positions clés & Garnisons)

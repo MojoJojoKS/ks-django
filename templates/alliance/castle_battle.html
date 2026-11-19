@@ -1,0 +1,723 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Planificateur King's Castle Battle — KingTrack{% endblock %}
+
+{% block content %}
+<div x-data='{
+        recherche: "",
+        toutCocher(etat) {
+            document.querySelectorAll(".cb-castle").forEach(cb => cb.checked = etat);
+        }
+     }'
+     class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Samedi Bi-Hebdomadaire (5h · Victoire Instantanée 2h30) · Château & 4 Tourelles
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">👑 King's Castle Battle · Plan Tactique</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Synchronisez vos <strong>Double Rallyes (50/20/30 · 1–3s UTC)</strong>, verrouillez les <strong>4 Tourelles (60/20/20 · Saul/Gordon)</strong> et désignez votre futur Roi.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'alliance:coordination_swordland' %}"
+               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
+                ⚔️ Swordland Showdown
+            </a>
+            <a href="{% url 'alliance:coordination_tri_alliance' %}"
+               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
+                🛡️ Tri-Alliance Clash
+            </a>
+        </div>
+    </div>
+
+    <!-- Règles de Formation & Table d'Impact des 4 Tourelles -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">⚔️ Formations & Héros Officiels</h2>
+            <div class="p-3.5 rounded-xl bg-[#141A27] border border-amber-400/40 space-y-1">
+                <div class="font-extrabold text-amber-400">🔥 Rallyes d'Attaque : 50% Inf / 20% Cav / 30% Arc</div>
+                <p class="text-[11px] text-slate-300">Capitaine : meilleurs héros offensifs. Joiners : 50/20/30 avec meilleur héros expédition en Slot 1.</p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-[#141A27] border border-emerald-500/40 space-y-1">
+                <div class="font-extrabold text-emerald-400">🛡️ Garnison Château & Tourelles : 60% Inf / 20% Cav / 20% Arc</div>
+                <p class="text-[11px] text-slate-300">Empilement <strong>Saul</strong> (jusqu'à 2.24x Déf.) ou mix <strong>2 Saul + 2 Gordon</strong> (2.16x) + Howard. Renforts classiques <strong>SANS HÉROS</strong>.</p>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">🗼 Impact Stratégique des 4 Tourelles (2% Pertes / Cycle)</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2 pr-2">Tourelles Ennemies</th>
+                            <th class="py-2 pr-2">Pertes Château</th>
+                            <th class="py-2 pr-2">Action Requise</th>
+                            <th class="py-2">Bonus KvK</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for nb_t, taux, act, b_kvk in table_tourelles %}
+                        <tr>
+                            <td class="py-2 pr-2 font-extrabold text-white">{{ nb_t }} / 4</td>
+                            <td class="py-2 pr-2 font-bold {% if nb_t >= 3 %}text-rose-400{% elif nb_t == 0 %}text-emerald-400{% else %}text-amber-400{% endif %}">{{ taux }}</td>
+                            <td class="py-2 pr-2 text-slate-300">{{ act }}</td>
+                            <td class="py-2 text-sky-400 font-semibold">{{ b_kvk }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire de Sélection & Paramètres -->
+    <form method="post" class="card-surface rounded-2xl p-6 space-y-5 border-slate-800 text-xs">
+        {% csrf_token %}
+
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <select name="mode" class="font-bold text-white bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                    {% for code_m, label_m in modes %}
+                    <option value="{{ code_m }}" {% if code_m == mode_choisi %}selected{% endif %}>{{ label_m }}</option>
+                    {% endfor %}
+                </select>
+
+                <div>
+                    <label class="text-slate-400 mr-1">👑 Futur Roi :</label>
+                    <select name="futur_roi_uid" class="font-bold text-amber-400 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                        {% for m in roster_complet %}
+                        <option value="{{ m.uid }}" {% if m.uid == futur_roi_uid %}selected{% endif %}>{{ m.nom }} ({{ m.puissance_m }}M)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button type="button" @click="toutCocher(true)" class="px-3 py-2 rounded-xl bg-slate-800 text-emerald-400 font-bold">Tout cocher</button>
+                <button type="button" @click="toutCocher(false)" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold">Vider</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold shadow-lg transition">
+                    ⚡ Générer le Plan Château
+                </button>
+            </div>
+        </div>
+
+        <input type="text" x-model="recherche" placeholder="🔍 Filtrer un joueur du roster..."
+               class="w-full md:w-96 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+
+        <div class="max-h-64 overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 pr-1">
+            {% for m in roster_complet %}
+            <label x-show="recherche === '' || '{{ m.nom|lower }}'.includes(recherche.toLowerCase())"
+                   class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#141A27] border border-slate-800 cursor-pointer hover:border-amber-400/50">
+                <span class="flex items-center gap-2 truncate font-bold text-white">
+                    <input type="checkbox" name="membres_uids" value="{{ m.uid }}"
+                           {% if m.uid in uids_selectionnes %}checked{% endif %}
+                           class="cb-castle accent-amber-400 rounded">
+                    <span class="truncate">{{ m.nom }}</span>
+                </span>
+                <span class="text-amber-400 font-extrabold shrink-0">{{ m.puissance_m }}M</span>
+            </label>
+            {% endfor %}
+        </div>
+    </form>
+        <!-- ======================================================================= -->
+    <!-- MATRICE CAPITAINES x 5 CIBLES (W, N, E, S, C) & TOURELLES (1 COLONNE)   -->
+    <!-- ======================================================================= -->
+    <div id="castle-calc-root"
+         data-r1="{{ plan.rally_captains.0.joueur.nom|default:'Capitaine 1' }}"
+         data-r2="{{ plan.rally_captains.1.joueur.nom|default:'Capitaine 2' }}"
+         data-r3="{{ plan.rally_captains.2.joueur.nom|default:'Capitaine 3' }}"
+         class="space-y-6 text-xs">
+
+        <!-- CONTENEUR FLEX PLEINE LARGEUR : MATRICE (GAUCHE) + TOURELLES 1 COLONNE (DROITE) -->
+        <div class="flex flex-col md:flex-row gap-6 items-start w-full">
+
+                        <!-- GAUCHE : Capitaines & Colonnes W, N, E, S, C -->
+            <div class="flex-1 min-w-0 w-full card-surface rounded-2xl p-5 space-y-4 border-amber-400/40 overflow-x-auto">
+
+                <!-- En-tête + Contrôles Heure du premier Impact UTC -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                    <h2 class="text-base font-extrabold text-amber-400">⚔️ Capitaines de Double / Triple Rallye (1–3s UTC)</h2>
+
+                    <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                        <select id="cb-timer" onchange="recalculerCastleBattle()"
+                                class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-white font-bold">
+                            <option value="60">Timer 1m</option>
+                            <option value="180">Timer 3m</option>
+                            <option value="300" selected>Timer 5m</option>
+                        </select>
+
+                        <div class="flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1">
+                            <span class="text-slate-400">Écart :</span>
+                            <input type="number" id="cb-ecart" value="2" min="1" max="5" oninput="recalculerCastleBattle()"
+                                   style="background:transparent; color:#fbbf24;" class="w-8 font-extrabold text-center">
+                            <span class="text-slate-400">s</span>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 bg-slate-800 border border-amber-400/40 rounded-lg px-2.5 py-1">
+                            <span class="text-amber-300 font-bold">1er Impact :</span>
+                            <input type="text" id="cb-utc" oninput="recalculerCastleBattle()"
+                                   style="background:transparent; color:#ffffff;" class="w-16 font-mono font-extrabold text-center">
+                            <button type="button" onclick="calerUtcMaintenant(6)" class="text-amber-400 hover:underline font-extrabold" title="Caler sur UTC +6 min">UTC</button>
+                        </div>
+                                                <div class="flex items-center gap-1.5 bg-slate-800 border border-amber-400/40 rounded-lg px-2.5 py-1">
+                            <span class="text-amber-300 font-bold">1er Impact :</span>
+                            <input type="text" id="cb-utc" oninput="recalculerCastleBattle()"
+                                   style="background:transparent; color:#ffffff;" class="w-16 font-mono font-extrabold text-center">
+                            <button type="button" onclick="calerUtcMaintenant(6)" class="text-amber-400 hover:underline font-extrabold" title="Caler sur UTC +6 min">UTC</button>
+                        </div>
+
+                        <button type="button" onclick="departImmediatUtc(10)"
+                                style="background:#f43f5e; color:#ffffff;"
+                                class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] hover:opacity-90 transition"
+                                title="Caler l'impact pour que le 1er départ se fasse dans 10 secondes">
+                            🚀 Départ immédiat
+                        </button>
+
+                    </div>
+                </div>
+
+                <!-- Tableau Matriciel -->
+                <div class="space-y-3">
+
+                                        <!-- Barre des 5 boutons (Départ immédiat + Copie) côte à côte -->
+                    <div class="flex items-center gap-2.5">
+                        <div class="flex-1 min-w-0 flex items-center gap-1">
+                            <button type="button" onclick="departImmediatCible('W', 10)" title="Caler le 1er départ sur Tourelle Ouest (W) dans 10s"
+                                    style="background:#f43f5e; color:#ffffff;"
+                                    class="px-2 py-1.5 rounded-lg font-extrabold text-xs hover:opacity-90 transition shrink-0">
+                                🚀
+                            </button>
+                            <button type="button" onclick="copierCible('W', this)" title="Copier la synchro Tourelle Ouest (W)"
+                                    class="flex-1 min-w-0 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border border-slate-700 text-amber-400 font-extrabold text-xs text-center transition">
+                                📋 W
+                            </button>
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex items-center gap-1">
+                            <button type="button" onclick="departImmediatCible('N', 10)" title="Caler le 1er départ sur Tourelle Nord (N) dans 10s"
+                                    style="background:#f43f5e; color:#ffffff;"
+                                    class="px-2 py-1.5 rounded-lg font-extrabold text-xs hover:opacity-90 transition shrink-0">
+                                🚀
+                            </button>
+                            <button type="button" onclick="copierCible('N', this)" title="Copier la synchro Tourelle Nord (N)"
+                                    class="flex-1 min-w-0 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border border-slate-700 text-amber-400 font-extrabold text-xs text-center transition">
+                                📋 N
+                            </button>
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex items-center gap-1">
+                            <button type="button" onclick="departImmediatCible('E', 10)" title="Caler le 1er départ sur Tourelle Est (E) dans 10s"
+                                    style="background:#f43f5e; color:#ffffff;"
+                                    class="px-2 py-1.5 rounded-lg font-extrabold text-xs hover:opacity-90 transition shrink-0">
+                                🚀
+                            </button>
+                            <button type="button" onclick="copierCible('E', this)" title="Copier la synchro Tourelle Est (E)"
+                                    class="flex-1 min-w-0 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border border-slate-700 text-amber-400 font-extrabold text-xs text-center transition">
+                                📋 E
+                            </button>
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex items-center gap-1">
+                            <button type="button" onclick="departImmediatCible('S', 10)" title="Caler le 1er départ sur Tourelle Sud (S) dans 10s"
+                                    style="background:#f43f5e; color:#ffffff;"
+                                    class="px-2 py-1.5 rounded-lg font-extrabold text-xs hover:opacity-90 transition shrink-0">
+                                🚀
+                            </button>
+                            <button type="button" onclick="copierCible('S', this)" title="Copier la synchro Tourelle Sud (S)"
+                                    class="flex-1 min-w-0 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 border border-slate-700 text-amber-400 font-extrabold text-xs text-center transition">
+                                📋 S
+                            </button>
+                        </div>
+
+                        <div class="flex-1 min-w-0 flex items-center gap-1">
+                            <button type="button" onclick="departImmediatCible('C', 10)" title="Caler le 1er départ sur King's Castle (C) dans 10s"
+                                    style="background:#f43f5e; color:#ffffff;"
+                                    class="px-2 py-1.5 rounded-lg font-extrabold text-xs hover:opacity-90 transition shrink-0">
+                                🚀
+                            </button>
+                            <button type="button" onclick="copierCible('C', this)" title="Copier la synchro King's Castle (C)"
+                                    class="flex-1 min-w-0 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500 hover:text-white border border-rose-500/40 text-rose-400 font-extrabold text-xs text-center transition">
+                                📋 C
+                            </button>
+                        </div>
+                    </div>
+
+
+                    <!-- Conteneur des lignes de Rallyes (3 par défaut + ajouts dynamiques) -->
+                    <div id="rally-rows-container" class="space-y-3">
+                        {% for rc in plan.rally_captains %}
+                        <div class="rally-row p-3.5 rounded-xl bg-[#141A27] border border-slate-800 space-y-2.5 transition"
+                             data-role="{{ rc.role }}"
+                             data-joueur="{{ rc.joueur.nom }}"
+                             data-consigne="{{ rc.consigne }}">
+
+                            <!-- Ligne 1 : Titre + Joueur + Recommandation + Checkbox à droite -->
+                            <div class="flex items-center justify-between gap-3 border-b border-slate-800/80 pb-2">
+                                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                    <span class="font-extrabold text-white text-sm">
+                                        {{ rc.role }}
+                                    </span>
+                                    <span class="text-slate-600">•</span>
+                                    <span class="font-extrabold text-amber-400 text-sm">
+                                        {{ rc.joueur.nom }} <span class="font-semibold text-[11px] text-slate-400">({{ rc.joueur.puissance_m }}M)</span>
+                                    </span>
+                                    <span class="text-slate-600">•</span>
+                                    <span class="text-[11px] font-medium text-amber-300/90">
+                                        {{ rc.consigne }}
+                                    </span>
+                                </div>
+
+                                <label class="flex items-center gap-1.5 cursor-pointer shrink-0" title="Activer / désactiver ce joueur dans la synchro">
+                                    <input type="checkbox" checked onchange="recalculerCastleBattle()"
+                                           class="rally-active accent-amber-400 w-4 h-4 rounded cursor-pointer">
+                                </label>
+                            </div>
+
+                                                        <!-- Ligne 2 : Les 5 cases W, N, E, S, C -->
+                            <div class="flex items-center gap-2.5">
+                                <div class="flex-1 min-w-0 flex flex-col items-center justify-center p-1.5 rounded-lg bg-[#090D16] border border-slate-800 space-y-1">
+                                    <input type="number" step="0.5" min="0" value="15" oninput="recalculerCastleBattle()"
+                                           data-cible="W" style="background:#141A27; color:#f472b6;"
+                                           class="rally-time w-14 border border-slate-700 rounded text-center font-extrabold text-xs py-0.5">
+                                    <span data-out="W" class="rally-out font-mono text-[10px] font-bold text-emerald-400">--:--:--</span>
+                                </div>
+
+                                <div class="flex-1 min-w-0 flex flex-col items-center justify-center p-1.5 rounded-lg bg-[#090D16] border border-slate-800 space-y-1">
+                                    <input type="number" step="0.5" min="0" value="20" oninput="recalculerCastleBattle()"
+                                           data-cible="N" style="background:#141A27; color:#f472b6;"
+                                           class="rally-time w-14 border border-slate-700 rounded text-center font-extrabold text-xs py-0.5">
+                                    <span data-out="N" class="rally-out font-mono text-[10px] font-bold text-emerald-400">--:--:--</span>
+                                </div>
+
+                                <div class="flex-1 min-w-0 flex flex-col items-center justify-center p-1.5 rounded-lg bg-[#090D16] border border-slate-800 space-y-1">
+                                    <input type="number" step="0.5" min="0" value="15" oninput="recalculerCastleBattle()"
+                                           data-cible="E" style="background:#141A27; color:#f472b6;"
+                                           class="rally-time w-14 border border-slate-700 rounded text-center font-extrabold text-xs py-0.5">
+                                    <span data-out="E" class="rally-out font-mono text-[10px] font-bold text-emerald-400">--:--:--</span>
+                                </div>
+
+                                <div class="flex-1 min-w-0 flex flex-col items-center justify-center p-1.5 rounded-lg bg-[#090D16] border border-slate-800 space-y-1">
+                                    <input type="number" step="0.5" min="0" value="22" oninput="recalculerCastleBattle()"
+                                           data-cible="S" style="background:#141A27; color:#f472b6;"
+                                           class="rally-time w-14 border border-slate-700 rounded text-center font-extrabold text-xs py-0.5">
+                                    <span data-out="S" class="rally-out font-mono text-[10px] font-bold text-emerald-400">--:--:--</span>
+                                </div>
+
+                                <div class="flex-1 min-w-0 flex flex-col items-center justify-center p-1.5 rounded-lg bg-[#090D16] border border-slate-800 space-y-1">
+                                    <input type="number" step="0.5" min="0" value="12" oninput="recalculerCastleBattle()"
+                                           data-cible="C" style="background:#141A27; color:#f472b6;"
+                                           class="rally-time w-14 border border-slate-700 rounded text-center font-extrabold text-xs py-0.5">
+                                    <span data-out="C" class="rally-out font-mono text-[10px] font-bold text-emerald-400">--:--:--</span>
+                                </div>
+                            </div>
+
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Bouton d'ajout d'un rallye supplémentaire -->
+                    <div class="pt-1">
+                        <button type="button" onclick="ajouterLigneRally()"
+                                style="background:#1e293b; color:#fbbf24; border:1px dashed #fbbf24;"
+                                class="w-full py-2.5 rounded-xl font-extrabold text-xs hover:opacity-90 transition">
+                            + Ajouter un rally (Roster ou saisie manuelle)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- DROITE : Garnisons des 4 Tourelles sur une seule colonne -->
+            <div style="width: 300px; min-width: 280px;"
+                 class="w-full shrink-0 card-surface rounded-2xl p-5 space-y-3 border-emerald-500/30">
+                <h2 class="text-base font-extrabold text-emerald-400">🗼 Garnisons des 4 Tourelles</h2>
+                <div class="space-y-2.5">
+                    {% for t in plan.tourelles %}
+                    <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                        <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">{{ t.nom }}</div>
+                        <div class="font-extrabold text-white text-sm">{{ t.joueur.nom }} <span class="text-amber-400 text-xs">({{ t.joueur.puissance_m }}M)</span></div>
+                        <div class="text-[11px] text-slate-400">{{ t.formation }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+
+        <!-- MESSAGES PRÊTS À COPIER (SYNCHRO UTC & CONSIGNE MARCHE) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="card-surface rounded-2xl p-5 space-y-2.5 border-amber-400/40">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-extrabold text-amber-400">⏱️ Message Synchro UTC (W / N / E / S / C)</span>
+                    <button type="button"
+                            onclick="copierZone('txt-synchro-utc', this, '📋 Copier Synchro')"
+                            class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px] shrink-0">
+                        📋 Copier Synchro
+                    </button>
+                </div>
+                <textarea id="txt-synchro-utc" readonly rows="6"
+                          class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-2.5 text-slate-200 font-mono text-[11px]"></textarea>
+            </div>
+
+            <div class="card-surface rounded-2xl p-5 space-y-2.5 border-emerald-500/30">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-emerald-400">🧮 Marche :</span>
+                        <select id="cb-ratio" onchange="recalculerCastleBattle()"
+                                class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-0.5 text-white font-bold text-[11px]">
+                            <option value="50/20/30">50/20/30 (Attaque)</option>
+                            <option value="60/20/20">60/20/20 (Garnison)</option>
+                            <option value="60/10/30">60/10/30 (Anti-Cav)</option>
+                            <option value="30/20/50">30/20/50 (Anti-Inf)</option>
+                        </select>
+                        <input type="number" id="cb-cap" value="150000" step="5000" min="10000" oninput="recalculerCastleBattle()"
+                               style="background:#141A27; color:#fbbf24;"
+                               class="w-24 border border-slate-700 rounded-lg px-2 py-0.5 font-extrabold text-center text-[11px]">
+                    </div>
+                    <button type="button"
+                            onclick="copierZone('txt-marche-troupes', this, '📋 Copier Marche')"
+                            style="background:#10b981; color:#020617;"
+                            class="px-3 py-1 rounded-lg font-extrabold text-[11px] shrink-0">
+                        📋 Copier Marche
+                    </button>
+                </div>
+                <textarea id="txt-marche-troupes" readonly rows="6"
+                          class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-2.5 text-slate-200 font-mono text-[11px]"></textarea>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Template caché des joueurs du roster pour l'ajout dynamique -->
+    <template id="tpl-roster-options">
+        <option value="">-- Choisir dans le Roster --</option>
+        {% for m in roster_complet %}
+        <option value="{{ m.nom }}">{{ m.nom }} ({{ m.puissance_m }}M)</option>
+        {% endfor %}
+    </template>
+
+    <script>
+        const CIBLES_DEF = [
+            { code: "W", nom: "Tourelle Ouest (W)" },
+            { code: "N", nom: "Tourelle Nord (N)" },
+            { code: "E", nom: "Tourelle Est (E)" },
+            { code: "S", nom: "Tourelle Sud (S)" },
+            { code: "C", nom: "King's Castle (C)" }
+        ];
+        const MESSAGES_CIBLES = {};
+
+        function ajouterSecondesUtc(baseHms, deltaSec) {
+            if (!baseHms || !baseHms.includes(":")) return "--:--:--";
+            const parts = baseHms.split(":").map(Number);
+            const h = parts.at(0) || 0;
+            const m = parts.at(1) || 0;
+            const s = parts.at(2) || 0;
+            const d = new Date(Date.UTC(2026, 0, 1, h, m, s));
+            d.setUTCSeconds(d.getUTCSeconds() + Math.round(deltaSec));
+            return d.toISOString().substring(11, 19);
+        }
+
+        function calerUtcMaintenant(minAjout) {
+            const now = new Date();
+            now.setUTCMinutes(now.getUTCMinutes() + minAjout);
+            now.setUTCSeconds(0, 0);
+            const champUtc = document.getElementById("cb-utc");
+            if (champUtc) {
+                champUtc.value = now.toISOString().substring(11, 19);
+                recalculerCastleBattle();
+            }
+        }
+
+        function ajouterLigneRally() {
+            const container = document.getElementById("rally-rows-container");
+            const tplOptions = document.getElementById("tpl-roster-options");
+            if (!container || !tplOptions) return;
+
+            const num = container.querySelectorAll(".rally-row").length + 1;
+            const div = document.createElement("div");
+            div.className = "rally-row p-3.5 rounded-xl bg-[#141A27] border border-slate-800 space-y-2.5 transition";
+            div.dataset.role = `Rally ${num}`;
+            div.dataset.consigne = "50/20/30 · Renfort Synchro";
+
+            const valeursDefaut = { W: 15, N: 20, E: 15, S: 22, C: 12 };
+            const casesHtml = CIBLES_DEF.map(c => `
+                <div class="flex-1 min-w-0 flex flex-col items-center justify-center p-1.5 rounded-lg bg-[#090D16] border border-slate-800 space-y-1">
+                    <input type="number" step="0.5" min="0" value="${valeursDefaut[c.code]}" oninput="recalculerCastleBattle()"
+                           data-cible="${c.code}" style="background:#141A27; color:#f472b6;"
+                           class="rally-time w-14 border border-slate-700 rounded text-center font-extrabold text-xs py-0.5">
+                    <span data-out="${c.code}" class="rally-out font-mono text-[10px] font-bold text-emerald-400">--:--:--</span>
+                </div>
+            `).join("");
+
+            div.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+                    <div class="flex flex-wrap items-center gap-2 flex-1">
+                        <span class="font-extrabold text-white text-sm">Rally ${num}</span>
+                        <select onchange="syncJoueurDepuisSelect(this)"
+                                style="background:#0f172a; color:#fbbf24;"
+                                class="rally-select border border-slate-700 rounded-lg px-2 py-1 font-bold text-xs">
+                            ${tplOptions.innerHTML}
+                        </select>
+                        <input type="text" placeholder="ou pseudo manuel..." oninput="recalculerCastleBattle()"
+                               style="background:#0f172a; color:#ffffff;"
+                               class="rally-manual-name w-36 border border-slate-700 rounded-lg px-2 py-1 font-bold text-xs">
+                        <select onchange="this.closest('.rally-row').dataset.consigne = this.value; recalculerCastleBattle()"
+                                style="background:#0f172a; color:#fcd34d;"
+                                class="border border-slate-700 rounded-lg px-2 py-1 font-semibold text-[11px]">
+                            <option value="50/20/30 · Attaque Drain/Main">50/20/30 · Attaque</option>
+                            <option value="60/20/20 · Garrison Hold">60/20/20 · Garnison</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <input type="checkbox" checked onchange="recalculerCastleBattle()"
+                               title="Activer / désactiver ce joueur"
+                               class="rally-active accent-amber-400 w-4 h-4 rounded cursor-pointer">
+                        <button type="button" onclick="this.closest('.rally-row').remove(); recalculerCastleBattle();"
+                                class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 hover:bg-rose-500 hover:text-white font-bold text-xs"
+                                title="Supprimer ce rally">✕</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">${casesHtml}</div>
+            `;
+
+            container.appendChild(div);
+            recalculerCastleBattle();
+        }
+
+        function syncJoueurDepuisSelect(selectEl) {
+            const row = selectEl.closest(".rally-row");
+            if (!row) return;
+            const manualInput = row.querySelector(".rally-manual-name");
+            if (manualInput && selectEl.value) {
+                manualInput.value = selectEl.value;
+            }
+            recalculerCastleBattle();
+        }
+
+        function recalculerCastleBattle() {
+            const timer = Number(document.getElementById("cb-timer")?.value || 300);
+            const gap = Number(document.getElementById("cb-ecart")?.value || 2);
+            const impact1Utc = document.getElementById("cb-utc")?.value || "";
+            const ratioStr = document.getElementById("cb-ratio")?.value || "50/20/30";
+            const cap = Number(document.getElementById("cb-cap")?.value || 150000);
+
+            const rows = Array.from(document.querySelectorAll(".rally-row"));
+            const blocsGlobaux = [];
+
+            CIBLES_DEF.forEach((c) => {
+                const lignesActives = [];
+                let rangActif = 0;
+
+                rows.forEach((row, idx) => {
+                    const cb = row.querySelector(".rally-active");
+                    const estActif = cb ? cb.checked : true;
+                    row.style.opacity = estActif ? "1" : "0.42";
+
+                    const inputTrajet = row.querySelector(`.rally-time[data-cible="${c.code}"]`);
+                    const outSpan = row.querySelector(`.rally-out[data-out="${c.code}"]`);
+                    const trajetSec = inputTrajet ? Number(inputTrajet.value || 0) : 0;
+
+                    if (!estActif) {
+                        if (outSpan) outSpan.textContent = "Désactivé";
+                        return;
+                    }
+
+                    const decalageSec = rangActif * gap;
+                    const imp = ajouterSecondesUtc(impact1Utc, decalageSec);
+                    const launch = ajouterSecondesUtc(impact1Utc, decalageSec - (timer + trajetSec));
+
+                    if (outSpan) outSpan.textContent = launch;
+
+                    const manualInput = row.querySelector(".rally-manual-name");
+                    const selectInput = row.querySelector(".rally-select");
+                    const nomJoueur = (manualInput && manualInput.value.trim())
+                        || (selectInput && selectInput.value.trim())
+                        || row.dataset.joueur
+                        || `Capitaine ${idx + 1}`;
+                    const roleTxt = row.dataset.role || `Rally ${idx + 1}`;
+
+                    lignesActives.push(`${rangActif + 1}️⃣ ${nomJoueur} (${roleTxt}) ➡️ Lancer ${launch} UTC (Impact ${imp})`);
+                    rangActif += 1;
+                });
+
+                const imp1 = ajouterSecondesUtc(impact1Utc, 0);
+                const msgCible = [
+                    `🎯 CIBLE [${c.code}] : ${c.nom.toUpperCase()} (Timer ${Math.round(timer / 60)}m · 1er Impact ${imp1} UTC)`,
+                    ...(lignesActives.length ? lignesActives : ["⚠️ Aucun capitaine actif sélectionné."]),
+                    `📌 Ratio Joiners : ${ratioStr}`
+                ].join("\n");
+
+                MESSAGES_CIBLES[c.code] = msgCible;
+                blocsGlobaux.push(msgCible);
+            });
+
+            const txtSynchro = document.getElementById("txt-synchro-utc");
+            if (txtSynchro) {
+                txtSynchro.value = `⏱️ SYNCHRO RALLYES CASTLE BATTLE (W / N / E / S / C)\n----------------------------------------\n${blocsGlobaux.join("\n----------------------------------------\n")}`;
+            }
+
+            const rParts = ratioStr.split("/").map(Number);
+            const nbInf = Math.round(cap * ((rParts.at(0) || 50) / 100));
+            const nbCav = Math.round(cap * ((rParts.at(1) || 20) / 100));
+            const nbArc = Math.max(0, cap - nbInf - nbCav);
+
+            const txtMarche = document.getElementById("txt-marche-troupes");
+            if (txtMarche) {
+                txtMarche.value = `⚔️ CONSIGNE MARCHE (${cap.toLocaleString("fr-FR")} troupes) · Ratio ${ratioStr} :\n🛡️ Infanterie : ${nbInf.toLocaleString("fr-FR")}\n🐎 Cavalerie : ${nbCav.toLocaleString("fr-FR")}\n🏹 Archers : ${nbArc.toLocaleString("fr-FR")}`;
+            }
+        }
+
+        function copierCible(code, btn) {
+            if (!MESSAGES_CIBLES[code]) return;
+            navigator.clipboard.writeText(MESSAGES_CIBLES[code]);
+            const old = btn.textContent;
+            btn.textContent = "✅ Copié";
+            setTimeout(() => { btn.textContent = old; }, 1500);
+        }
+
+        function copierZone(elemId, btn, labelOrigine) {
+            const el = document.getElementById(elemId);
+            if (!el) return;
+            navigator.clipboard.writeText(el.value);
+            btn.textContent = "✅ Copié !";
+            setTimeout(() => { btn.textContent = labelOrigine; }, 2000);
+        }
+
+                function departImmediatUtc(margeSec = 10) {
+            const timer = Number(document.getElementById("cb-timer")?.value || 300);
+            const gap = Number(document.getElementById("cb-ecart")?.value || 2);
+            const rows = Array.from(document.querySelectorAll(".rally-row"));
+
+            let maxOffsetSec = timer;
+            CIBLES_DEF.forEach((c) => {
+                let rangActif = 0;
+                rows.forEach((row) => {
+                    const cb = row.querySelector(".rally-active");
+                    if (cb && !cb.checked) return;
+
+                    const inputTrajet = row.querySelector(`.rally-time[data-cible="${c.code}"]`);
+                    const trajetSec = inputTrajet ? Number(inputTrajet.value || 0) : 0;
+                    const offsetSec = (timer + trajetSec) - (rangActif * gap);
+
+                    if (offsetSec > maxOffsetSec) {
+                        maxOffsetSec = offsetSec;
+                    }
+                    rangActif += 1;
+                });
+            });
+
+            const now = new Date();
+            now.setUTCSeconds(now.getUTCSeconds() + Math.round(margeSec + maxOffsetSec), 0);
+            const champUtc = document.getElementById("cb-utc");
+            if (champUtc) {
+                champUtc.value = now.toISOString().substring(11, 19);
+                recalculerCastleBattle();
+            }
+        }
+
+                function departImmediatCible(codeCible, margeSec = 10) {
+            const timer = Number(document.getElementById("cb-timer")?.value || 300);
+            const gap = Number(document.getElementById("cb-ecart")?.value || 2);
+            const rows = Array.from(document.querySelectorAll(".rally-row"));
+
+            let maxOffsetSec = timer;
+            let rangActif = 0;
+
+            rows.forEach((row) => {
+                const cb = row.querySelector(".rally-active");
+                if (cb && !cb.checked) return;
+
+                const inputTrajet = row.querySelector(`.rally-time[data-cible="${codeCible}"]`);
+                const trajetSec = inputTrajet ? Number(inputTrajet.value || 0) : 0;
+                const offsetSec = (timer + trajetSec) - (rangActif * gap);
+
+                if (offsetSec > maxOffsetSec) {
+                    maxOffsetSec = offsetSec;
+                }
+                rangActif += 1;
+            });
+
+            const now = new Date();
+            now.setUTCSeconds(now.getUTCSeconds() + Math.round(margeSec + maxOffsetSec), 0);
+            const champUtc = document.getElementById("cb-utc");
+            if (champUtc) {
+                champUtc.value = now.toISOString().substring(11, 19);
+                recalculerCastleBattle();
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => calerUtcMaintenant(6));
+    </script>
+
+
+
+        <!-- Plan d'Action Chronologique & Checklist -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">⏱️ Plan d'Action Chronologique (5h · Win 2h30)</h2>
+            <div class="space-y-2.5">
+                {% for et in plan.plan_action %}
+                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2 py-0.5 rounded bg-amber-400/15 text-amber-400 font-extrabold text-[11px]">{{ et.phase }}</span>
+                        <span class="font-extrabold text-white">{{ et.titre }}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-300 leading-relaxed">{{ et.detail }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">📋 Checklist Avant Bataille</h2>
+            <div class="space-y-2">
+                {% for chk in checklist %}
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#141A27] border border-slate-800 cursor-pointer text-slate-200">
+                    <input type="checkbox" class="accent-amber-400 mt-0.5 rounded">
+                    <span>{{ chk }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Deux Annonces Discord Séparées (Rôles vs Plan d'Action) -->
+    {% if plan.message_roles %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+        <div class="card-surface rounded-2xl p-5 space-y-3 border-emerald-500/30">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-emerald-400">📢 1. Annonce Rôles, Tourelles & Futur Roi</span>
+                <button type="button"
+                        onclick="navigator.clipboard.writeText(document.getElementById('annonce-castle-roles').value); this.textContent='✅ Copié !';"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px] shrink-0">
+                    📋 Copier Rôles
+                </button>
+            </div>
+            <textarea id="annonce-castle-roles" readonly rows="11"
+                      class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-[11px]">{{ plan.message_roles }}</textarea>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 space-y-3 border-amber-400/40">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-amber-400">⏱️ 2. Annonce Plan d'Action & Batch Healing</span>
+                <button type="button"
+                        onclick="navigator.clipboard.writeText(document.getElementById('annonce-castle-action').value); this.textContent='✅ Copié !';"
+                        class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px] shrink-0">
+                    📋 Copier Plan d'Action
+                </button>
+            </div>
+            <textarea id="annonce-castle-action" readonly rows="11"
+                      class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-[11px]">{{ plan.message_action }}</textarea>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

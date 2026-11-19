@@ -34,6 +34,13 @@ from core.swordland_engine import (
     generer_plan_swordland,
 )
 
+from core.castle_battle_engine import (
+    CHECKLIST_CASTLE_BATTLE,
+    MODES_CASTLE_BATTLE,
+    TABLE_TOURELLES,
+    generer_plan_castle_battle,
+)
+
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
@@ -694,5 +701,50 @@ def coordination_swordland(request):
             "checklist": CHECKLIST_SWORDLAND,
             "scenarios": SCENARIOS_SWORDLAND,
             "scenario_choisi": scenario,
+        },
+    )
+
+from core.castle_battle_engine import (
+    CHECKLIST_CASTLE_BATTLE,
+    MODES_CASTLE_BATTLE,
+    TABLE_TOURELLES,
+    generer_plan_castle_battle,
+)
+
+
+@login_required
+def coordination_castle_battle(request):
+    """Planificateur R4/R5 King's Castle Battle : Double Rallyes, 4 Tourelles, Saul/Gordon & Batch Heal."""
+    roster_complet = _extraire_roster_et_comptes()
+
+    mode = "INTERNE_CONQUETE"
+    uids_selectionnes = {m["uid"] for m in roster_complet[:25]}
+    futur_roi_uid = roster_complet[0]["uid"] if roster_complet else ""
+
+    if request.method == "POST":
+        mode = request.POST.get("mode", "INTERNE_CONQUETE")
+        uids_selectionnes = set(request.POST.getlist("membres_uids"))
+        futur_roi_uid = request.POST.get("futur_roi_uid", "")
+
+    participants = [m for m in roster_complet if m["uid"] in uids_selectionnes]
+
+    plan = generer_plan_castle_battle(
+        participants=participants,
+        mode=mode,
+        futur_roi_uid=futur_roi_uid,
+    )
+
+    return render(
+        request,
+        "alliance/castle_battle.html",
+        {
+            "roster_complet": roster_complet,
+            "uids_selectionnes": uids_selectionnes,
+            "mode_choisi": mode,
+            "modes": MODES_CASTLE_BATTLE,
+            "futur_roi_uid": futur_roi_uid,
+            "plan": plan,
+            "table_tourelles": TABLE_TOURELLES,
+            "checklist": CHECKLIST_CASTLE_BATTLE,
         },
     )
