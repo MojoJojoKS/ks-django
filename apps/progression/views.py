@@ -1289,6 +1289,10 @@ def troupes_academy(request):
     from apps.accounts.models import InventaireItem
     from apps.alliance.models import ConfigurationServeur
 
+    heros_qs = request.user.heros.all()
+    if hasattr(request.user.heros.model, "equipements"):
+        heros_qs = heros_qs.prefetch_related("equipements")
+
     for classe_nom in ("Infanterie", "Cavalerie", "Archers"):
         TroupeJoueur.objects.get_or_create(joueur=request.user, classe=classe_nom)
 

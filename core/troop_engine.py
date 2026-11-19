@@ -10,6 +10,36 @@ PUISSANCE_PAR_UNITE = {
     "T11": 88,
 }
 
+CLASSE_HEROS_KINGSHOT = {
+    # Infanterie
+    "howard": "Infanterie",
+    "amadeus": "Infanterie",
+    "helga": "Infanterie",
+    "zoe": "Infanterie",
+    "eric": "Infanterie",
+    "seth": "Infanterie",
+    "edwin": "Infanterie",
+    "logan": "Infanterie",
+    # Cavalerie
+    "jabel": "Cavalerie",
+    "chenko": "Cavalerie",
+    "gordon": "Cavalerie",
+    "petra": "Cavalerie",
+    "hilde": "Cavalerie",
+    "fahd": "Cavalerie",
+    "molly": "Cavalerie",
+    "jeremy": "Cavalerie",
+    # Archers
+    "quinn": "Archers",
+    "saul": "Archers",
+    "yeonwoo": "Archers",
+    "marlin": "Archers",
+    "amane": "Archers",
+    "diana": "Archers",
+    "oliver": "Archers",
+    "rosa": "Archers",
+}
+
 # Minutes de base par unité (entraînement neuf vs promotion T-1 -> T)
 MIN_ENTRAINEMENT_PAR_UNITE = {"T7": 0.45, "T8": 0.65, "T9": 0.90, "T10": 1.25, "T11": 1.70}
 MIN_PROMOTION_PAR_UNITE = {"T7": 0.15, "T8": 0.22, "T9": 0.30, "T10": 0.42, "T11": 0.55}
@@ -482,114 +512,198 @@ LEADERS_VIKINGS_JOINERS = (
 )
 
 
+def _detecter_classe_heros(heros_obj) -> str:
+    """Identifie le type de troupe d'un héros (Infanterie, Cavalerie ou Archers)."""
+    for attr in ("classe", "type_troupe", "specialite", "categorie"):
+        val = getattr(heros_obj, attr, None)
+        if isinstance(val, str) and val.strip():
+            v = val.strip().lower()
+            if "inf" in v:
+                return "Infanterie"
+            if "cav" in v:
+                return "Cavalerie"
+            if "arc" in v or "tir" in v:
+                return "Archers"
+
+    nom = (getattr(heros_obj, "nom", "") or str(heros_obj)).strip().lower()
+    for cle, classe in CLASSE_HEROS_KINGSHOT.items():
+        if cle in nom:
+            return classe
+    return "Infanterie"
+
+
+def _extraire_trio_par_classe(pool_heros: list[dict]) -> list[dict]:
+    """
+    Pioche jusqu'à 3 héros de classes distinctes (1 Infanterie, 1 Cavalerie, 1 Archers)
+    et les retire du pool disponible.
+    """
+    trio = []
+    classes_prises = set()
+    indices_pris = []
+
+    for idx, h in enumerate(pool_heros):
+        cl = h["classe"]
+        if cl not in classes_prises:
+            trio.append(h)
+            classes_prises.add(cl)
+            indices_pris.append(idx)
+            if len(trio) == 3:
+                break
+
+    for idx in reversed(indices_pris):
+        pool_heros.pop(idx)
+
+    return trio
+
+
+def _normaliser_classe(classe_brut: str) -> str:
+    """Normalise le champ classe de HeroJoueur (Infanterie, Cavalerie ou Archers)."""
+    val = (classe_brut or "").strip().lower()
+    if "cav" in val:
+        return "Cavalerie"
+    if "arc" in val or "tir" in val:
+        return "Archers"
+    return "Infanterie"
+
+
+def _calculer_score_heros(h) -> tuple[float, float, int]:
+    """
+    Calcule la puissance tactique réelle d'un HeroJoueur à partir de son roster :
+    - Étoiles (poids majeur)
+    - Équipement exclusif (arme signature)
+    - Niveau du héros & Génération
+    - Scores de combat (front, back, rallye)
+    """
+    etoiles = float(getattr(h, "etoiles", 0) or 0)
+    niveau = int(getattr(h, "niveau", 0) or 0)
+    arme_excl = int(getattr(h, "equipement_exclusif", 0) or 0)
+    generation = int(getattr(h, "generation", 1) or 1)
+    score_combat = (
+        int(getattr(h, "score_front", 0) or 0)
+        + int(getattr(h, "score_back", 0) or 0)
+        + int(getattr(h, "score_rallye", 0) or 0)
+    )
+
+    score_global = (
+        (etoiles * 100_000)
+        + (arme_excl * 25_000)
+        + (niveau * 1_000)
+        + (generation * 5_000)
+        + (score_combat * 100)
+    )
+    return (score_global, etoiles, arme_excl)
+
+
 def simuler_escouades_vikings(
-    nb_marches: int,
-    capacite_marche: int,
-    capacite_rallye_hq: int,
-    difficulte_vikings: int,
-    effectifs_casernes: dict[str, int],
+    nb_marches: int = 6,
+    capacite_marche: int = 150_000,
+    capacite_rallye_hq: int = 1_200_000,
+    difficulte_vikings: int = 21,
+    effectifs_casernes: dict[str, int] | None = None,
     heros_qs=None,
 ) -> dict:
     """
-    Calcule :
-    1. La répartition optimale des escouades de renfort (75/25/0) pour vider Infanterie & Cavalerie
-       chez les alliés en ligne tout en gardant les Archers en ville.
-    2. L'affectation des héros (3 meilleurs en Garde de Ville + chefs Bear Hunt sur chaque escouade).
-    3. Le plafond exact par joueur pour les vagues QG #10 (90/10/0) et #20 (35/15/50 en diff 21+).
+    Calcule les escouades de renforts Viking Vengeance (75% Inf / 25% Cav / 0% Arc)
+    avec strictement 1 héros par classe (1 Inf + 1 Cav + 1 Arc) issu de HeroJoueur (actif=True),
+    et retourne toutes les clés attendues par templates/progression/troupes.html.
     """
-    nb_m = max(1, min(7, int(nb_marches)))
-    cap = max(10_000, int(capacite_marche))
-    cap_hq_joueur = max(5_000, int(capacite_rallye_hq) // 15)
+    eff = effectifs_casernes or {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
+    dispo_inf = int(eff.get("Infanterie", 0))
+    dispo_cav = int(eff.get("Cavalerie", 0))
+    dispo_arc = int(eff.get("Archers", 0))
 
-    # 1. Tri des héros : Top 3 en Garde de Ville, puis chefs Bear Hunt pour les escouades envoyées
-    tous_heros = []
-    for h in (list(heros_qs) if heros_qs is not None else []):
-        nom = str(getattr(h, "nom", "")).strip()
-        etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
-        if nom and etoiles > 0:
-            tous_heros.append({"nom": nom, "etoiles": etoiles})
-    tous_heros.sort(key=lambda x: x["etoiles"], reverse=True)
+    # 1. Récupération des héros débloqués (actif=True) et tri par score d'équipement/étoiles
+    pool_heros = []
+    if heros_qs is not None:
+        for h in heros_qs:
+            if not getattr(h, "actif", True):
+                continue
+            score_global, etoiles, arme_excl = _calculer_score_heros(h)
+            pool_heros.append({
+                "nom": h.nom.strip(),
+                "etoiles": etoiles,
+                "equipement_exclusif": arme_excl,
+                "niveau": int(getattr(h, "niveau", 0) or 0),
+                "classe": _normaliser_classe(getattr(h, "classe", "")),
+                "score_global": score_global,
+            })
 
-    garde_ville = tous_heros[:3]
-    noms_garde = {h["nom"] for h in garde_ville}
+    pool_heros.sort(key=lambda x: (x["score_global"], x["etoiles"]), reverse=True)
 
-    joiners_vikings = [
-        h for h in tous_heros
-        if h["nom"] in LEADERS_VIKINGS_JOINERS and h["nom"] not in noms_garde
-    ]
+    # 2. Garde de Ville : Top 1 Infanterie + Top 1 Cavalerie + Top 1 Archers
+    garde_ville = _extraire_trio_par_classe(pool_heros)
 
-    # 2. Répartition de toute l'Infanterie (75%) puis Cavalerie (25%) sur les N marches de renfort
-    dispo_inf = int(effectifs_casernes.get("Infanterie", 0))
-    dispo_cav = int(effectifs_casernes.get("Cavalerie", 0))
-    dispo_arc = int(effectifs_casernes.get("Archers", 0))
-
-    inf_par_marche = dispo_inf // nb_m
-    cav_par_marche = dispo_cav // nb_m
-
+    # 3. Répartition des troupes et des trios de héros sur les escouades de renfort
     escouades = []
-    total_inf_envoye = 0
-    total_cav_envoye = 0
+    cap_m = max(1, int(capacite_marche))
+    cible_inf_par_marche = math.floor(cap_m * 0.75)
+    cible_cav_par_marche = cap_m - cible_inf_par_marche
 
-    for idx in range(nb_m):
-        # Priorité absolue à l'Infanterie (cible 75% de la marche), puis complément Cavalerie jusqu'à capacité
-        cible_inf = min(int(round(cap * 0.75)), inf_par_marche)
-        e_inf = min(cap, max(inf_par_marche, cible_inf))
-        place_restante = max(0, cap - e_inf)
-        e_cav = min(place_restante, cav_par_marche)
+    for i in range(1, max(1, int(nb_marches)) + 1):
+        inf_envoi = min(dispo_inf, cible_inf_par_marche)
+        dispo_inf -= inf_envoi
 
-        # Si l'Infanterie est plus nombreuse que 75% et qu'il reste de la place, on comble avec l'Infanterie
-        if e_inf + e_cav < cap and inf_par_marche > e_inf:
-            ajout_inf = min(cap - (e_inf + e_cav), inf_par_marche - e_inf)
-            e_inf += ajout_inf
+        cav_envoi = min(dispo_cav, cible_cav_par_marche)
+        dispo_cav -= cav_envoi
 
-        total_inf_envoye += e_inf
-        total_cav_envoye += e_cav
-        tot_esc = e_inf + e_cav
+        # Complément en Infanterie si la Cavalerie manque pour remplir l'escouade
+        reste_place = cap_m - (inf_envoi + cav_envoi)
+        if reste_place > 0 and dispo_inf > 0:
+            bonus_inf = min(dispo_inf, reste_place)
+            inf_envoi += bonus_inf
+            dispo_inf -= bonus_inf
 
-        if idx < len(joiners_vikings):
-            jh = joiners_vikings[idx]
-            lead_txt = f"{jh['nom']} ({jh['etoiles']:.1f}⭐)"
-            note_hero = "⚠️ Proc (ne pas doubler dans le même QG)" if jh["nom"] == "Jabel" else "✅ Buff offensif cumulable"
+        trio = _extraire_trio_par_classe(pool_heros)
+        if trio:
+            lead_hero = f"{trio[0]['nom']} ({trio[0]['etoiles']:.1f}⭐)"
+            if len(trio) > 1:
+                accompagnants = " · ".join(f"{h['nom']} ({h['classe'][:3]})" for h in trio[1:])
+                note_hero = f"+ {accompagnants}"
+            else:
+                note_hero = f"Classe : {trio[0]['classe']}"
         else:
-            sugg = LEADERS_VIKINGS_JOINERS[idx] if idx < len(LEADERS_VIKINGS_JOINERS) else "Héros Bear Hunt"
-            lead_txt = f"À affecter ({sugg})"
-            note_hero = "Éviter Howard/Gordon en lead joiner"
+            lead_hero = "Sans héros (Troupes seules)"
+            note_hero = "Aucun héros restant dans le roster"
+
+        total_esc = inf_envoi + cav_envoi
+        taux_remplissage = round((total_esc / cap_m) * 100)
 
         escouades.append({
-            "numero": idx + 1,
-            "lead_hero": lead_txt,
+            "numero": i,
+            "lead_hero": lead_hero,
             "note_hero": note_hero,
-            "inf": e_inf,
-            "cav": e_cav,
+            "inf": inf_envoi,
+            "cav": cav_envoi,
             "arc": 0,
-            "total": tot_esc,
-            "taux_remplissage": round((tot_esc / cap) * 100),
+            "total": total_esc,
+            "taux_remplissage": taux_remplissage,
         })
 
-    # 3. Calcul des deux vagues QG (Vague 10 et Vague 20) avec plafond Rally Cap / 15
-    hq10_inf = min(dispo_inf, int(round(cap_hq_joueur * 0.90)))
-    hq10_cav = min(dispo_cav, max(0, cap_hq_joueur - hq10_inf))
+    # 4. Calcul des Vagues QG #10 et #20 (Plafond Rally Cap ÷ 15)
+    cap_hq_par_joueur = max(5_000, int(capacite_rallye_hq) // 15)
+    hq10_inf = math.floor(cap_hq_par_joueur * 0.75)
+    hq10_cav = cap_hq_par_joueur - hq10_inf
 
     if int(difficulte_vikings) >= 21:
-        hq20_ratio = "35/15/50 (Diff. 21+)"
-        hq20_inf = min(dispo_inf, int(round(cap_hq_joueur * 0.35)))
-        hq20_cav = min(dispo_cav, int(round(cap_hq_joueur * 0.15)))
-        hq20_arc = min(dispo_arc, max(0, cap_hq_joueur - hq20_inf - hq20_cav))
+        hq20_ratio = "50/30/20"
+        hq20_inf = math.floor(cap_hq_par_joueur * 0.50)
+        hq20_cav = math.floor(cap_hq_par_joueur * 0.30)
+        hq20_arc = cap_hq_par_joueur - hq20_inf - hq20_cav
     else:
-        hq20_ratio = "90/10/0 (Diff. ≤ 20)"
+        hq20_ratio = "75/25/0"
         hq20_inf = hq10_inf
         hq20_cav = hq10_cav
         hq20_arc = 0
 
     return {
-        "nb_marches": nb_m,
+        "difficulte_vikings": difficulte_vikings,
         "garde_ville": garde_ville,
-        "escouades": escouades,
-        "inf_restante_ville": max(0, dispo_inf - total_inf_envoye),
-        "cav_restante_ville": max(0, dispo_cav - total_cav_envoye),
+        "inf_restante_ville": dispo_inf,
+        "cav_restante_ville": dispo_cav,
         "arc_restants_ville": dispo_arc,
-        "ville_videe_ok": (dispo_inf - total_inf_envoye) <= 5_000 and (dispo_cav - total_cav_envoye) <= 5_000,
-        "cap_hq_par_joueur": cap_hq_joueur,
-        "hq10": {"inf": hq10_inf, "cav": hq10_cav, "arc": 0, "total": hq10_inf + hq10_cav},
-        "hq20": {"ratio": hq20_ratio, "inf": hq20_inf, "cav": hq20_cav, "arc": hq20_arc, "total": hq20_inf + hq20_cav + hq20_arc},
+        "ville_videe_ok": (dispo_inf == 0 and dispo_cav == 0),
+        "cap_hq_par_joueur": cap_hq_par_joueur,
+        "hq10": {"inf": hq10_inf, "cav": hq10_cav},
+        "hq20": {"ratio": hq20_ratio, "inf": hq20_inf, "cav": hq20_cav, "arc": hq20_arc},
+        "escouades": escouades,
     }
