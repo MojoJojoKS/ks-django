@@ -26,6 +26,14 @@ from core.tri_alliance_engine import (
     generer_plan_tri_alliance,
 )
 
+from core.swordland_engine import (
+    BATIMENTS_SWORDLAND,
+    CHECKLIST_SWORDLAND,
+    PHASES_SWORDLAND,
+    SCENARIOS_SWORDLAND,
+    generer_plan_swordland,
+)
+
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
@@ -639,5 +647,52 @@ def coordination_tri_alliance(request):
             "phases": PHASES_TRI_ALLIANCE,
             "guide_escouades": GUIDE_3_ESCOUADES,
             "checklist_officiers": CHECKLIST_OFFICIERS_TAC,
+        },
+    )
+
+@login_required
+def coordination_swordland(request):
+    """Planificateur R4/R5 Swordland Showdown (Légion 1/2, Top 20 Matchmaking, Tanks/Attackers/Support)."""
+    roster_complet = _extraire_roster_et_comptes()
+
+    legion_num = 1
+    uids_titulaires = {m["uid"] for m in roster_complet[:30]}
+    uids_remplacants = {m["uid"] for m in roster_complet[30:40]}
+    lead_caller_uid = roster_complet[0]["uid"] if roster_complet else ""
+    scenario = "EQUILIBRE"
+
+    if request.method == "POST":
+        legion_num = 2 if request.POST.get("legion_num") == "2" else 1
+        uids_titulaires = set(request.POST.getlist("titulaires_uids")[:30])
+        uids_remplacants = set(request.POST.getlist("remplacants_uids")[:10]) - uids_titulaires
+        lead_caller_uid = request.POST.get("lead_caller_uid", "")
+        scenario = request.POST.get("scenario", "EQUILIBRE")
+
+    titulaires = [m for m in roster_complet if m["uid"] in uids_titulaires]
+    remplacants = [m for m in roster_complet if m["uid"] in uids_remplacants]
+
+    plan = generer_plan_swordland(
+        titulaires=titulaires,
+        remplacants=remplacants,
+        legion_num=legion_num,
+        lead_caller_uid=lead_caller_uid,
+        scenario=scenario,
+    )
+
+    return render(
+        request,
+        "alliance/swordland.html",
+        {
+            "roster_complet": roster_complet,
+            "legion_num": legion_num,
+            "uids_titulaires": uids_titulaires,
+            "uids_remplacants": uids_remplacants,
+            "lead_caller_uid": lead_caller_uid,
+            "plan": plan,
+            "phases": PHASES_SWORDLAND,
+            "batiments": BATIMENTS_SWORDLAND,
+            "checklist": CHECKLIST_SWORDLAND,
+            "scenarios": SCENARIOS_SWORDLAND,
+            "scenario_choisi": scenario,
         },
     )

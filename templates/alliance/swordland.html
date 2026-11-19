@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Planificateur Swordland Showdown (2026) — KingTrack{% endblock %}
+
+{% block content %}
+<div x-data='{
+        recherche: "",
+        nbTitulaires: {{ uids_titulaires|length }},
+        nbRemplacants: {{ uids_remplacants|length }},
+        majCompteurs() {
+            this.nbTitulaires = document.querySelectorAll(".cb-titulaire:checked").length;
+            this.nbRemplacants = document.querySelectorAll(".cb-remplacant:checked").length;
+        },
+        toggleTitulaire(el, uid) {
+            if (el.checked) {
+                if (document.querySelectorAll(".cb-titulaire:checked").length > 30) {
+                    el.checked = false;
+                    alert("Maximum 30 combattants titulaires par Légion !");
+                    return;
+                }
+                const remp = document.querySelector(`.cb-remplacant[value="${uid}"]`);
+                if (remp) remp.checked = false;
+            }
+            this.majCompteurs();
+        },
+        toggleRemplacant(el, uid) {
+            if (el.checked) {
+                if (document.querySelectorAll(".cb-remplacant:checked").length > 10) {
+                    el.checked = false;
+                    alert("Maximum 10 remplaçants par Légion !");
+                    return;
+                }
+                const tit = document.querySelector(`.cb-titulaire[value="${uid}"]`);
+                if (tit) tit.checked = false;
+            }
+            this.majCompteurs();
+        }
+     }'
+     class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                PvP Bi-Hebdomadaire (Dimanche · 60 min) · Top 20 Alliances
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">⚔️ Swordland Showdown · Plan Tactique</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Composez votre Légion (<strong>30 titulaires + 10 remplaçants</strong>), vérifiez votre <strong>puissance Matchmaking Top 20</strong> et assignez les rôles <em>Tanks</em>, <em>Attackers</em> et <em>Support</em>.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'alliance:coordination_tri_alliance' %}"
+               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
+                🛡️ Tri-Alliance Clash
+            </a>
+            <a href="{% url 'alliance:coordination_vikings' %}"
+               class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
+                🪓 Groupes Vikings
+            </a>
+        </div>
+    </div>
+
+    <!-- Chronologie des Phases -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+        {% for ph in phases %}
+        <div class="card-surface rounded-2xl p-4 border-slate-800 space-y-2">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">{{ ph.etape }}</div>
+            <div class="text-sm font-extrabold text-white">{{ ph.titre }}</div>
+            <ul class="space-y-1 text-[11px] text-slate-300 list-disc pl-4">
+                {% for act in ph.actions %}
+                <li>{{ act }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Formulaire Légion -->
+    <form method="post" class="card-surface rounded-2xl p-6 space-y-5 border-slate-800 text-xs">
+        {% csrf_token %}
+
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+            <div class="flex flex-wrap items-center gap-3">
+                <select name="legion_num" class="font-extrabold text-amber-400 bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5">
+                    <option value="1" {% if legion_num == 1 %}selected{% endif %}>🏆 Légion 1 (Résultat Alliance)</option>
+                    <option value="2" {% if legion_num == 2 %}selected{% endif %}>⚔️ Légion 2 (Points Perso)</option>
+                </select>
+                <select name="scenario" class="font-bold text-white bg-slate-900 border border-slate-700 rounded-xl px-3 py-1.5">
+                    {% for code_sc, label_sc in scenarios %}
+                    <option value="{{ code_sc }}" {% if code_sc == scenario_choisi %}selected{% endif %}>{{ label_sc }}</option>
+                    {% endfor %}
+                </select>
+
+
+                <span class="px-3 py-1.5 rounded-xl font-extrabold"
+                      :class="nbTitulaires > 30 ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/15 text-emerald-400'">
+                    Titulaires : <span x-text="nbTitulaires"></span> / 30
+                </span>
+
+                <span class="px-3 py-1.5 rounded-xl bg-sky-500/15 text-sky-400 font-extrabold">
+                    Remplaçants : <span x-text="nbRemplacants"></span> / 10
+                </span>
+
+                <span class="px-3 py-1.5 rounded-xl bg-amber-400/15 text-amber-300 font-extrabold">
+                    📊 Top 20 Matchmaking : {{ plan.score_matchmaking_top20 }}M
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <div>
+                    <label class="text-slate-400 mr-1">🎙️ Shotcaller :</label>
+                    <select name="lead_caller_uid" class="font-bold text-white bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5">
+                        {% for m in roster_complet %}
+                        <option value="{{ m.uid }}" {% if m.uid == lead_caller_uid %}selected{% endif %}>{{ m.nom }} ({{ m.puissance_m }}M)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold shadow-lg transition">
+                    ⚡ Générer le Plan Légion {{ legion_num }}
+                </button>
+            </div>
+        </div>
+
+        <input type="text" x-model="recherche" placeholder="🔍 Filtrer un joueur du roster..."
+               class="w-full md:w-96 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+
+        <div class="max-h-72 overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 pr-1">
+            {% for m in roster_complet %}
+            <div x-show="recherche === '' || '{{ m.nom|lower }}'.includes(recherche.toLowerCase())"
+                 class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#141A27] border border-slate-800">
+                <div class="truncate">
+                    <span class="font-bold text-white">{{ m.nom }}</span>
+                    <span class="text-amber-400 font-extrabold ml-1">{{ m.puissance_m }}M</span>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0 text-[11px]">
+                    <label class="flex items-center gap-1 cursor-pointer text-emerald-400 font-bold">
+                        <input type="checkbox" name="titulaires_uids" value="{{ m.uid }}"
+                               {% if m.uid in uids_titulaires %}checked{% endif %}
+                               @change="toggleTitulaire($el, '{{ m.uid }}')"
+                               class="cb-titulaire accent-emerald-400 rounded">
+                        <span>Tit.</span>
+                    </label>
+                    <label class="flex items-center gap-1 cursor-pointer text-sky-400 font-bold">
+                        <input type="checkbox" name="remplacants_uids" value="{{ m.uid }}"
+                               {% if m.uid in uids_remplacants %}checked{% endif %}
+                               @change="toggleRemplacant($el, '{{ m.uid }}')"
+                               class="cb-remplacant accent-sky-400 rounded">
+                        <span>Remp.</span>
+                    </label>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </form>
+
+    <!-- Répartition des 3 Rôles -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="card-surface rounded-2xl p-5 border-amber-400/40 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span class="font-extrabold text-amber-400 text-sm">🛡️ Tanks / Garnisons ({{ plan.tanks|length }})</span>
+                <span class="text-[10px] text-slate-400">Shrine, Sanctums & Abbeys</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Héros clés : <strong>Howard + Quinn</strong> (-40% dégâts). Objectif : tenir 30+ min pour le bonus de points perso.</p>
+            <ul class="space-y-1">
+                {% for j in plan.tanks %}
+                <li class="flex justify-between font-bold text-slate-200">
+                    <span>{{ j.nom }}</span>
+                    <span class="text-amber-400">{{ j.puissance_m }}M</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 border-rose-500/30 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span class="font-extrabold text-rose-400 text-sm">🔥 Attackers ({{ plan.attackers|length }})</span>
+                <span class="text-[10px] text-slate-400">Rally Leaders & Buffs</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Prennent <strong>Royal Stables</strong>, <strong>Bell Tower</strong>, <strong>Reformation</strong> et brûlent les villes pour forcer les retraites.</p>
+                        <ul class="space-y-1">
+                {% for j in plan.attackers %}
+                <li class="flex justify-between font-bold text-slate-200">
+                    <span>{{ j.nom }}</span>
+                    <span class="text-rose-400">{{ j.puissance_m }}M</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card-surface rounded-2xl p-5 border-emerald-500/30 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <span class="font-extrabold text-emerald-400 text-sm">🎒 Support / Joiners ({{ plan.supports|length }})</span>
+                <span class="text-[10px] text-slate-400">Baggage Trains & Undercellars</span>
+            </div>
+            <p class="text-[11px] text-slate-400">Remplissent les garnisons, ramassent les <strong>Baggage Trains</strong> et récoltent les <strong>Undercellars (15m/20m)</strong>.</p>
+            <ul class="space-y-1">
+                {% for j in plan.supports %}
+                <li class="flex justify-between font-bold text-slate-200">
+                    <span>{{ j.nom }}</span>
+                    <span class="text-emerald-400">{{ j.puissance_m }}M</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+        <!-- Plan d'Action Minuté avec Assignation des Joueurs -->
+    {% if plan.plan_action %}
+    <div class="card-surface rounded-2xl p-6 space-y-4 border-amber-400/40 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">⏱️ Feuille de Route Chronométrée</span>
+                <h2 class="text-lg font-extrabold text-white">Plan d'Action Opérationnel (Légion {{ legion_num }})</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for etape in plan.plan_action %}
+            <div class="p-4 rounded-2xl bg-[#141A27] border border-slate-800 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-amber-400/15 text-amber-400 font-extrabold text-[11px]">
+                        {{ etape.chrono }}
+                    </span>
+                    <span class="font-extrabold text-white">{{ etape.objectif }}</span>
+                </div>
+                <div class="text-[11px] font-bold text-emerald-400">
+                    👥 {{ etape.escouade }}
+                </div>
+                <p class="text-[11px] text-slate-300 leading-relaxed">
+                    {{ etape.consigne }}
+                </p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tableau des 11 Structures & Checklist Officiers -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
+        <div class="lg:col-span-6 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">🏛️ Les 11 Structures & Rendement Points</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2 pr-2">Bâtiment</th>
+                            <th class="py-2 pr-2">Rôle</th>
+                            <th class="py-2">Effet / Points</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for b_nom, b_type, b_eff in batiments %}
+                        <tr>
+                            <td class="py-2 pr-2 font-bold text-white">{{ b_nom }}</td>
+                            <td class="py-2 pr-2 text-amber-400 font-semibold">{{ b_type }}</td>
+                            <td class="py-2 text-slate-300">{{ b_eff }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="lg:col-span-6 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">📋 Checklist Officiers (Avant Dimanche)</h2>
+            <div class="space-y-2">
+                {% for chk in checklist %}
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#141A27] border border-slate-800 cursor-pointer text-slate-200">
+                    <input type="checkbox" class="accent-amber-400 mt-0.5 rounded">
+                    <span>{{ chk }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Annonce Discord prête à copier -->
+        <!-- Deux Annonces Discord Séparées (Rôles vs Plan d'Action) -->
+    {% if plan.message_discord %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 text-xs">
+
+        <!-- Bloc 1 : Composition & Rôles -->
+        <div class="card-surface rounded-2xl p-5 space-y-3 border-emerald-500/30">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-emerald-400">📢 1. Annonce Composition & Rôles (Légion {{ legion_num }})</span>
+                <button type="button"
+                        onclick="navigator.clipboard.writeText(document.getElementById('annonce-swordland-roles').value); this.textContent='✅ Copié !';"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px] shrink-0">
+                    📋 Copier Rôles
+                </button>
+            </div>
+            <textarea id="annonce-swordland-roles" readonly rows="12"
+                      class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-[11px]">{{ plan.message_discord }}</textarea>
+        </div>
+
+        <!-- Bloc 2 : Plan d'Action Minuté -->
+        <div class="card-surface rounded-2xl p-5 space-y-3 border-amber-400/40">
+            <div class="flex items-center justify-between gap-2">
+                <span class="font-extrabold text-amber-400">⏱️ 2. Annonce Plan d'Action Minuté (00:00 → 60:00)</span>
+                <button type="button"
+                        onclick="navigator.clipboard.writeText(document.getElementById('annonce-swordland-action').value); this.textContent='✅ Copié !';"
+                        class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-[11px] shrink-0">
+                    📋 Copier Plan d'Action
+                </button>
+            </div>
+            <textarea id="annonce-swordland-action" readonly rows="12"
+                      class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-[11px]">{{ plan.message_plan_action }}</textarea>
+        </div>
+
+    </div>
+    {% endif %}
+
+
+</div>
+{% endblock %}
+
+

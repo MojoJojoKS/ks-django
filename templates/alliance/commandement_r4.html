@@ -339,6 +339,41 @@
                 {% endfor %}
             </div>
         </div>
+        <!-- ======================================================================= -->
+<!-- PLANIFICATEURS TACTIQUES D'ALLIANCE (R4 / R5)                           -->
+<!-- ======================================================================= -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+    <a href="{% url 'alliance:coordination_swordland' %}"
+       class="card-surface rounded-2xl p-5 border border-slate-800 hover:border-amber-400 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-400">Dimanche · Légions 30+10</div>
+            <h3 class="text-base font-extrabold text-white">⚔️ Swordland Showdown</h3>
+            <p class="text-slate-400">Composition des Légions 1 & 2, score Matchmaking Top 20 et rôles Tanks / Attackers / Support.</p>
+        </div>
+        <span class="text-amber-400 font-extrabold">Ouvrir le planificateur →</span>
+    </a>
+
+    <a href="{% url 'alliance:coordination_tri_alliance' %}"
+       class="card-surface rounded-2xl p-5 border border-slate-800 hover:border-sky-400 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-400">Samedi · Cycle 4 Semaines</div>
+            <h3 class="text-base font-extrabold text-white">🛡️ Tri-Alliance Clash</h3>
+            <p class="text-slate-400">Feuille de match 30+10, désignation des Callers et répartition Lane Anchors / Support / Reaction.</p>
+        </div>
+        <span class="text-sky-400 font-extrabold">Ouvrir le planificateur →</span>
+    </a>
+
+    <a href="{% url 'alliance:coordination_vikings' %}"
+       class="card-surface rounded-2xl p-5 border border-slate-800 hover:border-emerald-400 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1">
+            <div class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">20 Vagues · Renforts Croisés</div>
+            <h3 class="text-base font-extrabold text-white">🪓 Viking Vengeance</h3>
+            <p class="text-slate-400">Groupes équilibrés En ligne vs Hors ligne et calcul du plafond QG (Rally Cap ÷ 15).</p>
+        </div>
+        <span class="text-emerald-400 font-extrabold">Ouvrir le générateur →</span>
+    </a>
+</div>
+
     </div>
 
 {{ presets_json|json_script:"presets-evt-data" }}
