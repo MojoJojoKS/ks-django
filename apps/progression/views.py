@@ -1344,7 +1344,18 @@ def troupes_academy(request):
     try:
         bonus_vitesse_pct = max(0.0, float(str(request.GET.get("vitesse") or "120").replace(",", ".")))
     except ValueError:
-        bonus_vitesse_pct = 120.0
+        bonus_vitesse_pct = 120.
+
+    try:
+        capacite_rallye_hq = max(150_000, int(request.GET.get("cap_hq") or 1_200_000))
+    except ValueError:
+        capacite_rallye_hq = 1_200_000
+
+    try:
+        difficulte_vikings = max(1, min(25, int(request.GET.get("diff_vik") or 21)))
+    except ValueError:
+        difficulte_vikings = 21
+
 
     ministre_education = request.GET.get("ministre", "1") == "1"
     tier_entrainement = request.GET.get("tier_train") if request.GET.get("tier_train") in TIERS_TROUPES else "T10"
@@ -1364,6 +1375,8 @@ def troupes_academy(request):
         ministre_education=ministre_education,
         qte_custom_entrainement=qte_custom,
         tier_entrainement=tier_entrainement,
+        capacite_rallye_hq=capacite_rallye_hq,
+        difficulte_vikings=difficulte_vikings,
     )
 
     return render(
@@ -1381,6 +1394,8 @@ def troupes_academy(request):
             "ministre_education": ministre_education,
             "tier_entrainement": tier_entrainement,
             "qte_train_raw": qte_train_raw,
+            "capacite_rallye_hq": capacite_rallye_hq,
+            "difficulte_vikings": difficulte_vikings,
         },
     )
 

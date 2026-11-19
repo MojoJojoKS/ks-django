@@ -141,6 +141,116 @@
     </div>
 
         <!-- ======================================================================= -->
+    <!-- SIMULATEUR VIKING VENGEANCE : GARDE, ESCOUADES RENFORTS & VAGUES QG     -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🪓 Événement Alliance · 20 Vagues</span>
+                <h2 class="text-lg font-bold text-white">Viking Vengeance : Calcul des Troupes & Formation des Escouades</h2>
+            </div>
+
+            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
+                <input type="hidden" name="cap" value="{{ capacite_marche }}">
+                <input type="hidden" name="preset" value="{{ preset_id }}">
+                <input type="hidden" name="marches" value="{{ nb_marches }}">
+
+                <div>
+                    <label class="text-slate-400 mr-1">Rally Cap QG :</label>
+                    <input type="number" name="cap_hq" value="{{ capacite_rallye_hq }}" step="50000" min="150000"
+                           class="w-28 font-bold text-white text-center">
+                </div>
+
+                <div>
+                    <label class="text-slate-400 mr-1">Difficulté :</label>
+                    <select name="diff_vik" class="font-bold">
+                        <option value="18" {% if difficulte_vikings < 21 %}selected{% endif %}>≤ Difficulté 20</option>
+                        <option value="21" {% if difficulte_vikings >= 21 %}selected{% endif %}>Difficulté 21+</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
+                    Calculer
+                </button>
+            </form>
+        </div>
+
+        <!-- 1. Garnison de Ville (Garde) & État de vidage de la cité -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1.5">
+                <div class="text-slate-400">🏰 Garde de Ville (Top 3 à garder chez soi)</div>
+                <div class="font-extrabold text-white">
+                    {% for h in bilan.vikings_plan.garde_ville %}
+                        {{ h.nom }} ({{ h.etoiles|floatformat:1 }}⭐){% if not forloop.last %} · {% endif %}
+                    {% empty %}
+                        Configurez vos héros dans /heros/
+                    {% endfor %}
+                </div>
+                <div class="text-[11px] text-slate-400">Ne jamais les envoyer en renfort.</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1.5">
+                <div class="text-slate-400">🏠 Troupes restant dans votre Ville</div>
+                <div class="font-extrabold {% if bilan.vikings_plan.ville_videe_ok %}text-emerald-400{% else %}text-amber-400{% endif %}">
+                    {{ bilan.vikings_plan.inf_restante_ville|intcomma }} Inf · {{ bilan.vikings_plan.cav_restante_ville|intcomma }} Cav · {{ bilan.vikings_plan.arc_restants_ville|intcomma }} Arc
+                </div>
+                <div class="text-[11px] text-slate-400">
+                    {% if bilan.vikings_plan.ville_videe_ok %}✅ Inf/Cav vidées : score maximal chez vos alliés{% else %}⚠️ Il reste des Inf/Cav en ville (augmentez les marches){% endif %}
+                </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#141A27] border border-amber-400/40 space-y-1.5">
+                <div class="text-slate-400">🏛️ Vagues QG #10 & #20 (Plafond ÷ 15)</div>
+                <div class="font-extrabold text-amber-400">Max {{ bilan.vikings_plan.cap_hq_par_joueur|intcomma }} troupes / joueur</div>
+                <div class="text-[11px] text-slate-300">
+                    <strong>Vague 10 :</strong> {{ bilan.vikings_plan.hq10.inf|intcomma }} Inf / {{ bilan.vikings_plan.hq10.cav|intcomma }} Cav<br>
+                    <strong>Vague 20 ({{ bilan.vikings_plan.hq20.ratio }}) :</strong> {{ bilan.vikings_plan.hq20.inf|intcomma }} Inf / {{ bilan.vikings_plan.hq20.cav|intcomma }} Cav / {{ bilan.vikings_plan.hq20.arc|intcomma }} Arc
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Escouades de Renfort à déployer chez les alliés en ligne -->
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
+                    <tr>
+                        <th class="py-2.5 pr-4">Escouade Renfort</th>
+                        <th class="py-2.5 pr-4">Chef d'Escouade (Lead)</th>
+                        <th class="py-2.5 pr-4">🛡️ Inf (75%+)</th>
+                        <th class="py-2.5 pr-4">🐎 Cav (25%)</th>
+                        <th class="py-2.5 pr-4">🏹 Arc (0%)</th>
+                        <th class="py-2.5">Remplissage</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60">
+                    {% for e in bilan.vikings_plan.escouades %}
+                    <tr>
+                        <td class="py-3 pr-4 font-bold text-white">Escouade #{{ e.numero }}</td>
+                        <td class="py-3 pr-4">
+                            <div class="font-bold text-amber-400">{{ e.lead_hero }}</div>
+                            <div class="text-[10px] text-slate-400">{{ e.note_hero }}</div>
+                        </td>
+                        <td class="py-3 pr-4 font-extrabold text-white">{{ e.inf|intcomma }}</td>
+                        <td class="py-3 pr-4 text-slate-300">{{ e.cav|intcomma }}</td>
+                        <td class="py-3 pr-4 text-slate-500">0</td>
+                        <td class="py-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold {% if e.taux_remplissage >= 95 %}bg-emerald-500/15 text-emerald-400{% else %}bg-amber-500/15 text-amber-400{% endif %}">
+                                {{ e.taux_remplissage }}% ({{ e.total|intcomma }})
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#0D121D] border border-slate-800 text-[11px] text-slate-400">
+            ⏱️ <strong>Calendrier critique :</strong> Pré-chargez vos escouades 1–2h avant l'événement · Priorisez les alliés connectés avant les <strong>Vagues 7, 14 et 17</strong> (points bonus) · Rappelez vos marches proches pour les <strong>Vagues QG 10 et 20</strong>.
+        </div>
+    </div>
+
+
+        <!-- ======================================================================= -->
     <!-- CALCULATEUR DE VITESSE D'ENTRAÎNEMENT & ACCÉLÉRATEURS                   -->
     <!-- ======================================================================= -->
     <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">

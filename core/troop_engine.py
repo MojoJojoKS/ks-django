@@ -97,6 +97,30 @@ FORMATIONS_OFFICIELLES = (
         "heros_conseilles": "Équilibré selon vos recherches Académie",
         "note": "Seuls les bonus de recherche s'appliquent.",
     },
+        {
+        "id": "vikings_standard",
+        "categorie": "Viking Vengeance · Renforts",
+        "nom": "Vikings · Renfort Alliés (Vagues 1–19 & Vagues en ligne 7/14/17)",
+        "ratios_par_gen": {1: (75, 25, 0)},
+        "heros_conseilles": "Lead Bear Hunt (Chenko / Yeonwoo / Amadeus / Amane / Margot)",
+        "note": "Videz toute votre Infanterie et Cavalerie chez des alliés en ligne. Laissez les Archers en ville.",
+    },
+    {
+        "id": "vikings_hq_10",
+        "categorie": "Viking Vengeance · QG",
+        "nom": "Vikings · Vague QG #10 (Infanterie Dominante)",
+        "ratios_par_gen": {1: (90, 10, 0)},
+        "heros_conseilles": "Lead Bear Hunt · Plafond strict : Capacité Rallye QG ÷ 15",
+        "note": "Rappelez vos marches proches pour la vague 10. Respectez le plafond par joueur (15 slots max).",
+    },
+    {
+        "id": "vikings_hq_20_diff21",
+        "categorie": "Viking Vengeance · QG",
+        "nom": "Vikings · Vague QG #20 (Difficulté 21+)",
+        "ratios_par_gen": {1: (35, 15, 50)},
+        "heros_conseilles": "Lead Bear Hunt (sans doubler les héros à proc comme Jabel)",
+        "note": "En difficulté 21, les Archers sont indispensables à la vague 20 pour nettoyer les Vikings restants.",
+    },
 )
 
 
@@ -290,8 +314,10 @@ def construire_tableau_bord_troupes(
     ministre_education: bool = True,
     qte_custom_entrainement: int | None = None,
     tier_entrainement: str = "T10",
+    capacite_rallye_hq: int = 1_200_000,
+    difficulte_vikings: int = 21,
 ) -> dict:
-    """Agrège les effectifs des 3 casernes, les promotions KvK, le Bear Hunt et la vitesse d'entraînement."""
+    """Agrège les effectifs des 3 casernes, les promotions KvK, Bear Hunt, Vikings et vitesse."""
     lignes_casernes = []
     effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
     total_unites = 0
@@ -322,7 +348,6 @@ def construire_tableau_bord_troupes(
             "jours_promo": round(min_req / 1440, 1),
         })
 
-    # 1. Construction de la liste catalogue_formations AVANT de sélectionner preset_actif
     catalogue_formations = []
     for p in FORMATIONS_OFFICIELLES:
         r_inf, r_cav, r_arc = ratio_pour_generation(p, gen_serveur)
@@ -339,7 +364,6 @@ def construire_tableau_bord_troupes(
         catalogue_formations[0],
     )
 
-    # 2. Simulation de la marche simple et des multi-marches Bear Hunt
     simulation_marche = calculer_marche_exacte(
         capacite_marche=capacite_marche,
         ratio_inf=preset_actif["r_inf"],
@@ -357,7 +381,15 @@ def construire_tableau_bord_troupes(
         heros_qs=heros_qs,
     )
 
-    # 3. Calcul du temps et des accélérateurs d'entraînement
+    vikings_plan = simuler_escouades_vikings(
+        nb_marches=nb_marches,
+        capacite_marche=capacite_marche,
+        capacite_rallye_hq=capacite_rallye_hq,
+        difficulte_vikings=difficulte_vikings,
+        effectifs_casernes=effectifs_map,
+        heros_qs=heros_qs,
+    )
+
     acc_entrainement = int(stocks.get("accel_entrainement", 0))
     acc_universel = int(stocks.get("accel_universel", 0))
     total_acc_dispo = acc_entrainement + acc_universel
@@ -392,8 +424,10 @@ def construire_tableau_bord_troupes(
         "preset_actif": preset_actif,
         "simulation_marche": simulation_marche,
         "bear_multimarches": bear_multimarches,
+        "vikings_plan": vikings_plan,
         "calc_entrainement": calc_entrainement,
     }
+
 
 
 def calculer_besoin_accelerateurs_entrainement(
@@ -443,3 +477,119 @@ def calculer_besoin_accelerateurs_entrainement(
         "manque_acc_jours": round(manque_acc_min / 1440, 2),
     }
 
+LEADERS_VIKINGS_JOINERS = (
+    "Chenko", "Yeonwoo", "Amadeus", "Amane", "Margot", "Hilde", "Zoe", "Jabel", "Saul"
+)
+
+
+def simuler_escouades_vikings(
+    nb_marches: int,
+    capacite_marche: int,
+    capacite_rallye_hq: int,
+    difficulte_vikings: int,
+    effectifs_casernes: dict[str, int],
+    heros_qs=None,
+) -> dict:
+    """
+    Calcule :
+    1. La répartition optimale des escouades de renfort (75/25/0) pour vider Infanterie & Cavalerie
+       chez les alliés en ligne tout en gardant les Archers en ville.
+    2. L'affectation des héros (3 meilleurs en Garde de Ville + chefs Bear Hunt sur chaque escouade).
+    3. Le plafond exact par joueur pour les vagues QG #10 (90/10/0) et #20 (35/15/50 en diff 21+).
+    """
+    nb_m = max(1, min(7, int(nb_marches)))
+    cap = max(10_000, int(capacite_marche))
+    cap_hq_joueur = max(5_000, int(capacite_rallye_hq) // 15)
+
+    # 1. Tri des héros : Top 3 en Garde de Ville, puis chefs Bear Hunt pour les escouades envoyées
+    tous_heros = []
+    for h in (list(heros_qs) if heros_qs is not None else []):
+        nom = str(getattr(h, "nom", "")).strip()
+        etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
+        if nom and etoiles > 0:
+            tous_heros.append({"nom": nom, "etoiles": etoiles})
+    tous_heros.sort(key=lambda x: x["etoiles"], reverse=True)
+
+    garde_ville = tous_heros[:3]
+    noms_garde = {h["nom"] for h in garde_ville}
+
+    joiners_vikings = [
+        h for h in tous_heros
+        if h["nom"] in LEADERS_VIKINGS_JOINERS and h["nom"] not in noms_garde
+    ]
+
+    # 2. Répartition de toute l'Infanterie (75%) puis Cavalerie (25%) sur les N marches de renfort
+    dispo_inf = int(effectifs_casernes.get("Infanterie", 0))
+    dispo_cav = int(effectifs_casernes.get("Cavalerie", 0))
+    dispo_arc = int(effectifs_casernes.get("Archers", 0))
+
+    inf_par_marche = dispo_inf // nb_m
+    cav_par_marche = dispo_cav // nb_m
+
+    escouades = []
+    total_inf_envoye = 0
+    total_cav_envoye = 0
+
+    for idx in range(nb_m):
+        # Priorité absolue à l'Infanterie (cible 75% de la marche), puis complément Cavalerie jusqu'à capacité
+        cible_inf = min(int(round(cap * 0.75)), inf_par_marche)
+        e_inf = min(cap, max(inf_par_marche, cible_inf))
+        place_restante = max(0, cap - e_inf)
+        e_cav = min(place_restante, cav_par_marche)
+
+        # Si l'Infanterie est plus nombreuse que 75% et qu'il reste de la place, on comble avec l'Infanterie
+        if e_inf + e_cav < cap and inf_par_marche > e_inf:
+            ajout_inf = min(cap - (e_inf + e_cav), inf_par_marche - e_inf)
+            e_inf += ajout_inf
+
+        total_inf_envoye += e_inf
+        total_cav_envoye += e_cav
+        tot_esc = e_inf + e_cav
+
+        if idx < len(joiners_vikings):
+            jh = joiners_vikings[idx]
+            lead_txt = f"{jh['nom']} ({jh['etoiles']:.1f}⭐)"
+            note_hero = "⚠️ Proc (ne pas doubler dans le même QG)" if jh["nom"] == "Jabel" else "✅ Buff offensif cumulable"
+        else:
+            sugg = LEADERS_VIKINGS_JOINERS[idx] if idx < len(LEADERS_VIKINGS_JOINERS) else "Héros Bear Hunt"
+            lead_txt = f"À affecter ({sugg})"
+            note_hero = "Éviter Howard/Gordon en lead joiner"
+
+        escouades.append({
+            "numero": idx + 1,
+            "lead_hero": lead_txt,
+            "note_hero": note_hero,
+            "inf": e_inf,
+            "cav": e_cav,
+            "arc": 0,
+            "total": tot_esc,
+            "taux_remplissage": round((tot_esc / cap) * 100),
+        })
+
+    # 3. Calcul des deux vagues QG (Vague 10 et Vague 20) avec plafond Rally Cap / 15
+    hq10_inf = min(dispo_inf, int(round(cap_hq_joueur * 0.90)))
+    hq10_cav = min(dispo_cav, max(0, cap_hq_joueur - hq10_inf))
+
+    if int(difficulte_vikings) >= 21:
+        hq20_ratio = "35/15/50 (Diff. 21+)"
+        hq20_inf = min(dispo_inf, int(round(cap_hq_joueur * 0.35)))
+        hq20_cav = min(dispo_cav, int(round(cap_hq_joueur * 0.15)))
+        hq20_arc = min(dispo_arc, max(0, cap_hq_joueur - hq20_inf - hq20_cav))
+    else:
+        hq20_ratio = "90/10/0 (Diff. ≤ 20)"
+        hq20_inf = hq10_inf
+        hq20_cav = hq10_cav
+        hq20_arc = 0
+
+    return {
+        "nb_marches": nb_m,
+        "garde_ville": garde_ville,
+        "escouades": escouades,
+        "inf_restante_ville": max(0, dispo_inf - total_inf_envoye),
+        "cav_restante_ville": max(0, dispo_cav - total_cav_envoye),
+        "arc_restants_ville": dispo_arc,
+        "ville_videe_ok": (dispo_inf - total_inf_envoye) <= 5_000 and (dispo_cav - total_cav_envoye) <= 5_000,
+        "cap_hq_par_joueur": cap_hq_joueur,
+        "hq10": {"inf": hq10_inf, "cav": hq10_cav, "arc": 0, "total": hq10_inf + hq10_cav},
+        "hq20": {"ratio": hq20_ratio, "inf": hq20_inf, "cav": hq20_cav, "arc": hq20_arc, "total": hq20_inf + hq20_cav + hq20_arc},
+    }
