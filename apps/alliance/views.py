@@ -3,12 +3,14 @@ import io
 import re
 import secrets
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.alliance_vikings_engine import generer_groupes_vikings
 from apps.accounts.models import MembreAlliance
 from apps.events.models import Evenement, EvenementAlliance, ModeleEvenement
 from .models import EvenementAlliance, JoueurAlliance, ParticipationMembre, RelevePuissanceMembre
@@ -511,3 +513,79 @@ def synchroniser_serveur_mightpulse(request):
         messages.error(request, f"❌ Erreur API MightPulse : {e}")
 
     return redirect("alliance:commandement_r4")
+
+
+
+import json
+
+
+def _extraire_roster_et_comptes() -> list[dict]:
+    """Charge tous les membres actifs du Roster (JoueurAlliance) avec leur puissance calculée."""
+    joueurs = (
+        JoueurAlliance.objects.filter(actif_dans_alliance=True)
+        .select_related("compte_utilisateur")
+        .prefetch_related(
+            "compte_utilisateur__batiments",
+            "compte_utilisateur__troupes",
+            "compte_utilisateur__heros",
+        )
+    )
+
+    liste = []
+    for j in joueurs:
+        pwr_actuelle, _ = _puissance_et_soldats_joueur(j)
+        puissance_m = round(pwr_actuelle / 1_000_000, 1) if pwr_actuelle > 0 else 0.0
+        etat_compte = "App" if j.compte_utilisateur is not None else "Manuel"
+
+        liste.append({
+            "uid": f"roster_{j.id}",
+            "nom": j.pseudo_jeu,
+            "puissance_m": puissance_m,
+            "badge": f"{j.role_alliance} · {etat_compte}",
+            "source": "Roster",
+        })
+
+    liste.sort(key=lambda x: x["puissance_m"], reverse=True)
+    return liste
+
+
+@login_required
+def coordination_vikings(request):
+    """Outil R4/R5 : Génération des groupes Vikings (En ligne / Hors ligne) depuis le Roster."""
+    roster_complet = _extraire_roster_et_comptes()
+
+    taille_groupe = 4
+    rally_cap_hq = 1_200_000
+    uids_selectionnes = {m["uid"] for m in roster_complet}
+    uids_en_ligne = set()
+
+    if request.method == "POST":
+        taille_groupe = max(3, min(6, int(request.POST.get("taille_groupe") or 4)))
+        rally_cap_hq = max(150_000, int(request.POST.get("rally_cap_hq") or 1_200_000))
+        uids_selectionnes = set(request.POST.getlist("membres_uids"))
+        uids_en_ligne = set(request.POST.getlist("membres_en_ligne"))
+
+    participants = [
+        {**m, "en_ligne": (m["uid"] in uids_en_ligne)}
+        for m in roster_complet
+        if m["uid"] in uids_selectionnes
+    ]
+
+    resultat = generer_groupes_vikings(
+        participants=participants,
+        taille_groupe_cible=taille_groupe,
+        rally_cap_hq=rally_cap_hq,
+    )
+
+    return render(
+        request,
+        "alliance/vikings.html",
+        {
+            "roster_complet": roster_complet,
+            "uids_selectionnes": uids_selectionnes,
+            "uids_en_ligne": uids_en_ligne,
+            "taille_groupe": taille_groupe,
+            "rally_cap_hq": rally_cap_hq,
+            "resultat": resultat,
+        },
+    )

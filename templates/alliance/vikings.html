@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Coordination Viking Vengeance (Groupes R4/R5) — KingTrack{% endblock %}
+
+{% block content %}
+<div x-data='{
+        recherche: "",
+        ajouterRapideUid: "",
+        toutCocher(etat) {
+            document.querySelectorAll(".cb-roster").forEach(cb => cb.checked = etat);
+        },
+        cocherDepuisSelect() {
+            if (!this.ajouterRapideUid) return;
+            const cb = document.querySelector(`.cb-roster[value="${this.ajouterRapideUid}"]`);
+            if (cb) {
+                cb.checked = true;
+                cb.closest("div")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+            this.ajouterRapideUid = "";
+        }
+     }'
+     class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                Coordination Alliance R4 / R5 · Viking Vengeance
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">🪓 Générateur de Groupes de Renforts</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Cochez les joueurs <strong>🟢 En ligne</strong> (prioritaires sur les vagues bonus 7, 14 et 17) ; les autres membres sélectionnés sont répartis dans les groupes <strong>⚪ Hors ligne</strong>.
+            </p>
+        </div>
+
+        <a href="{% url 'progression:troupes_academy' %}"
+           class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
+            ⚔️ Simulateur d'Escouades Vikings
+        </a>
+    </div>
+
+    <!-- Formulaire Roster -->
+    <form method="post" class="space-y-6 text-xs">
+        {% csrf_token %}
+
+        <!-- Barre de paramètres globaux -->
+        <div class="card-surface rounded-2xl p-5 flex flex-wrap items-end justify-between gap-4 border-slate-800">
+            <div class="flex flex-wrap items-end gap-4">
+                <div>
+                    <label class="block text-slate-400 mb-1">Taille par groupe</label>
+                    <select name="taille_groupe" class="font-bold text-white bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                        <option value="3" {% if taille_groupe == 3 %}selected{% endif %}>3 joueurs / groupe</option>
+                        <option value="4" {% if taille_groupe == 4 %}selected{% endif %}>4 joueurs / groupe (Idéal)</option>
+                        <option value="5" {% if taille_groupe == 5 %}selected{% endif %}>5 joueurs / groupe</option>
+                        <option value="6" {% if taille_groupe == 6 %}selected{% endif %}>6 joueurs / groupe</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-slate-400 mb-1">Rally Cap Chef QG</label>
+                    <input type="number" name="rally_cap_hq" value="{{ rally_cap_hq }}" step="50000" min="150000"
+                           class="w-36 font-bold text-white text-center bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                </div>
+            </div>
+
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-lg transition">
+                ⚡ Générer les Groupes Séparés
+            </button>
+        </div>
+
+        <!-- Sélection depuis le Roster en pleine largeur -->
+        <div class="card-surface rounded-2xl p-6 space-y-4 border-slate-800">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">📋 Base Alliance</span>
+                    <h2 class="text-base font-extrabold text-white">Joueurs du Roster ({{ roster_complet|length }})</h2>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" @click="toutCocher(true)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-[11px]">
+                        Tout cocher
+                    </button>
+                    <button type="button" @click="toutCocher(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px]">
+                        Vider
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <select x-model="ajouterRapideUid" @change="cocherDepuisSelect()"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 font-semibold">
+                    <option value="">➕ Sélectionner rapidement un joueur du Roster...</option>
+                    {% for m in roster_complet %}
+                    <option value="{{ m.uid }}">{{ m.nom }} ({{ m.puissance_m }}M · {{ m.badge }})</option>
+                    {% endfor %}
+                </select>
+
+                <input type="text" x-model="recherche" placeholder="🔍 Filtrer un pseudo du roster..."
+                       class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200">
+            </div>
+
+            <!-- Liste scrollable avec statut En ligne / Hors ligne -->
+            <div class="max-h-80 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-2 pr-1">
+                {% for m in roster_complet %}
+                <div x-show="recherche === '' || '{{ m.nom|lower }}'.includes(recherche.toLowerCase())"
+                     class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-[#141A27] border border-slate-800 hover:border-slate-700">
+                    <label class="flex items-center gap-2.5 font-bold text-slate-200 cursor-pointer truncate">
+                        <input type="checkbox" name="membres_uids" value="{{ m.uid }}"
+                               {% if m.uid in uids_selectionnes %}checked{% endif %}
+                               class="cb-roster accent-amber-400 rounded w-4 h-4 shrink-0">
+                        <span class="truncate">{{ m.nom }}</span>
+                        <span class="text-amber-400 font-extrabold shrink-0">{{ m.puissance_m }}M</span>
+                    </label>
+
+                    <label class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 cursor-pointer shrink-0 text-[11px]">
+                        <input type="checkbox" name="membres_en_ligne" value="{{ m.uid }}"
+                               {% if m.uid in uids_en_ligne %}checked{% endif %}
+                               class="accent-emerald-400 rounded">
+                        <span class="text-emerald-400 font-bold">🟢 En ligne</span>
+                    </label>
+                </div>
+                {% empty %}
+                <p class="md:col-span-2 text-slate-400 py-4 text-center">Aucun membre trouvé dans le roster.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </form>
+
+    <!-- ======================================================================= -->
+    <!-- RÉSULTATS : GROUPES EN LIGNE VS HORS LIGNE & ANNONCE PRÊTE À COPIER     -->
+    <!-- ======================================================================= -->
+    <div class="space-y-6">
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+            <div class="card-surface rounded-2xl p-4 border-emerald-500/30">
+                <div class="text-slate-400">🟢 Joueurs En Ligne</div>
+                <div class="text-2xl font-extrabold text-emerald-400 mt-0.5">{{ resultat.nb_en_ligne }} ({{ resultat.groupes_en_ligne|length }} grp.)</div>
+            </div>
+            <div class="card-surface rounded-2xl p-4">
+                <div class="text-slate-400">⚪ Joueurs Hors Ligne</div>
+                <div class="text-2xl font-extrabold text-slate-200 mt-0.5">{{ resultat.nb_hors_ligne }} ({{ resultat.groupes_hors_ligne|length }} grp.)</div>
+            </div>
+            <div class="card-surface rounded-2xl p-4">
+                <div class="text-slate-400">Total Participants</div>
+                <div class="text-2xl font-extrabold text-white mt-0.5">{{ resultat.total_joueurs }} joueurs</div>
+            </div>
+            <div class="card-surface rounded-2xl p-4 border-amber-400/40">
+                <div class="text-slate-400">Plafond QG (÷ 15)</div>
+                <div class="text-2xl font-extrabold text-amber-400 mt-0.5">{{ resultat.cap_par_joueur_hq|intcomma }}</div>
+            </div>
+        </div>
+
+                <!-- Groupes En Ligne -->
+        {% if resultat.groupes_en_ligne %}
+        <div class="space-y-3">
+            <h2 class="text-base font-extrabold text-emerald-400">
+                🟢 Groupes En Ligne — Priorité Vagues 7, 14 & 17
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                {% for g in resultat.groupes_en_ligne %}
+                <div class="card-surface rounded-2xl p-4 border-emerald-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <span class="font-extrabold text-emerald-400 text-sm">🟢 Groupe Ligne #{{ g.numero }}</span>
+                        <span class="text-[11px] text-slate-400 font-bold">{{ g.effectif }} joueurs · {{ g.puissance_totale_m }}M</span>
+                    </div>
+                    <ul class="space-y-1.5">
+                        {% for m in g.membres %}
+                        <li class="flex items-center justify-between">
+                            <span class="font-bold {% if forloop.first %}text-white{% else %}text-slate-300{% endif %}">
+                                {% if forloop.first %}👑 {% endif %}{{ m.nom }}
+                            </span>
+                            <span class="text-emerald-400 font-semibold">{{ m.puissance_m }}M</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Groupes Hors Ligne -->
+        {% if resultat.groupes_hors_ligne %}
+        <div class="space-y-3">
+            <h2 class="text-base font-extrabold text-slate-300">
+                ⚪ Groupes Hors Ligne — Villes vidées (Couverture secondaire)
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                {% for g in resultat.groupes_hors_ligne %}
+                <div class="card-surface rounded-2xl p-4 border-slate-800 space-y-2.5">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                        <span class="font-extrabold text-slate-200 text-sm">⚪ Groupe Offline #{{ g.numero }}</span>
+                        <span class="text-[11px] text-slate-400 font-bold">{{ g.effectif }} joueurs · {{ g.puissance_totale_m }}M</span>
+                    </div>
+                    <ul class="space-y-1.5">
+                        {% for m in g.membres %}
+                        <li class="flex items-center justify-between">
+                            <span class="font-bold {% if forloop.first %}text-white{% else %}text-slate-300{% endif %}">
+                                {% if forloop.first %}👑 {% endif %}{{ m.nom }}
+                            </span>
+                            <span class="text-slate-400 font-semibold">{{ m.puissance_m }}M</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Annonce prête à copier -->
+        {% if resultat.message_chat %}
+        <div class="card-surface rounded-2xl p-5 space-y-3 text-xs border-emerald-500/30">
+            <div class="flex items-center justify-between">
+                <span class="font-extrabold text-emerald-400">📢 Annonce prête pour le Chat Alliance / Discord</span>
+                <button type="button"
+                        onclick="navigator.clipboard.writeText(document.getElementById('annonce-vikings').value); this.textContent='✅ Copié !';"
+                        class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[11px]">
+                    📋 Copier le message
+                </button>
+            </div>
+            <textarea id="annonce-vikings" readonly rows="10"
+                      class="w-full bg-[#090D16] border border-slate-800 rounded-xl p-3 text-slate-200 font-mono text-[11px]">{{ resultat.message_chat }}</textarea>
+        </div>
+        {% endif %}
+
+    </div>
+
+</div>
+{% endblock %}
