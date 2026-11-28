@@ -20,4 +20,8 @@ urlpatterns = [
 
     # Synergie
     path("synergies/", views.matrice_synergies_events, name="synergies"),
+
+        # Mystic Divination
+    path("mystic-divination/", views.simulateur_mystic_divination, name="mystic_divination"),
+
 ]

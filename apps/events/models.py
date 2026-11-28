@@ -254,6 +254,7 @@ class EvenementAlliance(models.Model):
 
     OUTILS_DISPONIBLES = (
         ("", "Aucun outil lié (Annonce simple)"),
+        ("mystic-divination", "🔮 Simulateur Mystic Divination (Petra / Cartes & Reset)"),
         ("voyage-of-light", "⛵ Simulateur Voyage of Light"),
         ("brew-workshop", "🧪 Solveur Brew Workshop"),
         ("buccaneer-bounty", "🏴‍☠️ Simulateur Buccaneer Bounty"),

@@ -1,0 +1,476 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- En-tête -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-purple-300">🔮 Simulateur Interactif Mystic Divination (Petra)</h1>
+      <p class="text-xs text-slate-400">Cliquez sur les cartes, simulez vos tirages et vos resets en temps réel, puis sauvegardez votre stock de jetons.</p>
+    </div>
+    <a href="{% url 'events:dashboard' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+      ← Retour aux Événements
+    </a>
+  </div>
+
+  {% if messages %}
+  <div class="space-y-2">
+    {% for message in messages %}
+    <div class="p-3 rounded-lg text-xs font-medium bg-slate-900 border border-slate-700 text-slate-100">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" id="divinationForm" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    {% csrf_token %}
+    <input type="hidden" name="sauvegarder_jetons" value="on">
+    <input type="hidden" name="objectif_joueur" id="inputObjectif" value="{{ params.objectif_joueur }}">
+    <input type="hidden" name="multiplicateur_actif" id="inputMulti" value="{{ params.multiplicateur_actif }}">
+    <input type="hidden" name="cartes_haute_valeur_restantes" id="inputRares" value="{{ params.cartes_haute_valeur_restantes }}">
+
+    <!-- Colonne 1 : Contrôles rapides & Stocks -->
+    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-100">🎛 Contrôles en Temps Réel</h2>
+        <button type="button" id="btnReinitSimu" class="text-[11px] text-slate-400 hover:text-slate-200 underline">
+          Réinitialiser l'affichage
+        </button>
+      </div>
+
+      <!-- Stocks de jetons -->
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">🎫 Jetons en stock</label>
+          <input type="number" id="inputJetons" name="jetons_disponibles" min="0" value="{{ params.jetons_disponibles }}"
+                 class="w-full px-2.5 py-1.5 text-sm font-bold rounded bg-slate-950 border border-purple-500/50 text-purple-200">
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">🏆 Dépensés (Paliers)</label>
+          <input type="number" id="inputDepenses" name="jetons_deja_depenses_event" min="0" value="{{ params.jetons_deja_depenses_event }}"
+                 class="w-full px-2.5 py-1.5 text-sm font-bold rounded bg-slate-950 border border-slate-700 text-slate-100">
+        </div>
+      </div>
+
+      <!-- Progression vers le prochain palier -->
+      <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1.5">
+        <div class="flex justify-between text-[11px]">
+          <span class="text-slate-400">Prochain palier : <strong id="lblProchainPalier" class="text-emerald-300">30</strong> 🎫</span>
+          <span id="lblManquePalier" class="text-slate-300">Manque 30</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="barPalier" class="h-full bg-gradient-to-r from-purple-500 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <hr class="border-slate-800">
+
+      <!-- Slider / Compteur Cartes retournées -->
+      <div>
+        <div class="flex justify-between text-[11px] mb-1">
+          <span class="text-slate-400">Cartes retournées sur ce plateau</span>
+          <span class="font-bold text-purple-300"><span id="lblCartesCount">{{ params.cartes_retournees }}</span> / 10</span>
+        </div>
+        <input type="range" id="rangeCartes" name="cartes_retournees" min="0" max="10" value="{{ params.cartes_retournees }}"
+               class="w-full accent-purple-500 cursor-pointer">
+      </div>
+
+      <!-- Sélecteur rapide Multiplicateur -->
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1.5">Multiplicateur actif sur le plateau</label>
+        <div class="flex gap-1.5" id="groupMulti">
+          <button type="button" data-val="1" class="btn-multi flex-1 py-1.5 rounded text-xs font-bold border">×1</button>
+          <button type="button" data-val="2" class="btn-multi flex-1 py-1.5 rounded text-xs font-bold border">×2</button>
+          <button type="button" data-val="4" class="btn-multi flex-1 py-1.5 rounded text-xs font-bold border">×4</button>
+          <button type="button" data-val="5" class="btn-multi flex-1 py-1.5 rounded text-xs font-bold border">×5</button>
+          <button type="button" data-val="7" class="btn-multi flex-1 py-1.5 rounded text-xs font-bold border">×7</button>
+        </div>
+      </div>
+
+
+      <!-- Sélecteur rapide Lots rares cachés -->
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1.5">Lots rares encore cachés (hors Wish)</label>
+        <div class="grid grid-cols-4 gap-1.5" id="groupRares">
+          <button type="button" data-val="0" class="btn-rare py-1.5 rounded text-xs font-semibold border">0 (Pauvre)</button>
+          <button type="button" data-val="1" class="btn-rare py-1.5 rounded text-xs font-semibold border">1 lot</button>
+          <button type="button" data-val="2" class="btn-rare py-1.5 rounded text-xs font-semibold border">2 (Doré)</button>
+          <button type="button" data-val="3" class="btn-rare py-1.5 rounded text-xs font-semibold border">3+ (Jackpot)</button>
+        </div>
+      </div>
+
+      <!-- Toggle Wish trouvé -->
+      <label class="flex items-center justify-between p-2.5 rounded-lg bg-slate-950 border border-slate-800 cursor-pointer hover:border-emerald-600/60">
+        <span class="text-xs font-semibold text-emerald-300">🎁 Wish Reward déjà trouvé ?</span>
+        <input type="checkbox" id="chkWishTrouve" name="wish_trouve" {% if params.wish_trouve %}checked{% endif %}
+               class="w-4 h-4 accent-emerald-500 rounded">
+      </label>
+
+      <!-- Sauvegarde en base -->
+      <button type="submit" class="w-full py-2 rounded text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">
+        💾 Sauvegarder mon stock de jetons en Inventaire
+      </button>
+    </div>
+
+    <!-- Colonnes 2 & 3 : Plateau Interactif, Verdict & Wish Reward -->
+    <div class="lg:col-span-2 space-y-6">
+
+      <!-- Verdict Mathématique & Actions en 1 clic -->
+      <div id="cardVerdict" class="p-5 rounded-xl bg-slate-900 border border-sky-600/70 space-y-4 transition-colors duration-200">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs uppercase tracking-wider font-semibold text-slate-400">Verdict & Actions Rapides</span>
+          <span id="badgeVerdict" class="px-3 py-1 rounded text-xs font-bold bg-sky-950 text-sky-300 border border-sky-700">
+            {{ analyse.decision_titre }}
+          </span>
+        </div>
+
+        <p id="txtVerdict" class="text-xs text-slate-200 leading-relaxed">{{ analyse.decision_explication }}</p>
+
+        <!-- Boutons d'action de jeu simulée -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <button type="button" id="btnOuvrirSuivante"
+                  class="py-2.5 px-4 rounded-lg text-xs font-bold bg-purple-600 hover:bg-purple-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow">
+            🃏 Retourner la carte #<span id="btnNextNum">1</span> (-<span id="btnNextCost">1</span> 🎫)
+          </button>
+          <button type="button" id="btnExecuterReset"
+                  style="background-color: #d97706; color: #ffffff;"
+                  class="py-2.5 px-4 rounded-lg text-xs font-bold hover:opacity-90 shadow">
+            🔄 Exécuter le Reset (<span id="btnResetCost">Gratuit</span>)
+          </button>
+
+        </div>
+
+        <!-- Indicateurs comparatifs -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+            <div class="text-[10px] text-slate-400">Prochaine carte</div>
+            <div class="font-bold text-slate-100"><span id="statNextCost">1</span> 🎫 <span class="text-[10px] text-purple-300">(<span id="statProba">10.0</span>%)</span></div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+            <div class="text-[10px] text-slate-400">Coût Reset actuel</div>
+            <div class="font-bold text-amber-300"><span id="statResetCost">0</span> 🎫</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+            <div class="text-[10px] text-slate-400">Coût moyen Wish ici</div>
+            <div class="font-bold text-sky-300"><span id="statEspActuel">32.1</span> 🎫</div>
+          </div>
+          <div class="p-2.5 rounded-lg bg-slate-950 border border-slate-800">
+            <div class="text-[10px] text-slate-400">Vider le plateau</div>
+            <div class="font-bold text-slate-200"><span id="statViderPlateau">96</span> 🎫</div>
+          </div>
+        </div>
+
+        <!-- Grille interactive des 10 cartes -->
+        <div>
+          <div class="flex justify-between text-[11px] text-slate-400 mb-1.5">
+            <span>Cliquez sur une carte pour définir l'avancement du plateau :</span>
+            <span class="text-slate-500">R = Coût reset après ouverture</span>
+          </div>
+          <div id="grilleCartes" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem;" class="text-center text-[11px]"></div>
+        </div>
+      </div>
+
+      <!-- Choix de la ressource souhaitée (Wish Reward) -->
+      <div class="p-5 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-amber-300">🎯 Choix du Wish Reward (Cliquez pour prioriser)</h2>
+          <button type="button" id="btnModeAuto" class="px-2.5 py-1 rounded text-[11px] bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
+            🤖 Revenir à l'analyse Auto
+          </button>
+        </div>
+        <div id="listeWishRewards" class="space-y-2">
+          {% for r in analyse.recommandations_wish %}
+          <div data-wish-id="{{ r.id }}"
+               class="wish-card cursor-pointer p-3 rounded-lg border flex items-start justify-between gap-3 transition-all
+               {% if r.est_recommande %}bg-amber-950/20 border-amber-500/60{% else %}bg-slate-950 border-slate-800 hover:border-slate-600{% endif %}">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm">{{ r.icone }}</span>
+                <span class="text-xs font-bold text-slate-100">{{ r.nom }}</span>
+                <span class="wish-badge px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 {% if not r.est_recommande %}hidden{% endif %}">
+                  ★ PRIORITAIRE
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">{{ r.description }}</p>
+              <p class="text-[11px] text-sky-300 mt-0.5">{{ r.raison }}</p>
+            </div>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800 whitespace-nowrap">
+              {{ r.categorie }}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+  </form>
+</div>
+
+<script>
+(function() {
+  const COUTS_CARTES = Array.of(1, 2, 3, 4, 6, 8, 12, 15, 20, 25);
+  const COUTS_RESET = Array.of(15, 14, 13, 10, 6, 5, 4, 3, 2, 1, 0);
+  const PALIERS = Array.of(20, 40, 70, 110, 160, 220, 300, 400, 500);
+  const WISH_OBJ_MAP = {
+    truegold: "TRUEGOLD",
+    forgehammers: "GEAR_HEROS",
+    speedups: "KVK_SPEEDUPS",
+    gems: "GEMS"
+  };
+
+  const inputJetons = document.getElementById("inputJetons");
+  const inputDepenses = document.getElementById("inputDepenses");
+  const rangeCartes = document.getElementById("rangeCartes");
+  const lblCartesCount = document.getElementById("lblCartesCount");
+  const inputMulti = document.getElementById("inputMulti");
+  const inputRares = document.getElementById("inputRares");
+  const inputObjectif = document.getElementById("inputObjectif");
+  const chkWishTrouve = document.getElementById("chkWishTrouve");
+  const grilleCartes = document.getElementById("grilleCartes");
+
+  const btnOuvrirSuivante = document.getElementById("btnOuvrirSuivante");
+  const btnExecuterReset = document.getElementById("btnExecuterReset");
+
+  function majBoutonsPills() {
+    const mVal = inputMulti.value;
+    document.querySelectorAll(".btn-multi").forEach(btn => {
+      const actif = btn.dataset.val === mVal;
+      btn.className = "btn-multi flex-1 py-1.5 rounded text-xs font-bold border transition " + (
+        actif
+          ? "bg-purple-600 border-purple-400 text-white"
+          : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+      );
+    });
+
+    const rVal = inputRares.value;
+    document.querySelectorAll(".btn-rare").forEach(btn => {
+      const actif = btn.dataset.val === rVal;
+      btn.className = "btn-rare py-1.5 rounded text-xs font-semibold border transition " + (
+        actif
+          ? "bg-amber-500/20 border-amber-400 text-amber-200"
+          : "bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200"
+      );
+    });
+
+    const objActuel = inputObjectif.value;
+    document.querySelectorAll(".wish-card").forEach(card => {
+      const id = card.dataset.wishId;
+      const cibleObj = WISH_OBJ_MAP[id];
+      const badge = card.querySelector(".wish-badge");
+      if (objActuel !== "AUTO" && objActuel === cibleObj) {
+        card.classList.add("bg-amber-950/20", "border-amber-500/60");
+        card.classList.remove("bg-slate-950", "border-slate-800");
+        if (badge) badge.classList.remove("hidden");
+      } else if (objActuel !== "AUTO") {
+        card.classList.remove("bg-amber-950/20", "border-amber-500/60");
+        card.classList.add("bg-slate-950", "border-slate-800");
+        if (badge) badge.classList.add("hidden");
+      }
+    });
+  }
+
+  function recalculerTout() {
+    const jetons = Math.max(0, parseInt(inputJetons.value) || 0);
+    const depenses = Math.max(0, parseInt(inputDepenses.value) || 0);
+    const cartes = Math.max(0, Math.min(10, parseInt(rangeCartes.value) || 0));
+    const multi = Math.max(1, parseInt(inputMulti.value) || 1);
+    const rares = Math.max(0, parseInt(inputRares.value) || 0);
+    const wishTrouve = chkWishTrouve.checked;
+
+    lblCartesCount.textContent = cartes;
+
+    const restantes = 10 - cartes;
+    const coutsRestants = COUTS_CARTES.slice(cartes);
+    const nextCost = coutsRestants.length > 0 ? coutsRestants.at(0) : 0;
+    const viderCost = coutsRestants.reduce((a, b) => a + b, 0);
+    const resetCost = wishTrouve ? 0 : COUTS_RESET.at(cartes);
+
+    let proba = "0.0";
+    if (restantes === 1 && !wishTrouve) {
+      proba = "100.0";
+    } else if (restantes > 1 && !wishTrouve) {
+      proba = Math.min(95.0, 1.79 * Math.pow(10 / restantes, 1.4)).toFixed(1);
+    }
+
+    let espActuel = 0;
+    if (restantes > 0 && !wishTrouve) {
+      const somme = coutsRestants.reduce((acc, c, idx) => acc + (restantes - idx) * c, 0);
+      espActuel = (somme / restantes).toFixed(1);
+    }
+
+    document.getElementById("statNextCost").textContent = nextCost;
+    document.getElementById("statProba").textContent = proba;
+    document.getElementById("statResetCost").textContent = resetCost;
+    document.getElementById("statEspActuel").textContent = espActuel;
+    document.getElementById("statViderPlateau").textContent = viderCost;
+
+    if (cartes >= 10 || wishTrouve) {
+      btnOuvrirSuivante.disabled = true;
+      btnOuvrirSuivante.innerHTML = wishTrouve ? "🎁 Wish déjà obtenu (Reset recommandé)" : "✅ Plateau complet (10/10)";
+    } else {
+      btnOuvrirSuivante.disabled = jetons < nextCost;
+      btnOuvrirSuivante.innerHTML = `🃏 Retourner la carte #${cartes + 1} (-${nextCost} 🎫)`;
+    }
+    btnExecuterReset.innerHTML = `🔄 Exécuter le Reset (${resetCost === 0 ? "Gratuit" : "-" + resetCost + " 🎫"})`;
+
+    const prochainPalier = PALIERS.find(p => p > depenses) || 500;
+    const palierPrec = PALIERS.slice().reverse().find(p => p <= depenses) || 0;
+    const manque = Math.max(0, prochainPalier - depenses);
+    const pct = Math.min(100, Math.round(((depenses - palierPrec) / (prochainPalier - palierPrec)) * 100));
+    document.getElementById("lblProchainPalier").textContent = prochainPalier;
+    document.getElementById("lblManquePalier").textContent = manque > 0 ? `Manque ${manque} 🎫` : "Palier max atteint !";
+    document.getElementById("barPalier").style.width = `${pct}%`;
+
+    let badgeColor = "sky";
+    let titre = "";
+    let explication = "";
+
+    if (wishTrouve) {
+      badgeColor = "emerald";
+      titre = "🎁 RESET GRATUIT IMMÉDIAT";
+      explication = "Wish Reward obtenu ! Le prochain tour est 100 % gratuit dès que le Wish Reward est trouvé. Ne dépensez plus un seul jeton sur ce plateau.";
+    } else if (cartes === 0) {
+      if (jetons < 16) {
+        badgeColor = "amber";
+        titre = "⏳ ÉCONOMISER VOS JETONS (< 16)";
+        explication = `Stock actuel : ${jetons} jetons. Accumulez au moins 16 jetons pour un cycle de scouting (1+2+3+4 = 10 jetons pour 4 cartes + 6 jetons de reset).`;
+      } else {
+        badgeColor = "sky";
+        titre = "🔍 OUVRIR 4 CARTES (SCOUTING — 10 🎫)";
+        explication = "Ouvrez les 4 premières cartes (coût : 1 + 2 + 3 + 4 = 10 jetons). Cela fait chuter le coût du Reset de 15 à 6 jetons tout en testant les multiplicateurs.";
+      }
+    } else if (multi >= 2 && restantes > 0) {
+      badgeColor = "emerald";
+      titre = `🔥 CONTINUER (MULTIPLICATEUR ×${multi} ACTIF)`;
+      explication = `Un multiplicateur ×${multi} est perdu si vous faites un Reset ! Ouvrez la carte #${cartes + 1} (${nextCost} 🎫) pour encaisser un gain multiplié.`;
+    } else if (cartes >= 7) {
+      badgeColor = "emerald";
+      titre = `🎯 FINIR LE PLATEAU (${viderCost} 🎫 RESTANTS)`;
+      explication = `Plus que ${restantes} carte(s) et les pools communs sont déjà vidés : la probabilité de tirer le Wish Reward ou les gros lots Pool II est maximale.`;
+    } else if (cartes >= 4 && cartes <= 6) {
+      if (rares >= 2) {
+        badgeColor = "emerald";
+        titre = "✨ CONTINUER (PLATEAU DORÉ)";
+        explication = `Il reste encore ${rares} gros lots (Multiplicateur, Truegold ×15, 1 000 Gemmes) en plus du Wish. La carte suivante coûte ${nextCost} 🎫.`;
+      } else {
+        badgeColor = "rose";
+        titre = `🔄 RESET LE PLATEAU (${resetCost} 🎫)`;
+        explication = `Le Wish Reward n'a que 1,79 % de chance de base et les cartes suivantes coûtent cher (${nextCost} à 25 🎫). Le Reset ne coûte plus que ${resetCost} 🎫 : relancez un plateau neuf !`;
+      }
+    } else {
+      badgeColor = "sky";
+      titre = `👉 CONTINUER JUSQU'À LA 4e CARTE (${4 - cartes} RESTANTE(S))`;
+      explication = `Le Reset coûte encore ${resetCost} 🎫. Ouvrez jusqu'à la 4e carte (${nextCost} 🎫 la suivante) pour abaisser le coût de Reset à 6 jetons.`;
+    }
+
+    const cardVerdict = document.getElementById("cardVerdict");
+    const badgeVerdict = document.getElementById("badgeVerdict");
+    cardVerdict.className = `p-5 rounded-xl bg-slate-900 border border-${badgeColor}-600/70 space-y-4 transition-colors duration-200`;
+    badgeVerdict.className = `px-3 py-1 rounded text-xs font-bold bg-${badgeColor}-950 text-${badgeColor}-300 border border-${badgeColor}-700`;
+    badgeVerdict.textContent = titre;
+    document.getElementById("txtVerdict").textContent = explication;
+
+    grilleCartes.innerHTML = "";
+    COUTS_CARTES.forEach((cout, idx) => {
+      const num = idx + 1;
+      const ouverte = num <= cartes;
+      const prochaine = num === cartes + 1 && !wishTrouve;
+      const resetApres = COUTS_RESET.at(num);
+
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.title = `Cliquer pour définir ${num} carte(s) retournée(s)`;
+      cell.className = "p-1.5 rounded border transition cursor-pointer " + (
+        ouverte
+          ? "bg-slate-800/60 border-slate-700 text-slate-500 line-through"
+          : prochaine
+            ? "bg-purple-950/80 border-purple-400 text-purple-200 font-bold ring-1 ring-purple-400/50"
+            : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600"
+      );
+      cell.innerHTML = `<div>#${num}</div><div class="text-xs font-bold">${cout} 🎫</div><div class="text-[9px] text-slate-500">R:${resetApres}</div>`;
+      cell.addEventListener("click", () => {
+        rangeCartes.value = (cartes === num) ? num - 1 : num;
+        recalculerTout();
+      });
+      grilleCartes.appendChild(cell);
+    });
+
+    majBoutonsPills();
+  }
+
+  [inputJetons, inputDepenses, rangeCartes, chkWishTrouve].forEach(el => {
+    el.addEventListener("input", recalculerTout);
+    el.addEventListener("change", recalculerTout);
+  });
+
+  document.querySelectorAll(".btn-multi").forEach(btn => {
+    btn.addEventListener("click", () => {
+      inputMulti.value = btn.dataset.val;
+      recalculerTout();
+    });
+  });
+
+  document.querySelectorAll(".btn-rare").forEach(btn => {
+    btn.addEventListener("click", () => {
+      inputRares.value = btn.dataset.val;
+      recalculerTout();
+    });
+  });
+
+    document.querySelectorAll(".wish-card").forEach(card => {
+    card.addEventListener("click", () => {
+      const obj = WISH_OBJ_MAP[card.dataset.wishId];
+      if (obj) {
+        inputObjectif.value = obj;
+        majBoutonsPills();
+      }
+    });
+  });
+
+  document.getElementById("btnModeAuto").addEventListener("click", () => {
+    inputObjectif.value = "AUTO";
+    document.getElementById("divinationForm").submit();
+  });
+
+  btnOuvrirSuivante.addEventListener("click", () => {
+    const cartes = parseInt(rangeCartes.value) || 0;
+    const jetons = parseInt(inputJetons.value) || 0;
+    const depenses = parseInt(inputDepenses.value) || 0;
+    if (cartes < 10 && !chkWishTrouve.checked) {
+      const cout = COUTS_CARTES.at(cartes);
+      if (jetons >= cout) {
+        inputJetons.value = jetons - cout;
+        inputDepenses.value = depenses + cout;
+        rangeCartes.value = cartes + 1;
+        recalculerTout();
+      }
+    }
+  });
+
+  btnExecuterReset.addEventListener("click", () => {
+    const cartes = parseInt(rangeCartes.value) || 0;
+    const jetons = parseInt(inputJetons.value) || 0;
+    const resetCost = chkWishTrouve.checked ? 0 : COUTS_RESET.at(cartes);
+    if (jetons >= resetCost) {
+      inputJetons.value = jetons - resetCost;
+      rangeCartes.value = 0;
+      inputMulti.value = 1;
+      inputRares.value = 1;
+      chkWishTrouve.checked = false;
+      recalculerTout();
+    } else {
+      alert("Jetons insuffisants pour payer le reset.");
+    }
+  });
+
+  document.getElementById("btnReinitSimu").addEventListener("click", () => {
+    rangeCartes.value = 0;
+    inputMulti.value = 1;
+    inputRares.value = 1;
+    chkWishTrouve.checked = false;
+    recalculerTout();
+  });
+
+  recalculerTout();
+})();
+</script>
+{% endblock %}

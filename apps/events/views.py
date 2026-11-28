@@ -18,6 +18,7 @@ from core.gear_engine import (
     simuler_roadmap_gov_gear,
     simuler_roadmap_hero_gear,
 )
+from core.mystic_divination_engine import analyser_plateau_mystic_divination
 from core.kvk_engine import JOURS_KVK_PREP, simuler_points_kvk_joueur
 from core.mobilisation_engine import (
     INDEX_MISSIONS,
@@ -525,5 +526,64 @@ def matrice_synergies_events(request):
             "matrice": matrice,
             "events_actifs": events_actifs,
             "filtre_prets": filtre_prets,
+        },
+    )
+
+
+@login_required
+def simulateur_mystic_divination(request):
+    """Simulateur Mystic Divination : choix du Wish Reward selon l'objectif & décision Reset vs Continuer."""
+    inv_dict = {
+        it.item: it.stock_actuel
+        for it in InventaireItem.objects.filter(joueur=request.user)
+    }
+    besoins_rm, _ = _extraire_plan_avancement_joueur(request.user, inv_dict)
+
+    # Récupère le stock de Jetons de Fortune s'il existe dans l'inventaire
+    stock_jetons_inv = inv_dict.get("Jetons de Fortune (Fortune Tokens)", 0)
+
+    params = {
+        "jetons_disponibles": stock_jetons_inv,
+        "cartes_retournees": 0,
+        "wish_trouve": False,
+        "multiplicateur_actif": 1,
+        "cartes_haute_valeur_restantes": 1,
+        "jetons_deja_depenses_event": 0,
+        "objectif_joueur": "AUTO",
+    }
+
+    if request.method == "POST":
+        params = {
+            "jetons_disponibles": max(0, int(request.POST.get("jetons_disponibles") or 0)),
+            "cartes_retournees": max(0, min(10, int(request.POST.get("cartes_retournees") or 0))),
+            "wish_trouve": request.POST.get("wish_trouve") == "on",
+            "multiplicateur_actif": max(1, int(request.POST.get("multiplicateur_actif") or 1)),
+            "cartes_haute_valeur_restantes": max(0, min(9, int(request.POST.get("cartes_haute_valeur_restantes") or 0))),
+            "jetons_deja_depenses_event": max(0, int(request.POST.get("jetons_deja_depenses_event") or 0)),
+            "objectif_joueur": request.POST.get("objectif_joueur", "AUTO"),
+        }
+
+        # Sauvegarde optionnelle du stock de Jetons de Fortune dans l'inventaire
+        if request.POST.get("sauvegarder_jetons") == "on":
+            InventaireItem.objects.update_or_create(
+                joueur=request.user,
+                item="Jetons de Fortune (Fortune Tokens)",
+                defaults={"categorie": "Événements", "stock_actuel": params["jetons_disponibles"]},
+            )
+            messages.success(request, f"🔮 Stock de {params['jetons_disponibles']} Jetons de Fortune enregistré dans votre inventaire.")
+
+    analyse = analyser_plateau_mystic_divination(
+        **params,
+        inventaire_dict=inv_dict,
+        besoins_roadmap=besoins_rm,
+    )
+
+    return render(
+        request,
+        "events/mystic_divination.html",
+        {
+            "params": params,
+            "analyse": analyse,
+            "est_officier": _est_officier(request.user),
         },
     )
