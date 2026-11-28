@@ -257,7 +257,12 @@ class EvenementAlliance(models.Model):
         ("voyage-of-light", "⛵ Simulateur Voyage of Light"),
         ("brew-workshop", "🧪 Solveur Brew Workshop"),
         ("buccaneer-bounty", "🏴‍☠️ Simulateur Buccaneer Bounty"),
+        ("mobilization", "⚔️ Simulateur Mobilisation d'Alliance (20 slots / 200%)"),
+        ("armament-shard", "🏆 Compétition d'Armement — Version Éclats (20k)"),
+        ("armament-gear", "🔨 Compétition d'Armement — Version Équipement (38k)"),
+        ("boutique-json", "🏪 Boutiques & Paliers Événements (JSON importés)"),
     )
+
 
     titre = models.CharField(max_length=120)
     categorie = models.CharField(max_length=20, choices=CATEGORIES, default="SPECIAL")
@@ -326,3 +331,102 @@ class ConfigurationServeur(models.Model):
         return "Génération 4+ (Rosa, Alcar, Margot)"
 
 
+class EvenementBoutiqueModele(models.Model):
+    """Modèle d'événement/boutique importé via JSON dans l'administration."""
+    slug = models.SlugField(unique=True, max_length=100)
+    nom_en = models.CharField(max_length=150)
+    nom_fr = models.CharField(max_length=150)
+    date_debut = models.DateTimeField(null=True, blank=True)
+    date_fin = models.DateTimeField(null=True, blank=True)
+    duree_jours = models.PositiveSmallIntegerField(default=3)
+    monnaie_boutique_nom = models.CharField(max_length=100, default="Bons d'Alchimie")
+    monnaie_action_nom = models.CharField(max_length=100, default="Breuvages Magiques")
+    actif = models.BooleanField(default=True)
+    config_json = models.JSONField(default=dict)
+    date_import = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Modèle d'Événement / Boutique"
+        verbose_name_plural = "Modèles d'Événements & Boutiques"
+        ordering = ["-date_debut", "nom_fr"]
+
+    def __str__(self):
+        return f"{self.nom_fr} ({self.slug})"
+
+
+class ProgressionEvenementJoueur(models.Model):
+    """Suivi personnel du joueur sur un événement importé."""
+    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="events_progress")
+    evenement = models.ForeignKey(EvenementBoutiqueModele, on_delete=models.CASCADE, related_name="progressions")
+    actions_utilisees = models.PositiveIntegerField(default=0, help_text="Ex: Breuvages Magiques utilisés")
+    commandes_terminees = models.PositiveIntegerField(default=0, help_text="Ex: Commandes Atelier terminées")
+    packs_selectionnes_json = models.JSONField(default=dict, blank=True)
+    items_inclus_json = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        unique_together = ("joueur", "evenement")
+
+    def __str__(self):
+        return f"{self.joueur} — {self.evenement.nom_fr}"
+
+
+
+class SuiviMobilisationAlliance(models.Model):
+    """Suivi quotidien de la Mobilisation d'Alliance (20 slots/jour + joker 200 %)."""
+    PROFILS = (
+        ("f2p", "F2P / Économe"),
+        ("mid", "Intermédiaire (Mid-Spender)"),
+        ("spender", "Top-Up Spender"),
+    )
+
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="suivis_mobilisation",
+    )
+    date_jour = models.DateField(default=timezone.now)
+    profil = models.CharField(max_length=15, choices=PROFILS, default="f2p")
+    topup_prevu_gems = models.PositiveIntegerField(default=0)
+    joker_200_utilise = models.BooleanField(default=False)
+    slots_utilises = models.PositiveSmallIntegerField(default=0)
+    points_valides = models.PositiveIntegerField(default=0)
+    historique_missions_json = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        unique_together = ("joueur", "date_jour")
+        ordering = ["-date_jour"]
+
+    def __str__(self):
+        return f"{self.joueur} — Mobilisation {self.date_jour} ({self.points_valides} pts)"
+
+class ProgrammationEvenementAlliance(models.Model):
+    TYPES_EVENTS = (
+        ("MOBILIZATION", "⚔️ Mobilisation d'Alliance"),
+        ("ARMAMENT_SHARD", "🏆 Compétition d'Armement — Version Éclats de Héros (20k)"),
+        ("ARMAMENT_GEAR", "🔨 Compétition d'Armement — Version Équipement Héros (38k)"),
+        ("BEAR_HUNT", "🐻 Chasse à l'Ours (Bear Hunt)"),
+        ("KVK_PREP", "👑 KvK — Phase de Préparation"),
+        ("KVK_BATTLE", "🔥 KvK — Bataille du Château"),
+        ("FOUNDRY", "⚙️ Bataille de la Fonderie (Foundry)"),
+        ("CANYON", "🏜️ Choc du Canyon (Canyon Clash)"),
+        ("HALL_OF_GOVERNORS", "🏛️ Hall des Gouverneurs (HoG)"),
+        ("HERO_ROULETTE", "🎡 Roulette des Héros"),
+    )
+
+    type_event = models.CharField(max_length=30, choices=TYPES_EVENTS)
+    date_debut = models.DateTimeField()
+    date_fin = models.DateTimeField()
+    actif = models.BooleanField(default=True)
+    consigne_officiers = models.CharField(max_length=255, blank=True, default="")
+    cree_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+
+    class Meta:
+        ordering = ["date_debut"]
+
+    def __str__(self):
+        return f"{self.get_type_event_display()} ({self.date_debut:%d/%m} → {self.date_fin:%d/%m})"

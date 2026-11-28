@@ -158,9 +158,24 @@
 
                 <div class="text-center py-1">
                     <div class="text-sm font-extrabold text-white">{{ h.nom }}</div>
-                    <div class="text-[11px] font-bold {% if h.est_mythique %}text-amber-400{% elif h.est_epique %}text-purple-400{% else %}text-sky-400{% endif %} mt-0.5">
-                        {{ h.etoiles }} ⭐ · Niv. {{ h.niveau }}
+                    <div class="flex items-center justify-center gap-1.5 mt-1">
+                        <span class="text-[11px] font-extrabold text-amber-300">{{ h.etoiles_short }}</span>
+                        <div class="flex items-center gap-0.5">
+                            {% for seg in h.etoiles_visuel %}
+                            <svg viewBox="0 0 40 40" width="14" height="14" style="display:inline-block; flex-shrink:0;">
+                                <polygon points="20,2 24,11 20,19 16,11" fill="{% if seg >= 1 %}#fde047{% else %}#334155{% endif %}"/>
+                                <polygon points="35.6,11 29.8,19 20.8,19.5 25.8,12" fill="{% if seg >= 2 %}#fde047{% else %}#334155{% endif %}"/>
+                                <polygon points="35.6,29 25.8,28 20.8,20.5 29.8,21" fill="{% if seg >= 3 %}#fde047{% else %}#334155{% endif %}"/>
+                                <polygon points="20,38 16,29 20,21 24,29" fill="{% if seg >= 4 %}#fde047{% else %}#334155{% endif %}"/>
+                                <polygon points="4.4,29 10.2,21 19.2,20.5 14.2,28" fill="{% if seg >= 5 %}#fde047{% else %}#334155{% endif %}"/>
+                                <polygon points="4.4,11 14.2,12 19.2,19.5 10.2,19" fill="{% if seg >= 6 %}#fde047{% else %}#334155{% endif %}"/>
+                            </svg>
+                            {% endfor %}
+                        </div>
+                        <span class="text-[11px] text-slate-400">· Niv. {{ h.niveau }}</span>
                     </div>
+
+
                 </div>
 
                 <!-- Badges Tier List Rally / Garrison / Bear -->
@@ -206,9 +221,26 @@
                             Gen {{ hero_actif.gen }} · {{ hero_actif.classe }} · {{ hero_actif.rarete }}
                         </div>
                     </div>
-                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/10 text-amber-400 text-xs font-extrabold">
-                        {{ hero_actif.etoiles }} ⭐
-                    </span>
+                   <!-- Jauge visuelle 5 étoiles x 6 pétales + libellé Étoile / Tier -->
+                    <div class="flex flex-col items-end gap-1.5 shrink-0" id="star-display-{{ hero_actif.id }}">
+                        <span class="star-label text-xs font-extrabold text-amber-300 tracking-wide">
+                            {{ hero_actif.etoiles_label }}
+                        </span>
+                        <div class="flex items-center gap-1" title="Progression d'étoiles (6 paliers par étoile)">
+                            {% for seg in hero_actif.etoiles_visuel %}
+                            <svg viewBox="0 0 40 40" width="24" height="24" style="display:inline-block; flex-shrink:0;" class="star-svg" data-star-index="{{ forloop.counter0 }}">
+                                <polygon class="petal" data-petal="0" points="20,2 24,11 20,19 16,11" fill="{% if seg >= 1 %}#fde047{% else %}#334155{% endif %}" stroke="#0f172a" stroke-width="1"/>
+                                <polygon class="petal" data-petal="1" points="35.6,11 29.8,19 20.8,19.5 25.8,12" fill="{% if seg >= 2 %}#fde047{% else %}#334155{% endif %}" stroke="#0f172a" stroke-width="1"/>
+                                <polygon class="petal" data-petal="2" points="35.6,29 25.8,28 20.8,20.5 29.8,21" fill="{% if seg >= 3 %}#fde047{% else %}#334155{% endif %}" stroke="#0f172a" stroke-width="1"/>
+                                <polygon class="petal" data-petal="3" points="20,38 16,29 20,21 24,29" fill="{% if seg >= 4 %}#fde047{% else %}#334155{% endif %}" stroke="#0f172a" stroke-width="1"/>
+                                <polygon class="petal" data-petal="4" points="4.4,29 10.2,21 19.2,20.5 14.2,28" fill="{% if seg >= 5 %}#fde047{% else %}#334155{% endif %}" stroke="#0f172a" stroke-width="1"/>
+                                <polygon class="petal" data-petal="5" points="4.4,11 14.2,12 19.2,19.5 10.2,19" fill="{% if seg >= 6 %}#fde047{% else %}#334155{% endif %}" stroke="#0f172a" stroke-width="1"/>
+                            </svg>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+
                 </div>
 
                 <div class="p-3 rounded-xl bg-[#090D16] border border-slate-800 text-[11px] space-y-1.5">
@@ -242,9 +274,24 @@
 
                     <div class="grid grid-cols-3 gap-2">
                         <div>
-                            <label class="block text-slate-400 mb-1">Étoiles (0–5)</label>
-                            <input type="number" name="etoiles" value="{{ hero_actif.etoiles }}" min="0" max="5" step="0.5" class="w-full font-bold">
+                            <label class="block text-[11px] font-semibold text-slate-400 mb-1">Étoiles & Tier</label>
+                            <select name="etoiles"
+                                    data-target-display="star-display-{{ hero_actif.id }}"
+                                    onchange="majAffichageEtoiles(this)"
+                                    style="background:#090D16; color:#ffffff;"
+                                    class="hero-star-select w-full border border-slate-700 rounded-xl px-3 py-2 font-extrabold text-xs">
+                                {% for p in paliers_etoiles %}
+                                <option value="{{ p.valeur_str }}"
+                                        data-etoile="{{ p.etoile }}"
+                                        data-tier="{{ p.tier }}"
+                                        {% if hero_actif.etoiles_val_str == p.valeur_str %}selected{% endif %}>
+                                    {{ p.label }}
+                                </option>
+                                {% endfor %}
+                            </select>
                         </div>
+
+
                         <div>
                             <label class="block text-slate-400 mb-1">Niveau (1–100)</label>
                             <input type="number" name="niveau" value="{{ hero_actif.niveau }}" min="1" max="100" class="w-full font-bold">
@@ -372,4 +419,39 @@
     </div>
 
 </div>
+<script>
+    function majAffichageEtoiles(selectEl) {
+        const displayId = selectEl.dataset.targetDisplay;
+        const container = document.getElementById(displayId);
+        if (!container) return;
+
+        const opt = selectEl.options[selectEl.selectedIndex];
+        const etoilePleine = Number(opt?.dataset.etoile || 0);
+        const tierActuel = Number(opt?.dataset.tier || 0);
+
+        const labelEl = container.querySelector(".star-label");
+        if (labelEl) {
+            labelEl.textContent = `${etoilePleine}★ · Tier ${tierActuel}`;
+        }
+
+        container.querySelectorAll(".star-svg").forEach((svg) => {
+            const idxStar = Number(svg.dataset.starIndex);
+            svg.querySelectorAll(".petal").forEach((petal) => {
+                const idxPetal = Number(petal.dataset.petal);
+                let allume = false;
+                if (idxStar < etoilePleine) {
+                    allume = true;
+                } else if (idxStar === etoilePleine && idxPetal < tierActuel) {
+                    allume = true;
+                }
+                petal.setAttribute("fill", allume ? "#fde047" : "#1e293b");
+            });
+        });
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll(".hero-star-select").forEach(majAffichageEtoiles);
+    });
+</script>
+
 {% endblock %}

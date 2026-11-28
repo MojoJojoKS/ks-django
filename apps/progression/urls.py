@@ -23,5 +23,6 @@ urlpatterns = [
     path("routine/", views.routine_quotidienne, name="routine_quotidienne"),
     path("routine/toggle/", views.toggle_tache_routine, name="toggle_tache_routine"),
     path("recherches/", views.recherches_academy, name="recherches_academy"),
+    path("governor-duel/", views.governor_duel, name="governor_duel"),
 
 ]

@@ -442,7 +442,15 @@ def resoudre_echange_strategique(stock_cur, quotas_cur, req_satin, req_threads, 
     return True, {"satin": s - req_satin, "threads": t - req_threads, "vision": v - req_vision}, q, " + ".join(conversions), "—", pen_urg
 
 
-def simuler_roadmap_gov_gear(gov_list, stocks, quotas, ratios_classes, autoriser_100=True, autoriser_50_urgence=False):
+def simuler_roadmap_gov_gear(
+    gov_list,
+    stocks,
+    quotas,
+    ratios_classes,
+    autoriser_100=True,
+    autoriser_50_urgence=False,
+    inclure_projections=True,
+):
     sim_pieces = [
         {
             "piece": r["piece"],
@@ -465,7 +473,9 @@ def simuler_roadmap_gov_gear(gov_list, stocks, quotas, ratios_classes, autoriser
             cur = PALIERS_GOV_GEAR[p["idx"]]
             nxt = PALIERS_GOV_GEAR[p["idx"] + 1]
             poids = ratios_classes.get(p["classe"], 33.3) / 100.0
-            roi = (nxt["gain_stat"] * poids * 100.0) / max(1.0, (nxt["satin"] / 100.0) + nxt["threads"] + nxt["vision"] * 5.0)
+            roi = (nxt["gain_stat"] * poids * 100.0) / max(
+                1.0, (nxt["satin"] / 100.0) + nxt["threads"] + nxt["vision"] * 5.0
+            )
 
             faisable, st_ap, q_ap, instr, manque, pen = resoudre_echange_strategique(
                 dispo,
@@ -487,6 +497,9 @@ def simuler_roadmap_gov_gear(gov_list, stocks, quotas, ratios_classes, autoriser
                     "vers_label": nxt["label"],
                     "action": f"🛡️ {p['piece']} ({p['classe']}) : {cur['label']} ➡️ {nxt['label']}",
                     "detail_gain": f"+{nxt['gain_stat']:.2f}% {p['classe']}",
+                    "satin_req": nxt["satin"],
+                    "threads_req": nxt["threads"],
+                    "vision_req": nxt["vision"],
                     "cout_str": f"{nxt['satin']:,} Satin | {nxt['threads']} Fils | {nxt['vision']} Visions",
                     "faisable": faisable,
                     "echange_str": instr,
@@ -502,11 +515,20 @@ def simuler_roadmap_gov_gear(gov_list, stocks, quotas, ratios_classes, autoriser
         candidats.sort(key=lambda c: (c["faisable"], -c["pen"], c["roi"]), reverse=True)
         best = candidats[0]
 
+        if not best["faisable"] and not inclure_projections:
+            break
+
         if best["faisable"]:
             dispo = best["stock_apres"]
             dispo_q = best["quotas_apres"]
-            sim_pieces[best["idx_piece"]]["idx"] += 1
-            roadmap.append(best)
+        else:
+            # Consomme virtuellement le stock restant pour projeter les étapes suivantes
+            dispo["satin"] = max(0, dispo["satin"] - best["satin_req"])
+            dispo["threads"] = max(0, dispo["threads"] - best["threads_req"])
+            dispo["vision"] = max(0, dispo["vision"] - best["vision_req"])
+
+        sim_pieces[best["idx_piece"]]["idx"] += 1
+        roadmap.append(best)
 
     return roadmap
 
@@ -534,7 +556,7 @@ BAREME_CHARMES = {
 }
 
 
-def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes):
+def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes, inclure_projections=True):
     sim_list = [dict(charm) for charm in charmes_list]
     dispo = dict(stocks)
     roadmap = []
@@ -549,12 +571,26 @@ def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes):
 
             pal = BAREME_CHARMES[niv + 1]
             poids = ratios_classes.get(charm["classe"], 33.3) / 100.0
-            roi = (pal["gain_pct"] * poids * 100.0) / max(1.0, pal["guides"] + pal["designs"] * 1.2 + pal["secrets"] * 12.0)
+            roi = (pal["gain_pct"] * poids * 100.0) / max(
+                1.0, pal["guides"] + pal["designs"] * 1.2 + pal["secrets"] * 12.0
+            )
             faisable = (
                 dispo["guides"] >= pal["guides"]
                 and dispo["designs"] >= pal["designs"]
                 and dispo["secrets"] >= pal["secrets"]
             )
+
+            manques = []
+            if dispo["guides"] < pal["guides"]:
+                manques.append(f"{pal['guides'] - dispo['guides']} Guides")
+            if dispo["designs"] < pal["designs"]:
+                manques.append(f"{pal['designs'] - dispo['designs']} Plans")
+            if dispo["secrets"] < pal["secrets"]:
+                manques.append(f"{pal['secrets'] - dispo['secrets']} Secrets")
+
+            cout_parts = [f"{pal['guides']} Guides", f"{pal['designs']} Plans"]
+            if pal["secrets"] > 0:
+                cout_parts.append(f"{pal['secrets']} Secrets")
 
             candidats.append(
                 {
@@ -569,8 +605,9 @@ def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes):
                     "guides": pal["guides"],
                     "designs": pal["designs"],
                     "secrets": pal["secrets"],
-                    "cout_str": f"{pal['guides']} Guides | {pal['designs']} Plans",
+                    "cout_str": " | ".join(cout_parts),
                     "faisable": faisable,
+                    "manque_str": " + ".join(manques) if manques else "—",
                 }
             )
 
@@ -580,11 +617,49 @@ def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes):
         candidats.sort(key=lambda x: (x["faisable"], x["roi"]), reverse=True)
         best = candidats[0]
 
-        if best["faisable"]:
-            dispo["guides"] -= best["guides"]
-            dispo["designs"] -= best["designs"]
-            dispo["secrets"] -= best["secrets"]
-            sim_list[best["idx"]]["niveau"] = best["vers_lvl"]
-            roadmap.append(best)
+        if not best["faisable"] and not inclure_projections:
+            break
+
+        dispo["guides"] = max(0, dispo["guides"] - best["guides"])
+        dispo["designs"] = max(0, dispo["designs"] - best["designs"])
+        dispo["secrets"] = max(0, dispo["secrets"] - best["secrets"])
+
+        sim_list[best["idx"]]["niveau"] = best["vers_lvl"]
+        roadmap.append(best)
 
     return roadmap
+
+def synthetiser_besoins_futurs(
+    roadmap_hero,
+    roadmap_gov,
+    roadmap_charmes,
+    stocks_hero,
+    stocks_gov,
+    stocks_charmes,
+    horizon_etapes=10,
+):
+    """Calcule le total brut requis et le déficit net à farmer sur les N prochaines étapes."""
+    h_slice = roadmap_hero[:horizon_etapes]
+    g_slice = roadmap_gov[:horizon_etapes]
+    c_slice = roadmap_charmes[:horizon_etapes]
+
+    req = {
+        "xp_gear": sum(x.get("xp_req", 0) for x in h_slice),
+        "hammers": sum(x.get("hammers_req", 0) for x in h_slice),
+        "mythic_gear": sum(x.get("mythic_req", 0) for x in h_slice),
+        "mithril": sum(x.get("mithril_req", 0) for x in h_slice),
+        "satin": sum(x.get("satin_req", 0) for x in g_slice),
+        "threads": sum(x.get("threads_req", 0) for x in g_slice),
+        "vision": sum(x.get("vision_req", 0) for x in g_slice),
+        "guides": sum(x.get("guides", 0) for x in c_slice),
+        "designs": sum(x.get("designs", 0) for x in c_slice),
+        "secrets": sum(x.get("secrets", 0) for x in c_slice),
+    }
+
+    tous_stocks = {**stocks_hero, **stocks_gov, **stocks_charmes}
+    manque_net = {
+        cle: max(0, total - int(tous_stocks.get(cle, 0)))
+        for cle, total in req.items()
+    }
+
+    return {"total_requis": req, "manque_a_farmer": manque_net}

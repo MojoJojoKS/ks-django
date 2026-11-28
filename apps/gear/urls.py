@@ -11,4 +11,7 @@ urlpatterns = [
     path("charmes/appliquer/", views.appliquer_etape_charme, name="appliquer_charme"),
     path("hero-gear/sauvegarder/", views.sauvegarder_hero_gear, name="sauvegarder_hero"),
     path("hero-gear/appliquer/", views.appliquer_etape_hero_gear, name="appliquer_hero"),
+    path("monnaies/save/", views.sauvegarder_monnaies_boutiques, name="sauvegarder_monnaies"),
+    path("boutiques/acheter/", views.acheter_offre_boutique, name="acheter_offre"),
+
 ]

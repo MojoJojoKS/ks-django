@@ -1,253 +1,640 @@
 {% extends "base.html" %}
 {% load humanize %}
 
-{% block title %}Centre des Événements & Super-Cycle — KingTrack{% endblock %}
-
 {% block content %}
-<div class="space-y-8">
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- En-tête & Synchronisation Super-Cycle -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Calendrier Stratégique · Horloge UTC
-            </div>
-            <h1 class="text-3xl font-extrabold text-white tracking-tight">Centre des Événements</h1>
-            <p class="text-sm text-slate-400 mt-1">
-                Suivez le Super-Cycle de 28 jours, l'agenda officiel de l'alliance et vos objectifs personnels.
-            </p>
-        </div>
+  <!-- En-tête & Sélecteur d'événements importés -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-100">🎪 Gestionnaire d'Événements & Boutiques</h1>
+      <p class="text-xs text-slate-400 mt-1">Planifiez vos paliers de consommation, vos bons de boutique et le rendement de vos packs.</p>
+    </div>
+    <a href="{% url 'events:synergies' %}"
+    class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition"
+    style="background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);">
+    🔀 Matrice Multi-Événements (Où dépenser mes améliorations ?)
+    </a>
 
-        <div class="flex flex-wrap items-center gap-3">
-            <form method="get" class="flex items-center gap-2 card-surface px-3 py-2 rounded-xl text-xs">
-                <label for="ref_sg" class="text-slate-400">Réf. SG Semaine 1 :</label>
-                <input type="date" id="ref_sg" name="ref_sg" value="{{ ref_sg_str }}" style="padding: 0.25rem 0.5rem;">
-                <button type="submit" class="px-3 py-1 rounded-lg bg-slate-800 text-amber-400 font-bold">
-                    Recaler
-                </button>
-            </form>
+    {% if evenements %}
+    <div class="flex flex-wrap gap-2">
+      {% for ev in evenements %}
+      <a href="?event={{ ev.slug }}"
+         class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition {% if ev.slug == event_actif.slug %}bg-amber-500 text-slate-950 border-amber-400{% else %}bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500{% endif %}">
+        {{ ev.nom_fr }}
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+    {% if events_programmes %}
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+    {% for ev in events_programmes %}
+    <div class="p-3.5 rounded-xl bg-slate-900/85 border border-slate-800">
+      <div class="text-xs font-bold text-slate-100">{{ ev.get_type_event_display }}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">
+        🗓️ {{ ev.date_debut|date:"d/m H:i" }} → {{ ev.date_fin|date:"d/m H:i" }}
+      </div>
+      {% if ev.consigne_officiers %}
+      <div class="text-[11px] text-amber-300 mt-1.5">📢 {{ ev.consigne_officiers }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
-            {% if est_officier %}
-            <a href="{% url 'alliance:commandement_r4' %}" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
-                👑 Gérer l'Agenda R4/R5
-            </a>
-            {% endif %}
-        </div>
+  {% if not event_actif %}
+  <div class="p-8 rounded-xl bg-slate-900/70 border border-slate-800 text-center">
+    <p class="text-sm text-slate-300">Aucun modèle d'événement importé pour l'instant.</p>
+    <p class="text-xs text-slate-500 mt-1">Rendez-vous dans <strong>/admin/events/evenementboutiquemodele/</strong> pour importer un fichier JSON.</p>
+  </div>
+  {% else %}
+
+  <!-- Bandeau d'information de l'événement -->
+  <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="text-lg font-bold text-amber-300">{{ event_actif.nom_fr }}</span>
+        <span class="px-2 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300">{{ simu.meta.tier|default:"Événement" }} · {{ event_actif.duree_jours }} jours</span>
+      </div>
+      {% if event_actif.date_debut and event_actif.date_fin %}
+      <div class="text-xs text-slate-400 mt-1">
+        🗓️ Du {{ event_actif.date_debut|date:"d/m/Y H:i" }} UTC au {{ event_actif.date_fin|date:"d/m/Y H:i" }} UTC
+      </div>
+      {% endif %}
     </div>
 
-    <!-- ======================================================================= -->
-    <!-- BLOC 1 : SUPER-CYCLE 28 JOURS & CONSEIL KVK                             -->
-    <!-- ======================================================================= -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div class="lg:col-span-5 card-surface rounded-2xl p-6 space-y-4 border-amber-400">
-            <div class="flex items-center justify-between">
-                <span class="px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-extrabold">
-                    Semaine {{ etat_cycle.semaine_num|default:"1" }} / 4 · Jour {{ etat_cycle.jour_cycle|default:"1" }} / 28
-                </span>
-                <span class="text-xs text-slate-400">Cycle 28 jours</span>
-            </div>
+    <!-- Compteurs de synthèse en temps réel -->
+    <div class="flex flex-wrap gap-3">
+      <div class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">{{ event_actif.monnaie_boutique_nom }} (Commandes)</div>
+        <div class="text-base font-bold text-emerald-400">+{{ simu.bons_gagnes_commandes|intcomma }}</div>
+      </div>
+      <div class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">En sac (Inventaire)</div>
+        <div class="text-base font-bold text-slate-100">{{ solde_monnaie_boutique|intcomma }}</div>
+      </div>
+      <div class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Budget Packs</div>
+        <div class="text-base font-bold text-amber-300">{{ simu.cout_total_eur|floatformat:2 }} €</div>
+      </div>
+    </div>
+  </div>
 
-            <div>
-                <div class="text-xs text-slate-400 uppercase tracking-wider">Événement Majeur Actif</div>
-                <h2 class="text-2xl font-extrabold text-white mt-1">
-                    {{ etat_cycle.evenement_actif|default:"Strongest Governor" }}
-                </h2>
-            </div>
+  <!-- Formulaire principal de simulation -->
+  <form method="post" action="{% url 'events:sauvegarder' event_actif.slug %}" class="space-y-6">
+    {% csrf_token %}
 
-            <div class="p-3.5 rounded-xl bg-[#090D16] border border-slate-800 text-xs text-slate-300 leading-relaxed">
-                <span class="font-bold text-amber-400 block mb-1">💡 Conseil de gestion des stocks :</span>
-                {{ etat_cycle.conseil|default:"Conservez vos Truegold, Forgehammers et Wild Marks pour les jours à fort rendement ou la semaine KvK Prep." }}
-            </div>
-        </div>
+    <!-- 1. Saisie des compteurs (Breuvages utilisés, Commandes, Solde Inventaire) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+        <label class="block text-xs font-semibold text-amber-300 mb-1">
+          🧪 {{ event_actif.monnaie_action_nom }}
+        </label>
+        <input type="number" name="actions_utilisees" min="0" value="{{ prog.actions_utilisees }}"
+               class="w-full px-3 py-2 text-sm font-bold rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-amber-400 focus:outline-none">
+        <p class="text-[11px] text-slate-400 mt-1.5">{{ simu.meta.exploreTip.FR }}</p>
+      </div>
 
-        <!-- Les 4 Semaines du Super-Cycle -->
-        <div class="lg:col-span-7 card-surface rounded-2xl p-6 space-y-4">
-            <h2 class="text-lg font-bold text-white">🔄 Structure du Super-Cycle (4 Semaines)</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {% for sem in etat_cycle.semaines %}
-                <div class="p-3.5 rounded-xl bg-[#141A27] border {% if sem.active %}border-amber-400{% else %}border-slate-800{% endif %}">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="font-bold {% if sem.active %}text-amber-400{% else %}text-white{% endif %}">
-                            Semaine {{ sem.numero }} — {{ sem.titre }}
-                        </span>
-                        {% if sem.active %}
-                        <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-extrabold">ACTIF</span>
-                        {% endif %}
-                    </div>
-                    <p class="text-slate-400 text-[11px] leading-relaxed">{{ sem.resume }}</p>
-                </div>
-                {% empty %}
-                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                    <div class="font-bold text-amber-400 mb-1">Semaine 1 — Strongest Governor</div>
-                    <p class="text-slate-400 text-[11px]">7 étapes quotidiennes (Construction, Héros, Familiers, Entraînement, Puissance).</p>
-                </div>
-                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                    <div class="font-bold text-white mb-1">Semaine 2 — Alliance Mobilization & Championship</div>
-                    <p class="text-slate-400 text-[11px]">Quêtes d'alliance + inscription (Lun–Mer) et rondes de combat Championship.</p>
-                </div>
-                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                    <div class="font-bold text-white mb-1">Semaine 3 — Événements Spéciaux & Économie</div>
-                    <p class="text-slate-400 text-[11px]">Accumulation stratégique avant le KvK (Voyage of Light, Buccaneer Bounty, Armament).</p>
-                </div>
-                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                    <div class="font-bold text-emerald-400 mb-1">Semaine 4 — Kingdom of Power (KvK Prep & Castle)</div>
-                    <p class="text-slate-400 text-[11px]">Semaine décisive : consommez vos stocks majeurs durant les 5 jours de préparation.</p>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+        <label class="block text-xs font-semibold text-emerald-300 mb-1">
+          📜 {{ simu.meta.ordersName.FR|default:"Commandes terminées" }}
+        </label>
+        <input type="number" name="commandes_terminees" min="0" value="{{ prog.commandes_terminees }}"
+               class="w-full px-3 py-2 text-sm font-bold rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-emerald-400 focus:outline-none">
+        <p class="text-[11px] text-slate-400 mt-1.5">{{ simu.meta.ordersTip.FR }}</p>
+      </div>
+
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+        <label class="block text-xs font-semibold text-sky-300 mb-1">
+          🎒 Solde {{ event_actif.monnaie_boutique_nom }} (Inventaire)
+        </label>
+        <input type="number" name="solde_monnaie_boutique" min="0" value="{{ solde_monnaie_boutique }}"
+               class="w-full px-3 py-2 text-sm font-bold rounded-lg bg-slate-950 border border-slate-700 text-slate-100 focus:border-sky-400 focus:outline-none">
+        <p class="text-[11px] text-slate-400 mt-1.5">Synchronisé directement avec votre page Inventaire.</p>
+      </div>
     </div>
 
-    <!-- ======================================================================= -->
-    <!-- BLOC 2 : AGENDA OFFICIEL DE L'ALLIANCE (R4 / R5) + COMPTE À REBOURS UTC -->
-    <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📢 Ordres & Planning Alliance</span>
-                <h2 class="text-lg font-bold text-white">Événements Officiels de l'Alliance</h2>
-            </div>
-            <span class="text-xs text-slate-400">Heure serveur actuelle : <strong class="text-white">{{ maintenant_utc|date:"d/m/Y H:i" }} UTC</strong></span>
+    <!-- 2. Piste des paliers de consommation (explorationMilestones) & Missions -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 p-5 rounded-xl bg-slate-900/80 border border-slate-800">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-100">🎯 Paliers de Consommation ({{ event_actif.monnaie_action_nom }})</h2>
+          {% if simu.prochain_palier %}
+          <span class="text-xs px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Prochain palier ({{ simu.prochain_palier.points }}) : manque <strong>{{ simu.prochain_palier.manque }}</strong>
+          </span>
+          {% else %}
+          <span class="text-xs px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+            ✅ Tous les paliers débloqués !
+          </span>
+          {% endif %}
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
-            {% for item in evenements_alliance %}
-            <div class="p-4 rounded-xl bg-[#141A27] border {% if item.est_en_cours %}border-emerald-500/20{% else %}border-slate-800{% endif %} flex flex-col justify-between space-y-3">
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px] font-bold">
-                            {{ item.categorie_label }}
-                        </span>
-                        {% if item.est_en_cours %}
-                        <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 text-[10px] font-extrabold">
-                            🟢 EN COURS
-                        </span>
-                        {% else %}
-                        <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 text-[10px] font-bold" data-countdown-utc="{{ item.iso_debut }}">
-                            ⏳ Calcul...
-                        </span>
-                        {% endif %}
-                    </div>
-
-                    <h3 class="text-base font-bold text-white">{{ item.obj.titre }}</h3>
-                    <div class="text-[11px] text-slate-400">
-                        📅 Début : <strong class="text-slate-200">{{ item.obj.date_heure_utc|date:"d/m/Y à H:i" }} UTC</strong>
-                        {% if item.obj.duree_jours > 0 %} · Durée : {{ item.obj.duree_jours }}j{% endif %}
-                    </div>
-
-                    {% if item.obj.consignes %}
-                    <p class="p-2.5 rounded-lg bg-[#090D16] border border-slate-800 text-slate-300 text-[11px] leading-relaxed">
-                        {{ item.obj.consignes }}
-                    </p>
-                    {% endif %}
-                </div>
-
-                {% if item.obj.outil_slug %}
-                <div class="pt-2 border-t border-slate-800">
-                    <a href="/events/{{ item.obj.outil_slug }}/" class="block text-center py-2 rounded-lg bg-amber-400 text-slate-950 font-extrabold">
-                        ⚡ Ouvrir le simulateur lié
-                    </a>
-                </div>
-                {% endif %}
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+          {% for pal in piste_paliers %}
+          <div class="p-2.5 rounded-lg border {% if pal.acquis %}bg-emerald-950/30 border-emerald-500/40{% else %}bg-slate-950/70 border-slate-800{% endif %}">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span class="{% if pal.acquis %}text-emerald-300{% else %}text-slate-300{% endif %}">{{ pal.points }} pts</span>
+              <span>{% if pal.acquis %}✅{% else %}🔒{% endif %}</span>
             </div>
-            {% empty %}
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 text-slate-400">
-                Aucun événement d'alliance planifié pour les prochains jours.
+            {% for it in pal.items %}
+            <div class="text-[11px] text-slate-200">
+              +{{ it.qty|intcomma }} <span class="text-slate-400">{{ it.itemId }}</span>
             </div>
             {% endfor %}
+          </div>
+          {% endfor %}
         </div>
+      </div>
+
+      <!-- Missions & Gains cumulés -->
+      <div class="space-y-4">
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+          <h3 class="text-sm font-bold text-slate-100 mb-2.5">📋 Missions Quotidiennes</h3>
+          <div class="space-y-2.5">
+            {% for m in missions %}
+            <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800">
+              <div class="text-xs font-semibold text-amber-300">{{ m.name.FR }}</div>
+              <div class="text-[11px] text-slate-400 mt-1">{{ m.note.FR }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800">
+          <h3 class="text-sm font-bold text-slate-100 mb-2">🎁 Gains Débloqués (Paliers + Packs retenus)</h3>
+          <div class="space-y-1 text-xs">
+            {% for k, v in simu.gains_paliers.items %}
+            <div class="flex justify-between text-slate-300">
+              <span>Palier · {{ k }}</span>
+              <strong class="text-emerald-400">+{{ v|intcomma }}</strong>
+            </div>
+            {% endfor %}
+            {% for k, v in simu.gains_packs_filtres.items %}
+            <div class="flex justify-between text-slate-300">
+              <span>Packs · {{ k }}</span>
+              <strong class="text-amber-300">+{{ v|intcomma }}</strong>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
     </div>
 
-        <!-- ======================================================================= -->
-    <!-- BLOC 3 : ROUTINE QUOTIDIENNE & SUIVI PERSONNEL                          -->
-    <!-- ======================================================================= -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Routine quotidienne officielle -->
-        <div class="lg:col-span-6 card-surface rounded-2xl p-6 space-y-4">
-            <h2 class="text-lg font-bold text-white">✅ Routine Quotidienne Optimale (RAZ 00:00 UTC)</h2>
-            <div class="space-y-2 text-xs">
-                {% for tache in routine %}
-                <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 flex items-start gap-3">
-                    <span class="text-amber-400 font-bold">▸</span>
-                    <div>
-                        <div class="font-bold text-white">{{ tache.titre|default:tache }}</div>
-                        {% if tache.detail %}
-                        <div class="text-[11px] text-slate-400 mt-0.5">{{ tache.detail }}</div>
-                        {% endif %}
-                    </div>
-                </div>
-                {% empty %}
-                <p class="text-slate-400 text-xs">Consultez vos quêtes quotidiennes et vos récoltes de l'Île Oasis à chaque RAZ UTC.</p>
-                {% endfor %}
-            </div>
+    <!-- 3. Packs & Élixirs de l'événement -->
+    <div class="p-5 rounded-xl bg-slate-900/80 border border-slate-800">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-sm font-bold text-slate-100">🛍️ Packs & Élixirs de l'Événement</h2>
+          <p class="text-[11px] text-slate-400">Seuls les objets prioritaires configurés (ex. Or Véritable) sont comptabilisés dans les gains de packs.</p>
         </div>
+        <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+          💾 Recalculer & Enregistrer
+        </button>
+      </div>
 
-        <!-- Événements personnels du joueur & Modèles disponibles -->
-        <div class="lg:col-span-6 card-surface rounded-2xl p-6 space-y-4">
-            <h2 class="text-lg font-bold text-white">🎯 Mon Suivi d'Événements Personnels</h2>
-
-            {% if mes_evenements %}
-            <div class="space-y-2.5 text-xs">
-                {% for ev in mes_evenements %}
-                <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 flex items-center justify-between">
-                    <div>
-                        <div class="font-bold text-white">{{ ev.nom }}</div>
-                        <div class="text-[11px] text-slate-400">
-                            Début : {{ ev.date_debut|date:"d/m/Y" }} ({{ ev.duree_jours }}j)
-                            {% if ev.a_progression_continue %} · {{ ev.score_progression_actuel|intcomma }} {{ ev.nom_jeton_progression }}{% endif %}
-                        </div>
-                    </div>
-                    <span class="px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 font-bold">Actif</span>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        {% for pk in simu.packs_detail %}
+        <div class="p-3.5 rounded-lg bg-slate-950/70 border {% if pk.qte_achetee > 0 %}border-amber-500/50{% else %}border-slate-800{% endif %} flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-slate-100">{{ pk.name.FR }}</div>
+                <div class="text-[11px] text-amber-300 font-semibold">
+                  {{ pk.priceEur|floatformat:2 }} € ({{ pk.short.FR }}) · Max {{ pk.max_achats }}
                 </div>
-                {% endfor %}
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <label class="text-[11px] text-slate-400">Qté :</label>
+                <input type="number" name="pack_qte_{{ pk.id }}" min="0" max="{{ pk.max_achats }}" value="{{ pk.qte_achetee }}"
+                       class="w-14 px-2 py-1 text-xs text-center font-bold rounded bg-slate-900 border border-slate-700 text-slate-100">
+              </div>
             </div>
+
+            {% if pk.requires %}
+            <div class="mt-1.5 text-[10px] text-amber-400">⚠️ Nécessite l'achat préalable de : {{ pk.requires }}</div>
             {% endif %}
 
-            {% if modeles_dispos %}
-            <div class="pt-3 border-t border-slate-800 space-y-2 text-xs">
-                <div class="text-[11px] font-bold text-slate-400 uppercase">Modèles récurrents disponibles</div>
-                {% for mod in modeles_dispos %}
-                <div class="p-3 rounded-xl bg-[#090D16] border border-slate-800 flex items-center justify-between gap-3">
-                    <div>
-                        <div class="font-bold text-white">{{ mod.nom }}</div>
-                        <div class="text-[11px] text-slate-400">Prochaine session : {{ mod.prochaine_date_debut|date:"d/m/Y" }}</div>
-                    </div>
-                    <form method="post" action="{% url 'events:instancier_modele' mod.id %}">
-                        {% csrf_token %}
-                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-slate-800 text-amber-400 font-bold">
-                            + Suivre
-                        </button>
-                    </form>
-                </div>
-                {% endfor %}
+            <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap gap-1.5">
+              {% for it in pk.reward.items|default:pk.immediate.items %}
+              <span class="px-2 py-0.5 text-[10px] rounded bg-slate-900 text-slate-300 border border-slate-800">
+                {{ it.qty|intcomma }} × {% if it.label %}{{ it.label.FR }}{% else %}{{ it.itemId }}{% endif %}
+              </span>
+              {% endfor %}
             </div>
-            {% endif %}
+          </div>
         </div>
+        {% endfor %}
+      </div>
     </div>
+  </form>
 
+  <form method="post" action="{% url 'events:crediter' event_actif.slug %}" class="flex justify-end">
+    {% csrf_token %}
+    <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition">
+      🎒 Créditer ces gains & bons dans mon Inventaire
+    </button>
+  </form>
+
+  {% endif %}
 </div>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    function majComptesARebours() {
-        const maintenant = Date.now();
-        document.querySelectorAll("[data-countdown-utc]").forEach(function (el) {
-            const cible = Date.parse(el.getAttribute("data-countdown-utc"));
-            if (isNaN(cible)) return;
-            const diffSec = Math.floor((cible - maintenant) / 1000);
-            if (diffSec <= 0) {
-                el.textContent = "🟢 Début imminent";
-                return;
-            }
-            const j = Math.floor(diffSec / 86400);
-            const h = Math.floor((diffSec % 86400) / 3600);
-            const m = Math.floor((diffSec % 3600) / 60);
-            el.textContent = j > 0 ? `⏳ Dans ${j}j ${h}h` : `⏳ Dans ${h}h ${m}m`;
-        });
-    }
-    majComptesARebours();
-    setInterval(majComptesARebours, 60000);
-});
-</script>
+<!-- ============================================================ -->
+<!-- MODULE : PLANIFICATEUR MOBILISATION D'ALLIANCE               -->
+<!-- ============================================================ -->
+{% if suivi_mob and plan_mob %}
+<div class="mt-8 p-6 rounded-xl bg-slate-900/90 border border-slate-800 shadow-xl space-y-6">
+
+  <!-- En-tête & Compteurs temps réel -->
+  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-800">
+    <div>
+      <div class="flex items-center gap-2">
+        <h2 class="text-lg font-bold text-slate-100">⚔️ Planificateur Mobilisation d'Alliance</h2>
+        {% if not suivi_mob.joker_200_utilise %}
+        <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+          🔥 Joker 200 % Disponible
+        </span>
+        {% else %}
+        <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+          ✓ Joker 200 % Utilisé
+        </span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-slate-400 mt-1">
+        Optimisation automatique selon vos stocks en inventaire · Fractionnement intelligent · Reroll 2 min / 5 min.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Slots du jour</div>
+        <div class="text-base font-bold {% if suivi_mob.slots_utilises >= 20 %}text-rose-400{% else %}text-slate-100{% endif %}">
+          {{ suivi_mob.slots_utilises }} / 20
+        </div>
+      </div>
+
+      <div class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Score Validé</div>
+        <div class="text-base font-bold text-emerald-400">{{ suivi_mob.points_valides|intcomma }} pts</div>
+      </div>
+
+      <div class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Potentiel Restant</div>
+        <div class="text-base font-bold text-amber-300">+{{ plan_mob.points_projetes|intcomma }} pts</div>
+      </div>
+
+      <form method="post" action="{% url 'events:mob_reset' %}" onsubmit="return confirm('Réinitialiser le compteur du jour (0/20) ?');">
+        {% csrf_token %}
+        <button type="submit" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">
+          🔄 Reset jour
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Barre de configuration du profil & Top-Up -->
+  <form method="post" action="{% url 'events:mob_config' %}" class="grid grid-cols-1 md:grid-cols-3 gap-3 p-3.5 rounded-lg bg-slate-950/70 border border-slate-800/80">
+    {% csrf_token %}
+    <div>
+      <label class="block text-[11px] font-medium text-slate-400 mb-1">🎯 Profil de stratégie</label>
+      <select name="profil" class="w-full px-3 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100 focus:border-amber-400 focus:outline-none">
+        <option value="f2p" {% if suivi_mob.profil == "f2p" %}selected{% endif %}>🟢 F2P / Économe (Timing troupes & récoltes)</option>
+        <option value="mid" {% if suivi_mob.profil == "mid" %}selected{% endif %}>🟡 Intermédiaire (Optimisation stocks rares)</option>
+        <option value="spender" {% if suivi_mob.profil == "spender" %}selected{% endif %}>🔴 Top-Up Spender (Fractionnement 25K/50K)</option>
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-[11px] font-medium text-slate-400 mb-1">💎 Top-Up prévu aujourd'hui (Gemmes achetées)</label>
+      <input type="number" name="topup_prevu_gems" min="0" step="2500" value="{{ suivi_mob.topup_prevu_gems }}"
+             placeholder="Ex: 25000 ou 50000"
+             class="w-full px-3 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100 focus:border-amber-400 focus:outline-none">
+    </div>
+
+    <div class="flex items-end">
+      <button type="submit" class="w-full py-1.5 px-4 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-semibold text-xs transition">
+        💾 Recalculer la routine optimale
+      </button>
+    </div>
+  </form>
+
+  <!-- Grille principale : Recommandations + Saisie manuelle + Journal -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Colonne 1 & 2 : Feuille de route optimale du jour -->
+    <div class="lg:col-span-2 space-y-4">
+              <!-- Récapitulatif des améliorations prêtes dans le plan d'avancement -->
+      {% if details_rm.hammers or details_rm.gov_score or details_rm.charm_score or details_rm.truegold %}
+      <div class="p-3.5 rounded-xl border"
+           style="background-color: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.35);">
+        <div class="text-xs font-bold mb-2" style="color: #6ee7b7;">
+          🎯 Améliorations disponibles selon votre plan d'avancement :
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-200">
+          {% for act in details_rm.hammers|slice:":3" %}
+          <div class="px-2.5 py-1.5 rounded bg-slate-950/80 border border-slate-800">{{ act }}</div>
+          {% endfor %}
+          {% for act in details_rm.gov_score|slice:":2" %}
+          <div class="px-2.5 py-1.5 rounded bg-slate-950/80 border border-slate-800">{{ act }}</div>
+          {% endfor %}
+          {% for act in details_rm.charm_score|slice:":2" %}
+          <div class="px-2.5 py-1.5 rounded bg-slate-950/80 border border-slate-800">{{ act }}</div>
+          {% endfor %}
+          {% for act in details_rm.truegold|slice:":2" %}
+          <div class="px-2.5 py-1.5 rounded bg-slate-950/80 border border-slate-800">{{ act }}</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+            <!-- Carte Joker 200 % -->
+      {% if plan_mob.mission_200 %}
+      <div class="p-4 rounded-xl bg-slate-950 border-2 border-amber-500/70 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+           style="border-color: rgba(245, 158, 11, 0.7);">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded"
+                  style="background-color: #f59e0b; color: #090d16;">
+              200 % JOKER
+            </span>
+            <span class="text-xs font-semibold text-amber-300" style="color: #fcd34d;">
+              {{ plan_mob.mission_200.categorie }}
+            </span>
+            {% if plan_mob.mission_200.aligne_roadmap %}
+            <span class="px-2 py-0.5 text-[10px] font-bold rounded border"
+                  style="background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4);">
+              🎯 Aligné Roadmap
+            </span>
+            {% endif %}
+          </div>
+          <div class="text-base font-bold text-slate-100 mt-1.5">{{ plan_mob.mission_200.label }}</div>
+          <div class="text-xs font-bold text-emerald-400 mt-0.5">+{{ plan_mob.mission_200.points_estimes|intcomma }} points</div>
+
+          {% if plan_mob.mission_200.actions_roadmap %}
+          <ul class="mt-2 space-y-0.5 text-[11px] text-slate-300 border-l-2 border-emerald-500/50 pl-2.5">
+            {% for act in plan_mob.mission_200.actions_roadmap %}
+            <li>{{ act }}</li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+
+        <form method="post" action="{% url 'events:mob_valider' %}" class="flex flex-col sm:items-end gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="mission_id" value="{{ plan_mob.mission_200.id }}">
+          <input type="hidden" name="multiplicateur" value="200">
+          {% if plan_mob.mission_200.cle_stock %}
+          <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+            <input type="checkbox" name="deduire_stock" checked class="rounded bg-slate-900 border-slate-600">
+            <span>Déduire du stock</span>
+          </label>
+          {% endif %}
+          <button type="submit"
+                  class="px-4 py-2 rounded-lg font-extrabold text-xs shadow transition whitespace-nowrap cursor-pointer"
+                  style="background-color: #f59e0b; color: #090d16;">
+            ✅ Valider le 200 %
+          </button>
+        </form>
+      </div>
+      {% endif %}
+
+
+      <!-- File des missions 120 % recommandées -->
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+          📋 File recommandée à 120 % ({{ plan_mob.missions_120|length }} mission(s) planifiée(s))
+        </h3>
+
+        <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+          {% for m in plan_mob.missions_120 %}
+          <div class="p-3 rounded-lg bg-slate-950/80 border {% if m.aligne_roadmap %}border-emerald-500/35{% else %}border-slate-800{% endif %} flex items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-1.5 py-0.5 text-[10px] font-bold rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">120 %</span>
+                <span class="text-xs font-semibold text-slate-100">{{ m.label }}</span>
+                {% if m.aligne_roadmap %}
+                <span class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  🎯 Roadmap
+                </span>
+                {% endif %}
+              </div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                Catégorie : {{ m.categorie }} · Gain : <strong class="text-emerald-400">+{{ m.points_estimes|intcomma }} pts</strong>
+              </div>
+              {% if m.actions_roadmap %}
+              <div class="text-[11px] text-emerald-300/90 mt-1">
+                ↳ {{ m.actions_roadmap.0 }}
+              </div>
+              {% endif %}
+            </div>
+
+            {% if suivi_mob.slots_utilises < 20 %}
+            <form method="post" action="{% url 'events:mob_valider' %}" class="flex items-center gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="mission_id" value="{{ m.id }}">
+              <input type="hidden" name="multiplicateur" value="120">
+              {% if m.cle_stock %}
+              <input type="hidden" name="deduire_stock" value="on">
+              {% endif %}
+              <button type="submit" class="px-3 py-1.5 rounded bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/30 text-xs font-semibold transition whitespace-nowrap">
+                + Valider
+              </button>
+            </form>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="p-4 rounded-lg bg-slate-950/50 border border-slate-800 text-xs text-slate-400 text-center">
+            Tous vos emplacements quotidiens sont complétés ou aucun stock supplémentaire n'est requis.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Colonne 3 : Saisie libre (Reroll obtenu) & Historique du jour -->
+    <div class="space-y-4">
+
+      <!-- Validation d'une mission spécifique obtenue en jeu -->
+      <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">🎲 Valider une mission du tableau</h3>
+        <form method="post" action="{% url 'events:mob_valider' %}" class="space-y-3">
+          {% csrf_token %}
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Mission obtenue</label>
+            <select name="mission_id" class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+              {% for item in plan_mob.bareme %}
+              <option value="{{ item.id }}">{{ item.categorie }} — {{ item.label }} ({{ item.pts_100 }} / {{ item.pts_120 }} / {{ item.pts_200 }})</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Multiplicateur</label>
+            <select name="multiplicateur" class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+              <option value="120" selected>120 % (Reroll recommandé)</option>
+              <option value="100">100 % (Base)</option>
+              {% if not suivi_mob.joker_200_utilise %}
+              <option value="200">200 % (Joker quotidien)</option>
+              {% endif %}
+            </select>
+          </div>
+
+          <button type="submit" {% if suivi_mob.slots_utilises >= 20 %}disabled{% endif %}
+                  class="w-full py-2 px-3 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-semibold text-xs transition">
+            ✅ Enregistrer dans mon compteur ({{ suivi_mob.slots_utilises }}/20)
+          </button>
+        </form>
+      </div>
+
+      <!-- Journal des missions validées aujourd'hui -->
+      <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-2.5">📜 Journal du jour</h3>
+        {% if suivi_mob.historique_missions_json %}
+        <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+          {% for h in suivi_mob.historique_missions_json reversed %}
+          <div class="flex items-center justify-between text-[11px] py-1 px-2 rounded bg-slate-900/80 border border-slate-800/80">
+            <div class="truncate pr-2">
+              <span class="text-slate-500">{{ h.heure }}</span> ·
+              <span class="font-semibold {% if h.multiplicateur == 200 %}text-amber-300{% elif h.multiplicateur == 120 %}text-sky-300{% else %}text-slate-300{% endif %}">
+                {{ h.multiplicateur }}%
+              </span>
+              <span class="text-slate-200">{{ h.label }}</span>
+            </div>
+            <span class="font-bold text-emerald-400 whitespace-nowrap">+{{ h.points }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-[11px] text-slate-500">Aucune mission validée aujourd'hui.</p>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endif %}
+
+  <!-- ============================================================ -->
+  <!-- MODULE : COMPÉTITION D'ARMEMENT (VERSION ACTIVE UNIQUEMENT)  -->
+  <!-- ============================================================ -->
+  {% if simu_arm %}
+  <div class="p-6 rounded-xl bg-slate-900/90 border border-slate-800 shadow-xl space-y-5">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-3 border-b border-slate-800">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-lg font-bold text-slate-100">{{ armement_event.titre }}</h2>
+          <span class="px-2.5 py-0.5 text-[11px] rounded bg-slate-800 text-slate-300 border border-slate-700">
+            Jusqu'au {{ armement_event.date_fin_calculee|date:"d/m/Y H:i" }} UTC
+          </span>
+        </div>
+        {% if armement_event.consignes %}
+        <p class="text-xs text-amber-300 mt-1">📢 Consigne R4/R5 : {{ armement_event.consignes }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="?arm_stock=0" class="px-3 py-1.5 rounded text-xs font-semibold border {% if not arm_mode_stock %}bg-emerald-500/20 text-emerald-300 border-emerald-500/40{% else %}bg-slate-950 text-slate-400 border-slate-800{% endif %}">
+          🎯 Roadmap stricte
+        </a>
+        <a href="?arm_stock=1" class="px-3 py-1.5 rounded text-xs font-semibold border {% if arm_mode_stock %}bg-amber-500/20 text-amber-300 border-amber-500/40{% else %}bg-slate-950 text-slate-400 border-slate-800{% endif %}">
+          🎒 Tout mon stock
+        </a>
+      </div>
+    </div>
+
+    <!-- Barre de progression vers le palier 4 -->
+    <div>
+      <div class="flex justify-between text-xs font-bold mb-1.5">
+        <span class="text-slate-200">
+          Score projeté : <strong class="text-emerald-400">{{ simu_arm.total_points|intcomma }} pts</strong>
+          {% if simu_arm.surplus_points > 0 %}
+          <span class="text-[11px] font-normal text-amber-300 ml-2">
+            (💡 Surplus de {{ simu_arm.surplus_points|intcomma }} pts : gardez le reste pour un prochain événement !)
+          </span>
+          {% endif %}
+        </span>
+        <span class="text-slate-400">Objectif Palier 4 : {{ simu_arm.objectif_max|intcomma }} pts ({{ simu_arm.pourcentage }} %)</span>
+      </div>
+      <div class="w-full h-3 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+        <div class="h-full transition-all" style="width: {{ simu_arm.pourcentage }}%; background-color: #10b981;"></div>
+      </div>
+    </div>
+
+    <!-- Les 4 paliers de récompenses -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {% for p in simu_arm.paliers %}
+      <div class="p-3 rounded-lg border {% if p.atteint %}bg-emerald-950/30 border-emerald-500/40{% else %}bg-slate-950/80 border-slate-800{% endif %}">
+        <div class="flex items-center justify-between text-xs font-bold mb-1">
+          <span class="{% if p.atteint %}text-emerald-300{% else %}text-slate-300{% endif %}">Palier {{ p.palier }} · {{ p.points|intcomma }} pts</span>
+          <span>{% if p.atteint %}✅{% else %}🔒{% endif %}</span>
+        </div>
+        <div class="text-[11px] text-slate-200">{{ p.recompense }}</div>
+        {% if not p.atteint %}
+        <div class="text-[10px] text-amber-300 mt-1">Manque {{ p.manque|intcomma }} pts</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Détail des modifications à effectuer + Synergies autres événements -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
+
+      <!-- Colonne 1 : Modifications précises pour valider les 4 paliers -->
+      <div class="p-4 rounded-xl bg-slate-950/85 border border-slate-800 space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-300">
+          🛠️ Modifications recommandées pour atteindre les paliers
+        </h3>
+        {% if simu_arm.etapes_objectif %}
+          {% for etape in simu_arm.etapes_objectif %}
+          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs">
+            <div class="flex items-center justify-between font-bold text-slate-100">
+              <span>{{ etape.label }}</span>
+              <span class="text-emerald-400">+{{ etape.points_totaux|intcomma }} pts</span>
+            </div>
+            {% if etape.actions %}
+            <ul class="mt-1.5 space-y-0.5 text-[11px] text-slate-300 border-l-2 border-emerald-500/40 pl-2">
+              {% for act in etape.actions %}
+              <li>{{ act }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-[11px] text-slate-500">Aucune amélioration planifiée dans vos roadmaps pour cette version.</p>
+        {% endif %}
+      </div>
+
+      <!-- Colonne 2 : Missions validées en parallèle dans d'autres événements -->
+      <div class="p-4 rounded-xl bg-slate-950/85 border border-slate-800 space-y-2.5">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300">
+          🔗 Missions validées en parallèle (Autres événements actifs)
+        </h3>
+        {% if simu_arm.missions_croisees %}
+          {% for mc in simu_arm.missions_croisees %}
+          <div class="p-2.5 rounded-lg bg-slate-900/90 border border-amber-500/25 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="text-[10px] font-bold text-amber-300">{{ mc.event }}</div>
+              <div class="text-slate-100 font-semibold mt-0.5">{{ mc.mission }}</div>
+            </div>
+            <span class="px-2 py-1 rounded text-[10px] font-bold whitespace-nowrap"
+                  style="background-color: rgba(16, 185, 129, 0.15); color: #6ee7b7;">
+              {{ mc.gain }}
+            </span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-[11px] text-slate-500">
+            Aucun autre événement compatible actif en ce moment (activez la Mobilisation d'Alliance ou KvK dans l'Agenda R4/R5 pour combiner vos points).
+          </p>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+  {% endif %}
+
 {% endblock %}

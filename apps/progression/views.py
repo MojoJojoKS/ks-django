@@ -9,8 +9,12 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
 from datetime import datetime, timezone as dt_timezone
-from apps.accounts.models import PreferenceRoutineJoueur
+from apps.accounts.models import PreferenceRoutineJoueur, InventaireItem
 from apps.progression.models import RoutineQuotidienneJoueur
+
+from apps.accounts.models import InventaireItem
+from apps.events.views import _extraire_plan_avancement_joueur
+from core.synergy_engine import construire_resume_accueil_events
 
 from core.island_engine import simuler_plan_ile
 from core.progression_tracker_engine import (
@@ -28,6 +32,8 @@ from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
 from core.routine_engine import calculer_timers_utc, construire_checklist_quotidienne
 
 from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
+from core.governor_duel_engine import generer_composition_governor_duel
+
 
 from core.research_engine import (
     charger_referentiel_recherches,
@@ -370,6 +376,18 @@ def dashboard_progression(request):
     piliers_cards = evaluer_9_piliers(bilan, seuils_db)
     analyse_piliers = analyser_piliers_synergie(valeurs_piliers, seuils_db)
 
+    inv_dict = {
+        it.item: it.stock_actuel
+        for it in InventaireItem.objects.filter(joueur=request.user)
+    }
+    besoins_rm, details_rm = _extraire_plan_avancement_joueur(request.user, inv_dict)
+    widget_events = construire_resume_accueil_events(
+        user=request.user,
+        besoins_rm=besoins_rm,
+        details_rm=details_rm,
+        inv_dict=inv_dict,
+    )
+
     return render(
         request,
         "progression/dashboard.html",
@@ -401,6 +419,7 @@ def dashboard_progression(request):
             "checklist": checklist,
             "pourcentage_routine": pourcentage_routine,
             "routine_completee": routine_completee,
+            "widget_events": widget_events,
 
         },
     )
@@ -1163,7 +1182,7 @@ def heros_academy(request):
                 hero_obj.actif = request.POST.get("actif") == "on"
                 hero_obj.niveau = max(1, min(100, int(request.POST.get("niveau") or 1)))
                 etoiles_val = float(str(request.POST.get("etoiles") or "0").replace(",", "."))
-                hero_obj.etoiles = max(0.0, min(5.0, round(etoiles_val * 2) / 2))
+                hero_obj.etoiles = max(0.0, min(5.0, round(etoiles_val * 6) / 6))
                 hero_obj.equipement_exclusif = max(0, min(10, int(request.POST.get("arme") or 0)))
                 hero_obj.eclats_specifiques = max(0, int(request.POST.get("eclats_specifiques") or 0))
                 hero_obj.save()
@@ -1239,11 +1258,26 @@ def heros_academy(request):
         masquer_futurs=not afficher_futurs,
     )
 
+    paliers_etoiles = _construire_paliers_etoiles()
+    for f in bilan["fiches"]:
+        val_str = _normaliser_valeur_etoile(f.get("etoiles", 0))
+        f["etoiles_val_str"] = val_str
+        sixiemes = round(float(val_str) * 6)
+        et_ent = sixiemes // 6
+        tr_ent = sixiemes % 6
+        f["etoiles_label"] = f"{et_ent}★ · Tier {tr_ent}"
+        f["etoiles_short"] = f"{et_ent}★ · T{tr_ent}" if tr_ent > 0 else f"{et_ent}★"
+        f["etoiles_visuel"] = [
+            6 if i < et_ent else (tr_ent if i == et_ent else 0)
+            for i in range(5)
+        ]
+
     sel_id = request.GET.get("sel", "")
     hero_actif = next(
         (f for f in bilan["fiches"] if str(f["id"]) == str(sel_id)),
-        bilan["fiches"][0] if bilan["fiches"] else None,
+        bilan["fiches"] if bilan["fiches"] else None,
     )
+
 
     simu_objectif = None
     if hero_actif:
@@ -1265,7 +1299,21 @@ def heros_academy(request):
             stocks=stocks,
             eclats_specifiques=hero_actif.get("eclats_specifiques", 0),
         )
+        paliers_etoiles = _construire_paliers_etoiles()
+    for f in bilan["fiches"]:
+        val_str = _normaliser_valeur_etoile(f["etoiles"])
+        f["etoiles_val_str"] = val_str
+        sixiemes = round(float(val_str) * 6)
+        et_ent = sixiemes // 6
+        tr_ent = sixiemes % 6
+        f["etoiles_label"] = f"{et_ent}★ · T{tr_ent}" if tr_ent > 0 else f"{et_ent}★"
+        f["etoiles_visuel"] = [
+            6 if i < et_ent else (tr_ent if i == et_ent else 0)
+            for i in range(5)
+        ]
 
+    if hero_actif:
+        hero_actif["etoiles_val_str"] = _normaliser_valeur_etoile(hero_actif["etoiles"])
 
     return render(
         request,
@@ -1274,6 +1322,7 @@ def heros_academy(request):
             "radar_gen": radar_gen,
             "bilan": bilan,
             "hero_actif": hero_actif,
+            "paliers_etoiles": paliers_etoiles,
             "stocks": stocks,
             "tirages_roulette": stocks["gemmes"] // 1500,
             "strategies": STRATEGIES_HEROS,
@@ -1281,6 +1330,7 @@ def heros_academy(request):
             "afficher_futurs": afficher_futurs,
             "simu_objectif": simu_objectif,
         },
+
     )
 
 @login_required
@@ -1783,3 +1833,65 @@ def recherches_academy(request):
             "stocks_ressources": stocks_ressources,
         },
     )
+
+
+@login_required
+def governor_duel(request):
+    """Planificateur 3 escouades & Solveur de Matchups Governor Duel (TC 30+)."""
+    profil = request.GET.get("profil", "F2P").upper()
+    if profil not in ("F2P", "SPENDER"):
+        profil = "F2P"
+
+    gen_raw = request.GET.get("gen")
+    if gen_raw and gen_raw.isdigit():
+        gen_actuelle = int(gen_raw)
+    else:
+        acad = getattr(request.user, "etat_academie", None)
+        niv_acad = getattr(acad, "niveau_academie", 25)
+        gen_actuelle = 5 if niv_acad >= 30 else (4 if niv_acad >= 26 else 3)
+
+    plan_gd = generer_composition_governor_duel(
+        heros_qs=request.user.heros.all(),
+        gen_actuelle=gen_actuelle,
+        profil=profil,
+    )
+
+    return render(
+        request,
+        "progression/governor_duel.html",
+        {
+            "plan_gd": plan_gd,
+            "generations_choices": (3, 4, 5, 6, 7, 8),
+        },
+    )
+
+
+def _construire_paliers_etoiles() -> list[dict]:
+    """Génère les 31 combinaisons officielles (0★ Tier 0 à 5★ Tier 0, 6 segments par étoile)."""
+    paliers = []
+    for etoile in range(0, 5):
+        for tier in range(0, 6):
+            val = round(etoile + (tier / 6.0), 4)
+            label = f"{etoile}★ · Tier {tier}" if tier > 0 else f"{etoile}★ · Tier 0"
+            paliers.append({
+                "valeur": val,
+                "valeur_str": f"{val:.4f}",
+                "label": label,
+                "etoile": etoile,
+                "tier": tier,
+            })
+    paliers.append({
+        "valeur": 5.0,
+        "valeur_str": "5.0000",
+        "label": "5★ · Tier 0 (Max)",
+        "etoile": 5,
+        "tier": 0,
+    })
+    return paliers
+
+
+def _normaliser_valeur_etoile(val_brut: float) -> str:
+    """Aligne toute valeur existante (ex: 3.5) sur le palier 1/6 le plus proche."""
+    val = max(0.0, min(5.0, float(val_brut or 0.0)))
+    sixiemes = round(val * 6.0)
+    return f"{round(sixiemes / 6.0, 4):.4f}"

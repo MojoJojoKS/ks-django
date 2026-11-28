@@ -149,3 +149,75 @@ class ConfigurationServeur(models.Model):
     @property
     def age_serveur_jours(self) -> int:
         return max(1, (timezone.localdate() - self.date_ouverture_serveur).days + 1)
+
+class PriseSanctuaire(models.Model):
+    TYPES_CHOICES = [
+        ("SANCTUAIRE", "⛩️ Sanctuaire"),
+        ("FORTERESSE", "🏰 Forteresse"),
+    ]
+
+    type_batiment = models.CharField(max_length=15, choices=TYPES_CHOICES, default="SANCTUAIRE")
+    nom = models.CharField(max_length=100, help_text="Ex: Sanctuaire de Combat #1")
+    date_prise = models.DateField(default=timezone.localdate)
+    participants = models.ManyToManyField(
+        JoueurAlliance,
+        blank=True,
+        related_name="prises_sanctuaires",
+    )
+    notes = models.CharField(max_length=200, blank=True, default="")
+
+    class Meta:
+        ordering = ["-date_prise", "-id"]
+        verbose_name = "Prise de Sanctuaire / Forteresse"
+        verbose_name_plural = "Historique des Prises"
+
+    def __str__(self):
+        return f"{self.get_type_batiment_display()} — {self.nom} ({self.date_prise.strftime('%d/%m/%Y')})"
+
+
+class TypeRessourceSanctuaire(models.Model):
+    nom = models.CharField(max_length=100, unique=True, help_text="Ex: Coffre Sanctuaire, Coffre Forteresse, Truegold...")
+    plafond_par_joueur = models.PositiveIntegerField(
+        default=2,
+        help_text="Quantité maximale cumulable par joueur sur le cycle en cours",
+    )
+
+    class Meta:
+        ordering = ["nom"]
+        verbose_name = "Type de Ressource (Cap)"
+        verbose_name_plural = "Types de Ressources & Caps"
+
+    def __str__(self):
+        return f"{self.nom} (Cap : {self.plafond_par_joueur}/joueur)"
+
+
+class DistributionRessourceSanctuaire(models.Model):
+    prise = models.ForeignKey(
+        PriseSanctuaire,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="distributions",
+    )
+    type_ressource = models.ForeignKey(
+        TypeRessourceSanctuaire,
+        on_delete=models.CASCADE,
+        related_name="distributions",
+    )
+    joueur = models.ForeignKey(
+        JoueurAlliance,
+        on_delete=models.CASCADE,
+        related_name="ressources_sanctuaires_recues",
+    )
+    quantite = models.PositiveIntegerField(default=0)
+    detail_calcul = models.CharField(max_length=120, blank=True, default="")
+    cycle_actif = models.BooleanField(default=True)
+    date_distribution = models.DateField(default=timezone.localdate)
+
+    class Meta:
+        ordering = ["-date_distribution", "-id"]
+        verbose_name = "Distribution de Ressource"
+        verbose_name_plural = "Distributions de Ressources"
+
+    def __str__(self):
+        return f"{self.joueur.pseudo_jeu} : +{self.quantite} {self.type_ressource.nom}"

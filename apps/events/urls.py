@@ -4,6 +4,20 @@ from . import views
 app_name = "events"
 
 urlpatterns = [
-    path("", views.centre_evenements, name="index"),
+    path("", views.dashboard_evenements, name="dashboard"),
+    path("centre/", views.centre_evenements, name="centre_evenements"),
+    path("modele/<int:modele_id>/instancier/", views.instancier_modele_evenement, name="instancier_modele"),
     path("kvk/", views.kvk_planner, name="kvk_planner"),
+
+    # Boutiques & Événements JSON
+    path("<slug:slug>/sauvegarder/", views.sauvegarder_simulation_event, name="sauvegarder"),
+    path("<slug:slug>/crediter/", views.crediter_gains_inventaire, name="crediter"),
+
+    # Mobilisation d'Alliance
+    path("mobilisation/config/", views.configurer_mobilisation, name="mob_config"),
+    path("mobilisation/valider/", views.valider_mission_mobilisation, name="mob_valider"),
+    path("mobilisation/reset/", views.reinitialiser_jour_mobilisation, name="mob_reset"),
+
+    # Synergie
+    path("synergies/", views.matrice_synergies_events, name="synergies"),
 ]

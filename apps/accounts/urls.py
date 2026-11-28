@@ -9,4 +9,6 @@ urlpatterns = [
     path("sauvegarder/", views.sauvegarder_inventaire_et_profil, name="sauvegarder"),
     path("officier/", views.vue_officier_alliance, name="officier"),
     path("officier/creer-membre/", views.creer_membre_rapide, name="creer_membre"),
+    path("inventaire/save/", views.sauvegarder_inventaire_et_profil, name="sauvegarder_inventaire"),
+
 ]

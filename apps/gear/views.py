@@ -2,19 +2,24 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
-from apps.alliance.models import ConfigurationServeur
+from django.db import transaction
 
 from apps.accounts.models import InventaireItem
+from apps.alliance.models import ConfigurationServeur
+from core.db import lundi_de_la_semaine
 from core.gear_engine import (
+    LABELS_PALIERS,
     PRIORITE_PIECES_HERO_GEAR,
     bonus_stat_hero_gear,
     calculer_xp_reforge_recuperable,
-    LABELS_PALIERS,
     simuler_roadmap_charmes,
     simuler_roadmap_gov_gear,
     simuler_roadmap_hero_gear,
+    synthetiser_besoins_futurs,
 )
-from .models import CharmeGovGear, PieceGovGear, PieceHeroGear, QuotaEchangeGovGear
+from core.shop_engine import CATALOGUE_BOUTIQUES, MAPPING_ACHAT_INVENTAIRE, QUANTITE_PAR_ACHAT
+from core.shop_engine import generer_priorites_boutiques
+from .models import CharmeGovGear, PieceGovGear, PieceHeroGear, QuotaEchangeGovGear, init_gear_joueur
 
 
 def _get_stocks_et_ratios(user):
@@ -28,7 +33,6 @@ def _get_stocks_et_ratios(user):
 
 
 def _verifier_reset_quotas(quotas_obj):
-    from core.db import lundi_de_la_semaine
     lundi_cur = lundi_de_la_semaine()
     if quotas_obj.semaine_lundi != lundi_cur:
         quotas_obj.semaine_lundi = lundi_cur
@@ -41,22 +45,51 @@ def _verifier_reset_quotas(quotas_obj):
         quotas_obj.save()
 
 
-from .models import CharmeGovGear, PieceGovGear, PieceHeroGear, QuotaEchangeGovGear, init_gear_joueur
-
 @login_required
 def dashboard_gear(request):
-    # Initialise automatiquement les pièces Gov Gear, Charmes et Hero Gear si le compte est ancien
+    if not request.user.gov_gear.exists():
+        pieces_gov = [
+            ("Casque", "Infanterie"),
+            ("Plastron", "Infanterie"),
+            ("Anneau", "Cavalerie"),
+            ("Montre", "Cavalerie"),
+            ("Pantalon", "Archers"),
+            ("Bottes", "Archers"),
+        ]
+        PieceGovGear.objects.bulk_create(
+            [PieceGovGear(joueur=request.user, piece=pc, classe=cl) for pc, cl in pieces_gov],
+            ignore_conflicts=True,
+        )
+
+    if not request.user.charmes.exists():
+        pieces_gov = [
+            ("Casque", "Infanterie"),
+            ("Plastron", "Infanterie"),
+            ("Anneau", "Cavalerie"),
+            ("Montre", "Cavalerie"),
+            ("Pantalon", "Archers"),
+            ("Bottes", "Archers"),
+        ]
+        CharmeGovGear.objects.bulk_create(
+            [
+                CharmeGovGear(joueur=request.user, piece=pc, classe=cl, slot_num=slot)
+                for pc, cl in pieces_gov
+                for slot in (1, 2, 3)
+            ],
+            ignore_conflicts=True,
+        )
+
     if not request.user.hero_gear.exists():
         sets_hero = [
             ("Infanterie", "Gants", "Défense"), ("Infanterie", "Bottes", "Défense"), ("Infanterie", "Casque", "Attaque"), ("Infanterie", "Plastron", "Attaque"),
             ("Archers", "Casque", "Attaque"), ("Archers", "Plastron", "Attaque"), ("Archers", "Gants", "Défense"), ("Archers", "Bottes", "Défense"),
             ("Cavalerie", "Casque", "Attaque"), ("Cavalerie", "Plastron", "Attaque"), ("Cavalerie", "Gants", "Défense"), ("Cavalerie", "Bottes", "Défense"),
         ]
-        PieceHeroGear.objects.bulk_create([
-            PieceHeroGear(joueur=request.user, classe=cl, piece=pc, stat_type=st)
-            for cl, pc, st in sets_hero
-        ])
-
+        PieceHeroGear.objects.bulk_create(
+            [PieceHeroGear(joueur=request.user, classe=cl, piece=pc, stat_type=st) for cl, pc, st in sets_hero],
+            ignore_conflicts=True,
+        )
+    
     quotas_obj, _ = QuotaEchangeGovGear.objects.get_or_create(joueur=request.user)
     _verifier_reset_quotas(quotas_obj)
 
@@ -64,13 +97,14 @@ def dashboard_gear(request):
 
     # 1. Gov Gear
     gov_qs = request.user.gov_gear.all()
+    stocks_gov = {
+        "satin": inv.get("Satin (Matériau Équipement)", 0),
+        "threads": inv.get("Fils Dorés (Gilded Threads)", 0),
+        "vision": inv.get("Visions d'Artisan (Artisan's Vision)", 0),
+    }
     roadmap_gov = simuler_roadmap_gov_gear(
         list(gov_qs.values("piece", "classe", "palier_actuel")),
-        {
-            "satin": inv.get("Satin (Matériau Équipement)", 0),
-            "threads": inv.get("Fils Dorés (Gilded Threads)", 0),
-            "vision": inv.get("Visions d'Artisan (Artisan's Vision)", 0),
-        },
+        stocks_gov,
         {
             "q100_sat_vis": quotas_obj.q100_sat_vis,
             "q100_fil_vis": quotas_obj.q100_fil_vis,
@@ -90,13 +124,14 @@ def dashboard_gear(request):
     for c in charmes_qs:
         charmes_par_piece.setdefault((c.piece, c.classe), []).append(c)
 
+    stocks_charmes = {
+        "guides": inv.get("Charm Guide (Guide de Charme)", 0),
+        "designs": inv.get("Charm Design (Plan de Charme)", 0),
+        "secrets": inv.get("Charm Secret (Joyau de Charme)", 0),
+    }
     roadmap_charmes = simuler_roadmap_charmes(
         list(charmes_qs.values("piece", "classe", "slot_num", "niveau")),
-        {
-            "guides": inv.get("Charm Guide (Guide de Charme)", 0),
-            "designs": inv.get("Charm Design (Plan de Charme)", 0),
-            "secrets": inv.get("Charm Secret (Joyau de Charme)", 0),
-        },
+        stocks_charmes,
         ratios,
     )
 
@@ -148,6 +183,30 @@ def dashboard_gear(request):
         age_serveur=age_srv,
     )
 
+    besoins_futurs = synthetiser_besoins_futurs(
+        roadmap_hero=roadmap_hero,
+        roadmap_gov=roadmap_gov,
+        roadmap_charmes=roadmap_charmes,
+        stocks_hero=stocks_hero,
+        stocks_gov=stocks_gov,
+        stocks_charmes=stocks_charmes,
+        horizon_etapes=10,
+    )
+
+    soldes_monnaies = {
+        "Jetons d'Arène": inv.get("Jetons d'Arène", 0),
+        "Jetons d'Alliance": inv.get("Jetons d'Alliance", 0),
+        "Badges Mystère": inv.get("Badges Mystère", 0),
+        "Jetons Championnat / KvK": inv.get("Jetons Championnat / KvK", 0),
+    }
+
+    priorites_boutiques = generer_priorites_boutiques(
+        manques_dict=besoins_futurs["manque_a_farmer"],
+        soldes_monnaies=soldes_monnaies,
+        tc_niveau=tc_niv,
+        age_serveur=age_srv,
+    )
+
     return render(
         request,
         "gear/dashboard.html",
@@ -167,17 +226,40 @@ def dashboard_gear(request):
             "charmes_a_venir": [r for r in roadmap_charmes if not r["faisable"]][:6],
             "hero_faisables": [r for r in roadmap_hero if r["faisable"]],
             "hero_a_venir": [r for r in roadmap_hero if not r["faisable"]][:6],
+            "besoins_futurs": besoins_futurs,
             "stocks": {
-                "satin": inv.get("Satin (Matériau Équipement)", 0),
-                "threads": inv.get("Fils Dorés (Gilded Threads)", 0),
-                "vision": inv.get("Visions d'Artisan (Artisan's Vision)", 0),
-                "guides": inv.get("Charm Guide (Guide de Charme)", 0),
-                "designs": inv.get("Charm Design (Plan de Charme)", 0),
-                "secrets": inv.get("Charm Secret (Joyau de Charme)", 0),
+                **stocks_gov,
+                **stocks_charmes,
                 **stocks_hero,
+                "arene": inv.get("Jetons d'Arène", 0),
+                "alliance": inv.get("Jetons d'Alliance", 0),
+                "mystere": inv.get("Badges Mystère", 0),
+                "kvk": inv.get("Jetons Championnat / KvK", 0),
             },
+
+            "soldes_monnaies": soldes_monnaies,
+            "priorites_boutiques": priorites_boutiques,
         },
     )
+
+@login_required
+@require_POST
+def sauvegarder_monnaies_boutiques(request):
+    correspondances = (
+        ("Jetons d'Arène", "monnaie_arene"),
+        ("Jetons d'Alliance", "monnaie_alliance"),
+        ("Badges Mystère", "monnaie_mystere"),
+        ("Jetons Championnat / KvK", "monnaie_kvk"),
+    )
+    for nom_item, champ_post in correspondances:
+        val = max(0, int(request.POST.get(champ_post) or 0))
+        InventaireItem.objects.update_or_create(
+            joueur=request.user,
+            item=nom_item,
+            defaults={"categorie": "Monnaies Boutiques", "stock_actuel": val},
+        )
+    messages.success(request, "✅ Soldes des monnaies de boutiques mis à jour !")
+    return redirect("gear:dashboard")
 
 
 
@@ -274,15 +356,29 @@ def appliquer_etape_charme(request):
     )
     faisables = [r for r in roadmap if r["faisable"]]
     if faisables:
-        prem = faisables
-        CharmeGovGear.objects.filter(joueur=request.user, piece=prem["piece"], slot_num=prem["slot_num"]).update(niveau=prem["vers_lvl"])
-        InventaireItem.objects.filter(joueur=request.user, item="Charm Guide (Guide de Charme)").update(
+        prem = faisables[0]
+        CharmeGovGear.objects.filter(
+            joueur=request.user,
+            piece=prem["piece"],
+            slot_num=prem["slot_num"],
+        ).update(niveau=prem["vers_lvl"])
+
+        InventaireItem.objects.filter(
+            joueur=request.user,
+            item="Charm Guide (Guide de Charme)",
+        ).update(
             stock_actuel=max(0, inv.get("Charm Guide (Guide de Charme)", 0) - prem["guides"])
         )
-        InventaireItem.objects.filter(joueur=request.user, item="Charm Design (Plan de Charme)").update(
+        InventaireItem.objects.filter(
+            joueur=request.user,
+            item="Charm Design (Plan de Charme)",
+        ).update(
             stock_actuel=max(0, inv.get("Charm Design (Plan de Charme)", 0) - prem["designs"])
         )
-        InventaireItem.objects.filter(joueur=request.user, item="Charm Secret (Joyau de Charme)").update(
+        InventaireItem.objects.filter(
+            joueur=request.user,
+            item="Charm Secret (Joyau de Charme)",
+        ).update(
             stock_actuel=max(0, inv.get("Charm Secret (Joyau de Charme)", 0) - prem["secrets"])
         )
         messages.success(request, f"💎 Charme amélioré : {prem['action']}")
@@ -306,7 +402,7 @@ def sauvegarder_hero_gear(request):
         if port is not None:
             hg.hero_porteur = port.strip()
         hg.save()
-        messages.success(request, "✅ Sets d'Équipement Héros enregistrés.")
+    messages.success(request, "✅ Sets d'Équipement Héros enregistrés.")
     return redirect("gear:dashboard")
 
 
@@ -314,6 +410,11 @@ def sauvegarder_hero_gear(request):
 @require_POST
 def appliquer_etape_hero_gear(request):
     inv, ratios = _get_stocks_et_ratios(request.user)
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 1
+    tc_obj = request.user.batiments.filter(nom__icontains="Centre-Ville").first()
+    tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+
     roadmap = simuler_roadmap_hero_gear(
         list(request.user.hero_gear.values()),
         {
@@ -324,10 +425,13 @@ def appliquer_etape_hero_gear(request):
         },
         ratios,
         {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+        pas_xp=5,
+        tc_niveau=tc_niv,
+        age_serveur=age_srv,
     )
     faisables = [r for r in roadmap if r["faisable"]]
     if faisables:
-        prem = faisables
+        prem = faisables[0]
         PieceHeroGear.objects.filter(
             joueur=request.user,
             classe=prem["classe"],
@@ -362,4 +466,59 @@ def appliquer_etape_hero_gear(request):
             stock_actuel=max(0, inv.get("Mithril (Ascension Red Gear)", 0) - prem["mithril_req"])
         )
         messages.success(request, f"🔨 Équipement Héros amélioré : {prem['action']}")
+    return redirect("gear:dashboard")
+
+
+@login_required
+@require_POST
+def acheter_offre_boutique(request):
+    item_nom = request.POST.get("item_nom", "").strip()
+    quantite_achat = max(1, int(request.POST.get("quantite") or 1))
+
+    offre = next((o for o in CATALOGUE_BOUTIQUES if o["item"] == item_nom), None)
+    if not offre:
+        messages.error(request, "Offre de boutique introuvable.")
+        return redirect("gear:dashboard")
+
+    cle_def = offre["cle_deficit"]
+    cible_inv = MAPPING_ACHAT_INVENTAIRE.get(cle_def)
+    if not cible_inv:
+        messages.error(request, "Correspondance d'inventaire non configurée pour cet article.")
+        return redirect("gear:dashboard")
+
+    cout_total = int(offre["prix_unitaire"]) * quantite_achat
+    gain_unitaire = QUANTITE_PAR_ACHAT.get(cle_def, 1)
+    gain_total = gain_unitaire * quantite_achat
+
+    with transaction.atomic():
+        monnaie_obj, _ = InventaireItem.objects.select_for_update().get_or_create(
+            joueur=request.user,
+            item=offre["monnaie"],
+            defaults={"categorie": "Monnaies Boutiques", "stock_actuel": 0},
+        )
+        if monnaie_obj.stock_actuel < cout_total:
+            messages.error(
+                request,
+                f"⚠️ Solde insuffisant en {offre['monnaie']} ({monnaie_obj.stock_actuel:,} dispo / {cout_total:,} requis).",
+            )
+            return redirect("gear:dashboard")
+
+        # 1. Déduit la monnaie dépensée
+        monnaie_obj.stock_actuel -= cout_total
+        monnaie_obj.save(update_fields=["stock_actuel"])
+
+        # 2. Crédite l'objet acheté dans l'inventaire
+        nom_item_inv, cat_item_inv = cible_inv
+        objet_obj, _ = InventaireItem.objects.select_for_update().get_or_create(
+            joueur=request.user,
+            item=nom_item_inv,
+            defaults={"categorie": cat_item_inv, "stock_actuel": 0},
+        )
+        objet_obj.stock_actuel += gain_total
+        objet_obj.save(update_fields=["stock_actuel"])
+
+    messages.success(
+        request,
+        f"🛒 Achat validé : +{gain_total:,} {nom_item_inv} (-{cout_total:,} {offre['monnaie']}).",
+    )
     return redirect("gear:dashboard")

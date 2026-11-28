@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Governor Duel (3 Escouades & Solveur 3v3) — KingTrack{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+
+    <!-- En-tête -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                PvP Solo 3 Escouades · Inscription Dimanche (TC 30+) · 10 Défis / Jour (Lun–Sam)
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">⚔️ Governor Duel · Formations & Solveur</h1>
+            <p class="text-sm text-slate-400 mt-1">
+                Composez vos <strong>3 escouades asymétriques</strong> depuis votre Roster, optimisez l'équipement (jamais sur un slot à 0%) et calculez le meilleur ordre face à vos adversaires.
+            </p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'progression:troupes_academy' %}"
+               class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
+                🛡️ Troupes & Bear Hunt
+            </a>
+            <a href="{% url 'progression:dashboard' %}"
+               class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold border border-slate-700">
+                ← Tableau de Bord
+            </a>
+        </div>
+    </div>
+
+    <!-- Barre de sélection Génération & Profil (F2P vs Spender) -->
+    <form method="get" class="card-surface rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border-slate-800 text-xs">
+        <div class="flex flex-wrap items-center gap-4">
+            <div>
+                <label class="block text-slate-400 mb-1">Génération du Royaume</label>
+                <select name="gen" onchange="this.form.submit()"
+                        class="font-bold text-white bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                    {% for g in generations_choices %}
+                    <option value="{{ g }}" {% if plan_gd.gen_actuelle == g %}selected{% endif %}>
+                        {% if g == 3 %}Gen 1 – 3 (Début serveur){% else %}Génération {{ g }}{% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-slate-400 mb-1">Profil de Progression</label>
+                <select name="profil" onchange="this.form.submit()"
+                        class="font-bold text-amber-400 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2">
+                    <option value="F2P" {% if plan_gd.profil == "F2P" %}selected{% endif %}>🌱 F2P / Roulette (Focus Archers 50/0/50)</option>
+                    <option value="SPENDER" {% if plan_gd.profil == "SPENDER" %}selected{% endif %}>💎 Spender (Cavalerie 60/40/0 + Archers 50/0/50)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 text-[11px] text-slate-300 max-w-md">
+            <span class="font-extrabold text-amber-400">⚠️ Règle Équipement :</span> Un héros placé dans une escouade avec <strong>0% de sa classe</strong> (ex. Saul en 60/40/0 ou Petra en 50/0/50) n'utilise que ses passifs globaux : <strong>laissez-le sans équipement</strong> et concentrez vos sets sur les troupes actives.
+        </div>
+    </form>
+
+    <!-- Les 3 Escouades Générées depuis le Roster -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
+        {% for esc in plan_gd.escouades %}
+        <div class="card-surface rounded-2xl p-5 border-slate-800 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                    <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-400 font-extrabold text-[11px]">
+                        {{ esc.badge }}
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono font-extrabold">
+                        {{ esc.ratio }}
+                    </span>
+                </div>
+
+                <div>
+                    <h2 class="text-base font-extrabold text-white">{{ esc.titre }}</h2>
+                    <div class="text-[11px] text-slate-400 mt-0.5">
+                        Méta Gen {{ plan_gd.gen_actuelle }} : <strong class="text-slate-200">{{ esc.meta_trio }}</strong>
+                    </div>
+                </div>
+
+                <!-- Héros piochés automatiquement dans votre Roster (1 Inf + 1 Cav + 1 Arc) -->
+                <div class="space-y-1.5">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Votre Roster Assigné :</div>
+                    {% for h in esc.heros_roster %}
+                    <div class="flex items-center justify-between p-2 rounded-xl bg-[#141A27] border border-slate-800">
+                        <span class="font-bold text-white">
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 mr-1">{{ h.classe|slice:":3" }}</span>
+                            {{ h.nom }}
+                        </span>
+                        <span class="text-[11px] text-slate-300 font-semibold">
+                            {{ h.etoiles|floatformat:1 }}⭐ {% if h.equipement_exclusif > 0 %}· Arme +{{ h.equipement_exclusif }}{% endif %}
+                        </span>
+                    </div>
+                    {% empty %}
+                    <div class="p-3 rounded-xl bg-[#141A27] text-slate-400 text-[11px]">
+                        Aucun héros disponible — complétez votre roster dans <a href="{% url 'progression:heros' %}" class="text-amber-400 underline">/heros/</a>.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800/80 space-y-1.5 text-[11px]">
+                <div class="text-emerald-400 font-bold">🎒 {{ esc.priorite_stuff }}</div>
+                <p class="text-slate-400 leading-relaxed">{{ esc.conseil }}</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ======================================================================= -->
+    <!-- SOLVEUR DE MATCHUPS 3V3 EN DIRECT (10 DÉFIS / JOUR)                     -->
+    <!-- ======================================================================= -->
+    <div class="card-surface rounded-2xl p-6 space-y-5 border-amber-400/40 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">🧠 Calculateur de Permutation (1 à 3 Points)</span>
+                <h2 class="text-lg font-extrabold text-white">Solveur de Matchup 3v3 · Quel ordre aligner ?</h2>
+            </div>
+            <span class="text-[11px] text-slate-400">
+                Repère : <strong>&lt; 7%</strong> = pile ou face · <strong>≥ 14%</strong> = victoire confortable avec peu de pertes (tiebreak)
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Vos 3 Puissances d'Escouades -->
+            <div class="p-4 rounded-xl bg-[#141A27] border border-emerald-500/30 space-y-3">
+                <div class="font-extrabold text-emerald-400">🛡️ Vos 3 Escouades (Puissance en M)</div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Escouade A (Appât)</label>
+                        <input type="number" id="gd-me-1" value="130" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
+                               style="background:#090D16; color:#34d399;"
+                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Escouade B (Main)</label>
+                        <input type="number" id="gd-me-2" value="170" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
+                               style="background:#090D16; color:#fbbf24;"
+                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Escouade C (2e)</label>
+                        <input type="number" id="gd-me-3" value="142" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
+                               style="background:#090D16; color:#38bdf8;"
+                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
+                    </div>
+                </div>
+            </div>
+
+                        <!-- Les 3 Puissances Affichées de l'Adversaire -->
+            <div class="p-4 rounded-xl bg-[#141A27] border border-rose-500/30 space-y-3">
+                <div class="font-extrabold text-rose-400">🎯 3 Puissances de l'Adversaire (en M)</div>
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Slot 1 Ennemi</label>
+                        <input type="number" id="gd-opp-1" value="182" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
+                               style="background:#090D16; color:#f87171;"
+                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Slot 2 Ennemi</label>
+                        <input type="number" id="gd-opp-2" value="156" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
+                               style="background:#090D16; color:#f87171;"
+                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Slot 3 Ennemi</label>
+                        <input type="number" id="gd-opp-3" value="143" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
+                               style="background:#090D16; color:#f87171;"
+                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Résultat du Solveur (Option Sécurisée vs Option Offensive) -->
+        <div id="gd-solver-results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </div>
+
+    <!-- Barème des Récompenses Quotidiennes & Checklist -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
+        <div class="lg:col-span-7 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">🏆 Récompenses Quotidiennes de Groupe (Lun – Sam)</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="text-[10px] text-slate-400 uppercase border-b border-slate-800">
+                        <tr>
+                            <th class="py-2 pr-2">Rang</th>
+                            <th class="py-2 pr-2">Gemmes</th>
+                            <th class="py-2 pr-2">Éclats Mythiques</th>
+                            <th class="py-2 pr-2">Accél.</th>
+                            <th class="py-2">Bonus Top 3</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60">
+                        {% for rang, gemmes, eclats, accel, extra in plan_gd.recompenses %}
+                        <tr>
+                            <td class="py-2 pr-2 font-extrabold text-white">{{ rang }}</td>
+                            <td class="py-2 pr-2 text-sky-400 font-bold">{{ gemmes }}</td>
+                            <td class="py-2 pr-2 text-amber-400 font-extrabold">{{ eclats }}</td>
+                            <td class="py-2 pr-2 text-slate-300">{{ accel }}</td>
+                            <td class="py-2 text-emerald-400 font-semibold">{{ extra }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 card-surface rounded-2xl p-5 space-y-3 border-slate-800">
+            <h2 class="text-base font-extrabold text-white">📋 Règles d'Or & Checklist</h2>
+            <div class="space-y-2">
+                {% for chk in plan_gd.checklist %}
+                <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[#141A27] border border-slate-800 cursor-pointer text-slate-200">
+                    <input type="checkbox" class="accent-amber-400 mt-0.5 rounded">
+                    <span>{{ chk }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function evaluerDuel(moi, ennemi) {
+        const diffPct = ((moi - ennemi) / Math.max(0.1, ennemi)) * 100;
+        if (diffPct >= 14) return { pts: 1.0, label: `✅ Victoire sûre (+${diffPct.toFixed(1)}%)`, couleur: "text-emerald-400" };
+        if (diffPct >= 7) return { pts: 0.85, label: `🟢 Avantage (+${diffPct.toFixed(1)}%)`, couleur: "text-emerald-300" };
+        if (diffPct > -7) return { pts: 0.5, label: `⚖️ Pile ou face (${diffPct >= 0 ? "+" : ""}${diffPct.toFixed(1)}%)`, couleur: "text-amber-400" };
+        return { pts: 0.0, label: `❌ Défaite (${diffPct.toFixed(1)}%)`, couleur: "text-rose-400" };
+    }
+
+    function resoudreMatchupGovernorDuel() {
+        const container = document.getElementById("gd-solver-results");
+        if (!container) return;
+
+        const mesEsc = [
+            { code: "A", nom: "Esc. A", p: Number(document.getElementById("gd-me-1")?.value || 100) },
+            { code: "B", nom: "Esc. B", p: Number(document.getElementById("gd-me-2")?.value || 100) },
+            { code: "C", nom: "Esc. C", p: Number(document.getElementById("gd-me-3")?.value || 100) }
+        ];
+        const opp = [
+            Number(document.getElementById("gd-opp-1")?.value || 100),
+            Number(document.getElementById("gd-opp-2")?.value || 100),
+            Number(document.getElementById("gd-opp-3")?.value || 100)
+        ];
+
+        const perms = [,
+ ,
+ ,
+ ,
+ ,
+            [2, 1, 0]
+        ];
+
+        const evalues = perms.map((perm) => {
+            const duels = perm.map((idxMoi, slotOpp) => {
+                const m = mesEsc[idxMoi];
+                const o = opp[slotOpp];
+                const res = evaluerDuel(m.p, o);
+                const marge = ((m.p - o) / Math.max(0.1, o)) * 100;
+                return { slot: slotOpp + 1, moi: m, opp: o, marge, ...res };
+            });
+            const scoreEspere = duels.reduce((acc, d) => acc + d.pts, 0);
+            const ptsGarantis = duels.filter(d => d.marge >= 7).length;
+            const margeVictoires = duels.filter(d => d.marge > 0).reduce((acc, d) => acc + d.marge, 0);
+            return { duels, scoreEspere, ptsGarantis, margeVictoires };
+        });
+
+        const bestGreedy = [...evalues].sort((a, b) => (b.scoreEspere - a.scoreEspere) || (b.margeVictoires - a.margeVictoires)).at(0);
+        const bestSafe = [...evalues].sort((a, b) => (b.ptsGarantis - a.ptsGarantis) || (b.margeVictoires - a.margeVictoires)).at(0);
+
+        const cartes = [
+            { titre: "🛡️ Option Sécurisée (Préserve le Tiebreak)", data: bestSafe, bordure: "border-emerald-500/40" },
+            { titre: "🔥 Option Offensive / Greedy (Maximise les Points)", data: bestGreedy, bordure: "border-amber-400/40" }
+        ];
+
+        container.innerHTML = cartes.map(c => {
+            const lignesHtml = c.data.duels.map(d => `
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70 last:border-0 text-[11px]">
+                    <span class="text-slate-300 font-bold">Slot ${d.slot} : <span class="text-white">${d.moi.nom} (${d.moi.p}M)</span> vs <span class="text-rose-300">${d.opp}M</span></span>
+                    <span class="font-extrabold ${d.couleur}">${d.label}</span>
+                </div>
+            `).join("");
+
+            return `
+                <div class="p-4 rounded-2xl bg-[#141A27] border ${c.bordure} space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-white">${c.titre}</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-400 font-extrabold text-[11px]">
+                            ~${c.data.scoreEspere.toFixed(1)} pt(s)
+                        </span>
+                    </div>
+                    <div>${lignesHtml}</div>
+                </div>
+            `;
+        }).join("");
+    }
+
+    document.addEventListener("DOMContentLoaded", resoudreMatchupGovernorDuel);
+</script>
+{% endblock %}

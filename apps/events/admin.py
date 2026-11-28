@@ -13,6 +13,14 @@ from .models import (
 
 MembreAlliance = get_user_model()
 
+import json
+from django import forms
+from django.contrib import admin, messages
+from django.shortcuts import redirect, render
+from django.urls import path
+from django.utils.dateparse import parse_datetime
+from .models import EvenementBoutiqueModele, ProgressionEvenementJoueur
+
 
 
 # ==============================================================================
@@ -157,3 +165,67 @@ class EvenementAdmin(admin.ModelAdmin):
         MilestoneEvenementInline,
         PalierProgressionContinueInline,
     ]
+
+
+class ImportEvenementJsonForm(forms.Form):
+    fichier_json = forms.FileField(label="Fichier JSON de l'événement (ex: brewmaster_stall.json)")
+    monnaie_boutique_nom = forms.CharField(
+        label="Nom de la monnaie de boutique",
+        initial="Bons d'Alchimie",
+        help_text="Nom affiché dans l'Inventaire (ex: Bons d'Alchimie, Jetons Théâtre...)",
+    )
+
+
+@admin.register(EvenementBoutiqueModele)
+class EvenementBoutiqueModeleAdmin(admin.ModelAdmin):
+    list_display = ("nom_fr", "slug", "date_debut", "date_fin", "monnaie_boutique_nom", "actif")
+    list_filter = ("actif",)
+    search_fields = ("nom_fr", "nom_en", "slug")
+    change_list_template = "admin/events/evenement_changelist.html"
+
+    def get_urls(self):
+        urls = super().get_urls()
+        custom = [
+            path("import-json/", self.admin_site.admin_view(self.importer_json_view), name="import_event_json"),
+        ]
+        return custom + urls
+
+    def importer_json_view(self, request):
+        if request.method == "POST":
+            form = ImportEvenementJsonForm(request.POST, request.FILES)
+            if form.is_valid():
+                try:
+                    data = json.loads(form.cleaned_data["fichier_json"].read().decode("utf-8"))
+                    meta = data.get("_meta", {})
+                    slug = meta.get("slug") or meta.get("event", "event").lower()
+                    explore_fr = (meta.get("exploreName") or {}).get("FR", "Actions utilisées")
+                    monnaie_boutique = form.cleaned_data["monnaie_boutique_nom"].strip()
+
+                    obj, created = EvenementBoutiqueModele.objects.update_or_create(
+                        slug=slug,
+                        defaults={
+                            "nom_en": meta.get("event", slug),
+                            "nom_fr": meta.get("event", slug).replace("_", " "),
+                            "date_debut": parse_datetime(meta["startsAt"]) if meta.get("startsAt") else None,
+                            "date_fin": parse_datetime(meta["endsAt"]) if meta.get("endsAt") else None,
+                            "duree_jours": int(meta.get("days") or 3),
+                            "monnaie_action_nom": explore_fr,
+                            "monnaie_boutique_nom": monnaie_boutique,
+                            "config_json": data,
+                            "actif": True,
+                        },
+                    )
+                    action_txt = "importé" if created else "mis à jour"
+                    messages.success(request, f"✅ Modèle « {obj.nom_fr} » {action_txt} avec succès !")
+                    return redirect("..")
+                except Exception as exc:
+                    messages.error(request, f"❌ Erreur de lecture JSON : {exc}")
+        else:
+            form = ImportEvenementJsonForm()
+
+        return render(request, "admin/events/import_json.html", {"form": form, "title": "Importer un modèle JSON"})
+
+
+@admin.register(ProgressionEvenementJoueur)
+class ProgressionEvenementJoueurAdmin(admin.ModelAdmin):
+    list_display = ("joueur", "evenement", "actions_utilisees", "commandes_terminees")

@@ -1,31 +1,34 @@
 import csv
 import io
+import json
 import re
 import secrets
+import uuid
+from datetime import timezone as dt_timezone
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from django.views.decorators.http import require_POST
 
-from core.alliance_vikings_engine import generer_groupes_vikings
 from apps.accounts.models import MembreAlliance
-from apps.events.models import Evenement, EvenementAlliance, ModeleEvenement
-from .models import EvenementAlliance, JoueurAlliance, ParticipationMembre, RelevePuissanceMembre
-from core.mightpulse_client import MightPulseClient, MightPulseError
-from .models import ConfigurationServeur
-
-from apps.events.models import ModeleEvenement
-
-from core.tri_alliance_engine import (
-    CHECKLIST_OFFICIERS_TAC,
-    GUIDE_3_ESCOUADES,
-    PHASES_TRI_ALLIANCE,
-    generer_plan_tri_alliance,
+from apps.events.models import (
+    EvenementAlliance as EvenementAgenda,
+    ModeleEvenement,
+    PresetEvenementAlliance,
 )
-
+from core.alliance_vikings_engine import generer_groupes_vikings
+from core.castle_battle_engine import (
+    CHECKLIST_CASTLE_BATTLE,
+    MODES_CASTLE_BATTLE,
+    TABLE_TOURELLES,
+    generer_plan_castle_battle,
+)
+from core.mightpulse_client import MightPulseClient, MightPulseError
 from core.swordland_engine import (
     BATIMENTS_SWORDLAND,
     CHECKLIST_SWORDLAND,
@@ -33,13 +36,28 @@ from core.swordland_engine import (
     SCENARIOS_SWORDLAND,
     generer_plan_swordland,
 )
-
-from core.castle_battle_engine import (
-    CHECKLIST_CASTLE_BATTLE,
-    MODES_CASTLE_BATTLE,
-    TABLE_TOURELLES,
-    generer_plan_castle_battle,
+from core.tri_alliance_engine import (
+    CHECKLIST_OFFICIERS_TAC,
+    GUIDE_3_ESCOUADES,
+    PHASES_TRI_ALLIANCE,
+    generer_plan_tri_alliance,
 )
+
+from django.db import models
+
+from .models import (
+    AttributionMedaille,
+    ConfigurationServeur,
+    DistributionRessourceSanctuaire,
+    EvenementAlliance,
+    JoueurAlliance,
+    MedailleAlliance,
+    ParticipationMembre,
+    PriseSanctuaire,
+    RelevePuissanceMembre,
+    TypeRessourceSanctuaire,
+)
+
 
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
@@ -53,8 +71,6 @@ PRESETS_DEFAUT_R4 = (
     ("BREW", "🧪 Brew", "🧪 Brew Workshop", "SPECIAL", "brew-workshop", 3, "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.", 6),
     ("BUCCANEER", "🏴‍☠️ Buccaneer", "🏴‍☠️ Buccaneer Bounty", "SPECIAL", "buccaneer-bounty", 3, "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.", 7),
 )
-
-from apps.events.models import EvenementAlliance, PresetEvenementAlliance
 
 PRESETS_DEFAUT_R4 = (
     ("BEAR", "🐻 Bear Trap", "🐻 Bear Trap — Chasse à l'Ours", "BEAR", "", 0, "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).", 1),
@@ -190,6 +206,7 @@ def dashboard_alliance(request):
             "events_alliance": events_alliance[:15],
             "event_actif": event_actif,
             "participations_actives": event_actif.participations.select_related("joueur") if event_actif else [],
+            "medailles_catalogue": MedailleAlliance.objects.all(),
         },
     )
 
@@ -286,11 +303,36 @@ def ajouter_membre_roster_sans_compte(request):
             if not pseudo:
                 continue
 
-            gid = row_clean.get("id") or row_clean.get("game_id") or row_clean.get("gameid") or None
-            grade = _normaliser_grade(row_clean.get("rank") or row_clean.get("grade") or "R2")
-            pwr_str = re.sub(r"\D", "", row_clean.get("current power") or row_clean.get("puissance") or row_clean.get("power") or "0")
+            gid = (
+                row_clean.get("id")
+                or row_clean.get("game_id")
+                or row_clean.get("gameid")
+                or None
+            )
+            grade = _normaliser_grade(
+                row_clean.get("rang")
+                or row_clean.get("rank")
+                or row_clean.get("grade")
+                or "R2"
+            )
+            pwr_str = re.sub(
+                r"\D",
+                "",
+                row_clean.get("puissance actuelle")
+                or row_clean.get("current power")
+                or row_clean.get("puissance")
+                or row_clean.get("power")
+                or "0",
+            )
             puissance = int(pwr_str) if pwr_str else 0
-            tg_level = row_clean.get("tg level") or row_clean.get("tc") or row_clean.get("niveau_tc") or "TC 30"
+            tg_level = (
+                row_clean.get("niveau tg")
+                or row_clean.get("tg level")
+                or row_clean.get("tc")
+                or row_clean.get("niveau_tc")
+                or "TC 30"
+            )
+
 
             defaults_data = {
                 "pseudo_jeu": pseudo,
@@ -371,15 +413,47 @@ def capturer_releve_puissance(request):
 def creer_evenement_alliance(request):
     if not _est_officier(request.user):
         raise PermissionDenied("Action réservée aux officiers R4/R5.")
-    type_ev = request.POST.get("type_event", "BEAR")
+
     titre = request.POST.get("titre", "").strip()
-    date_ev = request.POST.get("date_event") or timezone.localdate().isoformat()
-    if titre:
-        ev = EvenementAlliance.objects.create(type_event=type_ev, titre=titre, date_heure_utc=date_ev, cree_par=request.user)
-        joueurs = JoueurAlliance.objects.filter(actif_dans_alliance=True)
-        ParticipationMembre.objects.bulk_create([ParticipationMembre(evenement=ev, joueur=j, statut="ABSENT") for j in joueurs])
-        return redirect(f"/alliance/?event_id={ev.id}")
-    return redirect("alliance:dashboard")
+    categorie = request.POST.get("categorie", "SPECIAL")
+    outil_slug = request.POST.get("outil_slug", "").strip()
+    duree_jours = max(0, int(request.POST.get("duree_jours") or 3))
+    consignes = request.POST.get("consignes", "").strip()
+    d_str = request.POST.get("date_heure_utc", "").strip()
+
+    dt = parse_datetime(d_str)
+    if not titre or not dt:
+        messages.error(request, "⚠️ Veuillez renseigner un titre et une date/heure UTC valides.")
+        return redirect("alliance:commandement_r4")
+
+    if timezone.is_naive(dt):
+        dt = timezone.make_aware(dt, dt_timezone.utc)
+
+    EvenementAgenda.objects.create(
+        titre=titre,
+        categorie=categorie,
+        outil_slug=outil_slug,
+        date_heure_utc=dt,
+        duree_jours=duree_jours,
+        consignes=consignes,
+        actif=True,
+    )
+
+    if request.POST.get("memoriser_preset") == "on":
+        code_gen = f"custom-{uuid.uuid4().hex[:6]}"
+        PresetEvenementAlliance.objects.create(
+            code=code_gen,
+            bouton_label=f"📌 {titre[:22]}",
+            titre=titre,
+            categorie=categorie,
+            outil_slug=outil_slug,
+            duree_jours=duree_jours,
+            consignes=consignes,
+        )
+
+    messages.success(request, f"📅 Événement « {titre} » publié dans l'Agenda Officiel !")
+    return redirect("alliance:commandement_r4")
+
 
 @login_required
 @require_POST
@@ -400,15 +474,13 @@ def sauvegarder_participations(request, event_id):
     return redirect(f"/alliance/?event_id={ev.id}")
 
 @login_required
-@login_required
 def commandement_r4_r5(request):
     """Centre de commandement unifié R4/R5 : gestion des événements et accès au roster."""
     if not _est_officier(request.user):
         raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
-    
-    presets_liste, presets_json = obtenir_presets_evenements()
+
+    presets_qs, presets_dict = obtenir_presets_evenements()
     modeles_events = ModeleEvenement.objects.all().order_by("prochaine_date_debut", "nom")
-    events_alliance = EvenementAlliance.objects.all().order_by("-date_heure_utc")[:10]
     membres_actifs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
     config_serveur, _ = ConfigurationServeur.objects.get_or_create(id=1)
 
@@ -417,13 +489,15 @@ def commandement_r4_r5(request):
         "alliance/commandement_r4.html",
         {
             "modeles_events": modeles_events,
-            "events_alliance": events_alliance,
             "membres_actifs": membres_actifs,
             "config_serveur": config_serveur,
+            "evenements_agenda": EvenementAgenda.objects.all(),
+            "categories_evt": EvenementAgenda.CATEGORIES,
+            "outils_evt": EvenementAgenda.OUTILS_DISPONIBLES,
+            "presets_liste": presets_qs,
+            "presets_json": presets_dict,
         },
     )
-
-
 
 @login_required
 @require_POST
@@ -746,5 +820,375 @@ def coordination_castle_battle(request):
             "plan": plan,
             "table_tourelles": TABLE_TOURELLES,
             "checklist": CHECKLIST_CASTLE_BATTLE,
+        },
+    )
+
+@login_required
+@require_POST
+def modifier_evenement_alliance(request, event_id: int):
+    if not _est_officier(request.user):
+        raise PermissionDenied("Action réservée aux officiers R4/R5.")
+
+    ev = get_object_or_404(EvenementAgenda, id=event_id)
+    ev.titre = request.POST.get("titre", ev.titre).strip() or ev.titre
+    ev.categorie = request.POST.get("categorie", ev.categorie)
+    ev.outil_slug = request.POST.get("outil_slug", "")
+    ev.duree_jours = max(0, int(request.POST.get("duree_jours") or 0))
+    ev.consignes = request.POST.get("consignes", "").strip()
+    ev.actif = request.POST.get("actif") == "on"
+
+    d_str = request.POST.get("date_heure_utc", "")
+    if d_str:
+        dt = parse_datetime(d_str)
+        if dt:
+            ev.date_heure_utc = timezone.make_aware(dt, dt_timezone.utc) if timezone.is_naive(dt) else dt
+
+    ev.save()
+    messages.success(request, f"💾 Événement « {ev.titre} » mis à jour.")
+    return redirect("alliance:commandement_r4")
+
+
+@login_required
+@require_POST
+def supprimer_evenement_alliance(request, event_id: int):
+    if not _est_officier(request.user):
+        raise PermissionDenied("Action réservée aux officiers R4/R5.")
+
+    ev = get_object_or_404(EvenementAgenda, id=event_id)
+    titre = ev.titre
+    ev.delete()
+    messages.info(request, f"🗑 Événement « {titre} » supprimé de l'agenda.")
+    return redirect("alliance:commandement_r4")
+
+
+@login_required
+@require_POST
+def attribuer_medaille_joueur(request):
+    if not _est_officier(request.user):
+        raise PermissionDenied("Action réservée aux officiers R4/R5.")
+
+    joueur_id = request.POST.get("joueur_id")
+    medaille_id = request.POST.get("medaille_id")
+    motif = request.POST.get("motif", "").strip()
+
+    joueur = get_object_or_404(JoueurAlliance, id=joueur_id)
+    medaille = get_object_or_404(MedailleAlliance, id=medaille_id)
+
+    AttributionMedaille.objects.create(
+        joueur=joueur,
+        medaille=medaille,
+        attribue_par=request.user,
+        motif=motif,
+    )
+    messages.success(request, f"🏅 Médaille « {medaille.titre} » décernée à {joueur.pseudo_jeu} !")
+    return redirect("alliance:dashboard")
+
+ORDRE_RANGS = {"R5": 1, "R4": 2, "R3": 3, "R2": 4, "R1": 5}
+
+def _calculer_redistribution_sanctuaire(
+    joueurs_alliance: list,
+    ids_participants: set[int],
+    type_ressource: TypeRessourceSanctuaire,
+    stock_total: int,
+    part_fixe: int,
+    poids_rangs: dict[str, int],
+) -> tuple[list[dict], int]:
+    """
+    Calcule la répartition sur toute l'alliance active :
+    - R1 = 0 (exclu)
+    - Part fixe : uniquement pour les participants (R2..R5)
+    - Part au rang : pour TOUS les membres actifs R2..R5 (participants ou non)
+    - Plafonnement (Cap) par joueur et par type de ressource.
+    """
+    cumuls = dict(
+        DistributionRessourceSanctuaire.objects.filter(
+            type_ressource=type_ressource,
+            cycle_actif=True,
+            joueur__in=joueurs_alliance,
+        )
+        .values_list("joueur_id")
+        .annotate(total=models.Sum("quantite"))
+    )
+
+    lignes = []
+    for j in joueurs_alliance:
+        deja_recu = cumuls.get(j.id, 0)
+        cap = type_ressource.plafond_par_joueur
+        reste_cap = max(0, cap - deja_recu)
+        est_r1 = j.role_alliance == "R1"
+        a_participe = j.id in ids_participants
+        poids = 0 if est_r1 else max(0, poids_rangs.get(j.role_alliance, 0))
+
+        lignes.append({
+            "joueur": j,
+            "a_participe": a_participe,
+            "deja_recu": deja_recu,
+            "cap": cap,
+            "reste_cap": reste_cap,
+            "poids": poids,
+            "part_fixe_allouee": 0,
+            "part_rang_allouee": 0,
+            "total_alloue": 0,
+            "est_r1": est_r1,
+            "est_cape": (not est_r1 and reste_cap == 0),
+        })
+
+    stock_restant = max(0, stock_total)
+
+    # Tous les membres actifs R2..R5 encore sous leur plafond
+    eligibles_rang = [l for l in lignes if not l["est_r1"] and l["reste_cap"] > 0]
+    eligibles_rang.sort(key=lambda x: (-x["joueur"].puissance_manuelle, x["joueur"].pseudo_jeu))
+
+    # 1. Part fixe : UNIQUEMENT aux joueurs ayant participé à la capture (R2..R5)
+    eligibles_participation = [l for l in eligibles_rang if l["a_participe"]]
+    if part_fixe > 0 and stock_restant > 0:
+        for l in eligibles_participation:
+            if stock_restant <= 0:
+                break
+            ajout = min(part_fixe, l["reste_cap"], stock_restant)
+            l["part_fixe_allouee"] += ajout
+            l["total_alloue"] += ajout
+            l["reste_cap"] -= ajout
+            stock_restant -= ajout
+
+    # 2. Redistribution du reste au rang : TOUS les membres R2..R5 (participants ou non)
+    while stock_restant > 0:
+        candidats = [l for l in eligibles_rang if l["reste_cap"] > 0 and l["poids"] > 0]
+        if not candidats:
+            break
+
+        somme_poids = sum(l["poids"] for l in candidats)
+        distribue_ce_tour = 0
+
+        for l in candidats:
+            if stock_restant <= 0:
+                break
+            quota = int((stock_restant * l["poids"]) / somme_poids)
+            if quota > 0:
+                ajout = min(quota, l["reste_cap"], stock_restant)
+                l["part_rang_allouee"] += ajout
+                l["total_alloue"] += ajout
+                l["reste_cap"] -= ajout
+                stock_restant -= ajout
+                distribue_ce_tour += ajout
+
+        # Reliquat indivisible : 1 par 1 par rang décroissant puis puissance (participants prioritaires à égalité)
+        if distribue_ce_tour == 0 and stock_restant > 0:
+            candidats_restants = [l for l in eligibles_rang if l["reste_cap"] > 0 and l["poids"] > 0]
+            candidats_restants.sort(
+                key=lambda x: (-x["poids"], not x["a_participe"], -x["joueur"].puissance_manuelle)
+            )
+            if not candidats_restants:
+                break
+            for l in candidats_restants:
+                if stock_restant <= 0:
+                    break
+                l["part_rang_allouee"] += 1
+                l["total_alloue"] += 1
+                l["reste_cap"] -= 1
+                stock_restant -= 1
+
+    for l in lignes:
+        if not l["est_r1"] and (l["deja_recu"] + l["total_alloue"]) >= l["cap"]:
+            l["est_cape"] = True
+
+        lignes.sort(
+        key=lambda x: (
+            ORDRE_RANGS.get(x["joueur"].role_alliance, 99),
+            not x["a_participe"],
+            -x["joueur"].puissance_manuelle,
+            x["joueur"].pseudo_jeu.lower(),
+        )
+    )
+    return lignes, stock_restant
+
+
+
+@login_required
+def gestion_sanctuaires(request):
+    """Historique des prises de Sanctuaires/Forteresses & redistribution capée (Part fixe + Rang, R1=0)."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
+
+    # Initialise 2 types de ressources par défaut au premier accès
+    if not TypeRessourceSanctuaire.objects.exists():
+        TypeRessourceSanctuaire.objects.bulk_create([
+            TypeRessourceSanctuaire(nom="Coffre de Sanctuaire", plafond_par_joueur=2),
+            TypeRessourceSanctuaire(nom="Coffre de Forteresse", plafond_par_joueur=1),
+        ])
+
+    simulation = None
+    params_simu = {
+        "prise_id": "",
+        "ressource_id": "",
+        "stock_total": 10,
+        "part_fixe": 1,
+        "poids_r5": 4,
+        "poids_r4": 3,
+        "poids_r3": 2,
+        "poids_r2": 1,
+    }
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        # 1. Enregistrer une prise dans l'historique
+        if action == "ajouter_prise":
+            nom = request.POST.get("nom", "").strip()
+            if nom:
+                prise = PriseSanctuaire.objects.create(
+                    type_batiment=request.POST.get("type_batiment", "SANCTUAIRE"),
+                    nom=nom,
+                    date_prise=request.POST.get("date_prise") or timezone.localdate(),
+                    notes=request.POST.get("notes", "").strip(),
+                )
+                ids_participants = request.POST.getlist("participants_ids")
+                if ids_participants:
+                    prise.participants.set(ids_participants)
+                messages.success(request, f"⛩️ Prise « {nom} » enregistrée ({prise.participants.count()} participants).")
+            return redirect("alliance:gestion_sanctuaires")
+
+        # 2. Ajouter ou modifier un plafond (Cap) de ressource
+        if action == "sauvegarder_cap":
+            nom_res = request.POST.get("nom_ressource", "").strip()
+            plafond = max(1, int(request.POST.get("plafond_par_joueur") or 1))
+            if nom_res:
+                TypeRessourceSanctuaire.objects.update_or_create(
+                    nom=nom_res,
+                    defaults={"plafond_par_joueur": plafond},
+                )
+                messages.success(request, f"🎯 Cap mis à jour : {nom_res} → max {plafond} / joueur.")
+            return redirect("alliance:gestion_sanctuaires")
+
+        # 3. Réinitialiser les compteurs de caps (nouveau cycle / nouvelle saison)
+        if action == "reset_cycle_caps":
+            DistributionRessourceSanctuaire.objects.filter(cycle_actif=True).update(cycle_actif=False)
+            messages.info(request, "🔄 Compteurs de plafonds remis à zéro pour le nouveau cycle.")
+            return redirect("alliance:gestion_sanctuaires")
+
+        # 4. Simuler ou Valider une redistribution
+        if action in ("simuler_redistribution", "valider_redistribution"):
+            prise = get_object_or_404(PriseSanctuaire, id=request.POST.get("prise_id"))
+            ressource = get_object_or_404(TypeRessourceSanctuaire, id=request.POST.get("ressource_id"))
+            stock_total = max(1, int(request.POST.get("stock_total") or 1))
+            part_fixe = max(0, int(request.POST.get("part_fixe") or 0))
+            poids_rangs = {
+                "R5": max(0, int(request.POST.get("poids_r5") or 0)),
+                "R4": max(0, int(request.POST.get("poids_r4") or 0)),
+                "R3": max(0, int(request.POST.get("poids_r3") or 0)),
+                "R2": max(0, int(request.POST.get("poids_r2") or 0)),
+                "R1": 0,
+            }
+
+            params_simu = {
+                "prise_id": prise.id,
+                "ressource_id": ressource.id,
+                "stock_total": stock_total,
+                "part_fixe": part_fixe,
+                "poids_r5": poids_rangs["R5"],
+                "poids_r4": poids_rangs["R4"],
+                "poids_r3": poids_rangs["R3"],
+                "poids_r2": poids_rangs["R2"],
+            }
+
+            tous_joueurs_actifs = list(JoueurAlliance.objects.filter(actif_dans_alliance=True))
+            ids_participants = set(prise.participants.values_list("id", flat=True))
+
+            lignes, reste_non_distribue = _calculer_redistribution_sanctuaire(
+                joueurs_alliance=tous_joueurs_actifs,
+                ids_participants=ids_participants,
+                type_ressource=ressource,
+                stock_total=stock_total,
+                part_fixe=part_fixe,
+                poids_rangs=poids_rangs,
+            )
+
+
+            if action == "valider_redistribution":
+                creations = []
+                for l in lignes:
+                    if l["total_alloue"] > 0:
+                        creations.append(
+                            DistributionRessourceSanctuaire(
+                                prise=prise,
+                                type_ressource=ressource,
+                                joueur=l["joueur"],
+                                quantite=l["total_alloue"],
+                                detail_calcul=f"Fixe: {l['part_fixe_allouee']} + Rang ({l['joueur'].role_alliance}): {l['part_rang_allouee']}",
+                                cycle_actif=True,
+                            )
+                        )
+                DistributionRessourceSanctuaire.objects.bulk_create(creations)
+                messages.success(
+                    request,
+                    f"🎁 Distribution validée : {stock_total - reste_non_distribue} × {ressource.nom} répartis entre {len(creations)} joueur(s) !",
+                )
+                return redirect("alliance:gestion_sanctuaires")
+
+            simulation = {
+                "prise": prise,
+                "ressource": ressource,
+                "lignes": lignes,
+                "reste_non_distribue": reste_non_distribue,
+            }
+
+    # --- LECTURE DES DONNÉES ---
+    joueurs_actifs = list(JoueurAlliance.objects.filter(actif_dans_alliance=True).order_by("role_alliance", "-puissance_manuelle"))
+    prises = PriseSanctuaire.objects.prefetch_related("participants", "distributions__joueur", "distributions__type_ressource")
+    # --- LECTURE DES DONNÉES ---
+    joueurs_actifs = sorted(
+        JoueurAlliance.objects.filter(actif_dans_alliance=True),
+        key=lambda j: (
+            ORDRE_RANGS.get(j.role_alliance, 99),
+            -j.puissance_manuelle,
+            j.pseudo_jeu.lower(),
+        ),
+    )
+
+    prises = PriseSanctuaire.objects.prefetch_related(
+        "participants", "distributions__joueur", "distributions__type_ressource"
+    )
+    types_ressources = list(TypeRessourceSanctuaire.objects.all())
+
+    # Tableau de suivi des caps cumulés par joueur sur le cycle actif
+    cumuls_bruts = (
+        DistributionRessourceSanctuaire.objects.filter(cycle_actif=True)
+        .values("joueur_id", "type_ressource_id")
+        .annotate(total=models.Sum("quantite"))
+    )
+    map_cumuls = {
+        (c["joueur_id"], c["type_ressource_id"]): c["total"] for c in cumuls_bruts
+    }
+
+    suivi_caps_joueurs = []
+    for j in joueurs_actifs:
+        if j.role_alliance == "R1":
+            continue
+        etat_res = []
+        a_recu_qqch = False
+        for tr in types_ressources:
+            recu = map_cumuls.get((j.id, tr.id), 0)
+            if recu > 0:
+                a_recu_qqch = True
+            etat_res.append({
+                "nom": tr.nom,
+                "recu": recu,
+                "cap": tr.plafond_par_joueur,
+                "atteint": recu >= tr.plafond_par_joueur,
+            })
+        if a_recu_qqch:
+            suivi_caps_joueurs.append({"joueur": j, "ressources": etat_res})
+
+    return render(
+        request,
+        "alliance/sanctuaires.html",
+        {
+            "joueurs_actifs": joueurs_actifs,
+            "prises": prises[:20],
+            "types_ressources": types_ressources,
+            "types_batiments": PriseSanctuaire.TYPES_CHOICES,
+            "simulation": simulation,
+            "params_simu": params_simu,
+            "suivi_caps_joueurs": suivi_caps_joueurs,
         },
     )

@@ -45,6 +45,80 @@
             </button>
         </div>
     </div>
+{% if widget_events %}
+<div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-4">
+
+  <!-- En-tête du widget -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-800">
+    <div>
+      <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">📡 Radar Serveur & Opportunités</span>
+      <h2 class="text-base font-bold text-slate-100">Événements d'Alliance & Améliorations Prêtes</h2>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="{% url 'events:synergies' %}?prets=1"
+         class="px-3 py-1.5 rounded-lg text-xs font-bold transition"
+         style="background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4);">
+        🎯 {{ widget_events.nb_ameliorations_pretes }} amélioration(s) prête(s)
+      </a>
+      <a href="{% url 'events:dashboard' %}"
+         class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition"
+         style="background-color: #f59e0b; color: #090d16;">
+        📅 Ouvrir les Événements →
+      </a>
+    </div>
+  </div>
+
+  <!-- Grille des événements actifs + Suivi Mobilisation -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+
+    {% for ev in widget_events.events_actifs %}
+    <div class="p-3.5 rounded-lg bg-slate-950/85 border {% if ev.en_cours %}border-emerald-500/40{% else %}border-amber-500/40{% endif %}">
+      <div class="flex items-center justify-between text-[11px] mb-1">
+        <span class="text-slate-400 font-semibold">{{ ev.categorie }}</span>
+        <span class="px-2 py-0.5 rounded font-bold"
+              style="{% if ev.en_cours %}background-color: rgba(16,185,129,0.2); color: #6ee7b7;{% else %}background-color: rgba(245,158,11,0.2); color: #fcd34d;{% endif %}">
+          {% if ev.en_cours %}En cours{% else %}Bientôt (< 24h){% endif %}
+        </span>
+      </div>
+      <div class="text-sm font-bold text-slate-100">{{ ev.titre }}</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">🕒 {{ ev.date_debut|date:"d/m H:i" }} UTC ({{ ev.duree_jours }}j)</div>
+      {% if ev.consignes %}
+      <div class="text-[11px] text-amber-300 mt-1.5 line-clamp-2">📢 {{ ev.consignes }}</div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="md:col-span-2 p-4 rounded-lg bg-slate-950/60 border border-slate-800 text-xs text-slate-400 flex items-center">
+      Aucun événement actif programmé par les R4/R5 pour le moment. Gardez vos ressources pour le prochain cycle !
+    </div>
+    {% endfor %}
+
+    <!-- Carte rapide Mobilisation du jour si active -->
+    {% if widget_events.suivi_mob %}
+    <div class="p-3.5 rounded-lg bg-slate-950/90 border border-amber-500/50 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-bold text-amber-300">⚔️ Mobilisation (Aujourd'hui)</span>
+          <span class="font-bold text-slate-200">{{ widget_events.suivi_mob.slots_utilises }} / 20</span>
+        </div>
+        <div class="text-lg font-extrabold text-emerald-400 mt-1">
+          {{ widget_events.suivi_mob.points_valides }} pts validés
+        </div>
+      </div>
+      <div class="mt-2 pt-2 border-t border-slate-800 flex items-center justify-between text-[11px]">
+        {% if not widget_events.suivi_mob.joker_200_utilise %}
+        <span class="font-bold text-amber-300">🔥 Joker 200 % dispo</span>
+        {% else %}
+        <span class="text-slate-500">✓ Joker 200 % utilisé</span>
+        {% endif %}
+        <a href="{% url 'events:dashboard' %}" class="text-sky-400 font-semibold hover:underline">Gérer →</a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endif %}
 
     <!-- ======================================================================= -->
     <!-- ONGLET 1 : VUE D'ENSEMBLE (MAQUETTE PRINCIPALE)                         -->

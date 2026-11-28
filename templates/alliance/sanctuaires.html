@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- En-tête -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-amber-300">⛩️ Historique des Prises & Redistribution Capée</h1>
+      <p class="text-xs text-slate-400">Enregistrez les captures, configurez les plafonds (caps) par ressource et répartissez : Part fixe + Part au rang (R1 exclu).</p>
+    </div>
+    <a href="{% url 'accounts:officier' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+      ← Retour QG Officiers
+    </a>
+  </div>
+
+  {% if messages %}
+  <div class="space-y-2">
+    {% for message in messages %}
+    <div class="p-3 rounded-lg text-xs font-medium bg-slate-900 border border-slate-700 text-slate-100">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Ligne 1 : Enregistrer une prise + Configuration des Caps -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+    <!-- Formulaire : Enregistrer une Prise -->
+    <div class="lg:col-span-2 p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+      <h2 class="text-sm font-bold text-slate-100">📝 Enregistrer une Prise (Sanctuaire / Forteresse)</h2>
+      <form method="post" class="space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="ajouter_prise">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <select name="type_batiment" class="px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+            {% for val, lib in types_batiments %}
+            <option value="{{ val }}">{{ lib }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="nom" placeholder="Nom (ex: Sanctuaire Combat #2)" required class="sm:col-span-2 px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <input type="date" name="date_prise" class="px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+        </div>
+
+        <!-- Sélection des participants -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] text-slate-400">Joueurs ayant participé à la prise :</span>
+            <div class="space-x-2 text-[11px]">
+              <button type="button" onclick="document.querySelectorAll('.chk-part').forEach(c => c.checked = true)" class="text-sky-400 hover:underline">Tout cocher</button>
+              <button type="button" onclick="document.querySelectorAll('.chk-part').forEach(c => c.checked = false)" class="text-slate-400 hover:underline">Décocher</button>
+            </div>
+          </div>
+          <div class="max-h-36 overflow-y-auto p-2 rounded bg-slate-950 border border-slate-800 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 text-[11px]">
+            {% for j in joueurs_actifs %}
+            <label class="flex items-center gap-1.5 truncate cursor-pointer {% if j.role_alliance == 'R1' %}text-slate-500{% else %}text-slate-200{% endif %}">
+              <input type="checkbox" name="participants_ids" value="{{ j.id }}" class="chk-part rounded bg-slate-900 border-slate-700">
+              <span>[{{ j.role_alliance }}] {{ j.pseudo_jeu }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="px-4 py-1.5 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+            ✅ Enregistrer la Prise
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Configuration des Caps par Ressource -->
+    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-amber-300">🎯 Plafonds (Caps / Joueur)</h2>
+        <form method="post" onsubmit="return confirm('Remettre à zéro tous les compteurs de plafonds pour démarrer un nouveau cycle ?');">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reset_cycle_caps">
+          <button type="submit" class="px-2 py-1 rounded text-[10px] bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700">
+            🔄 Nouveau Cycle
+          </button>
+        </form>
+      </div>
+
+      <ul class="space-y-1.5 text-xs">
+        {% for tr in types_ressources %}
+        <li class="flex items-center justify-between px-2.5 py-1.5 rounded bg-slate-950 border border-slate-800">
+          <span class="text-slate-200 font-medium">{{ tr.nom }}</span>
+          <span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800 font-bold">
+            Max {{ tr.plafond_par_joueur }} / joueur
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+
+      <form method="post" class="pt-2 border-t border-slate-800 space-y-2">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sauvegarder_cap">
+        <div class="flex gap-1.5">
+          <input type="text" name="nom_ressource" placeholder="Type (ex: Coffre Sanctuaire)" required class="w-full px-2 py-1 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <input type="number" name="plafond_par_joueur" min="1" value="2" title="Cap par joueur" class="w-16 px-2 py-1 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <button type="submit" class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">
+            OK
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- Ligne 2 : Calculateur de Redistribution (Part fixe + Rang, R1 = 0, Capé) -->
+  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+    <div>
+      <h2 class="text-base font-bold text-sky-300">⚖️ Calculateur de Redistribution des Ressources</h2>
+      <p class="text-xs text-slate-400">1. Part fixe pour chaque participant (R2 à R5) → 2. Répartition du surplus selon les coefficients de rang → 3. Blocage automatique au plafond (R1 = 0).</p>
+    </div>
+
+    <form method="post" class="grid grid-cols-2 md:grid-cols-8 gap-2 items-end bg-slate-950/70 p-3 rounded-lg border border-slate-800">
+      {% csrf_token %}
+      <div class="col-span-2">
+        <label class="block text-[11px] text-slate-400 mb-1">Prise concernée</label>
+        <select name="prise_id" required class="w-full px-2 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+          {% for p in prises %}
+          <option value="{{ p.id }}" {% if params_simu.prise_id == p.id %}selected{% endif %}>
+            {{ p.date_prise|date:"d/m" }} — {{ p.nom }} ({{ p.participants.count }} part.)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-span-2">
+        <label class="block text-[11px] text-slate-400 mb-1">Type de ressource (Cap)</label>
+        <select name="ressource_id" required class="w-full px-2 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+          {% for tr in types_ressources %}
+          <option value="{{ tr.id }}" {% if params_simu.ressource_id == tr.id %}selected{% endif %}>
+            {{ tr.nom }} (Max {{ tr.plafond_par_joueur }}/j)
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Stock à répartir</label>
+        <input type="number" name="stock_total" min="1" value="{{ params_simu.stock_total }}" class="w-full px-2 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+      </div>
+
+      <div>
+        <label class="block text-[11px] text-slate-400 mb-1">Part fixe / part.</label>
+        <input type="number" name="part_fixe" min="0" value="{{ params_simu.part_fixe }}" class="w-full px-2 py-1.5 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+      </div>
+
+      <div class="col-span-2 grid grid-cols-4 gap-1">
+        <div>
+          <label class="block text-[10px] text-amber-300 text-center">R5</label>
+          <input type="number" name="poids_r5" min="0" value="{{ params_simu.poids_r5 }}" class="w-full px-1 py-1.5 text-xs text-center rounded bg-slate-900 border border-slate-700 text-slate-100">
+        </div>
+        <div>
+          <label class="block text-[10px] text-amber-300 text-center">R4</label>
+          <input type="number" name="poids_r4" min="0" value="{{ params_simu.poids_r4 }}" class="w-full px-1 py-1.5 text-xs text-center rounded bg-slate-900 border border-slate-700 text-slate-100">
+        </div>
+        <div>
+          <label class="block text-[10px] text-emerald-300 text-center">R3</label>
+          <input type="number" name="poids_r3" min="0" value="{{ params_simu.poids_r3 }}" class="w-full px-1 py-1.5 text-xs text-center rounded bg-slate-900 border border-slate-700 text-slate-100">
+        </div>
+        <div>
+          <label class="block text-[10px] text-slate-300 text-center">R2</label>
+          <input type="number" name="poids_r2" min="0" value="{{ params_simu.poids_r2 }}" class="w-full px-1 py-1.5 text-xs text-center rounded bg-slate-900 border border-slate-700 text-slate-100">
+        </div>
+      </div>
+
+      <div class="col-span-2 md:col-span-8 flex justify-end gap-2 pt-2">
+        <button type="submit" name="action" value="simuler_redistribution" class="px-4 py-1.5 rounded text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white">
+          🧮 Simuler la Répartition
+        </button>
+                {% if simulation %}
+        <button type="submit" name="action" value="valider_redistribution" class="px-4 py-1.5 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+          ✅ Valider & Enregistrer
+        </button>
+        {% endif %}
+      </div>
+    </form>
+
+    {% if simulation %}
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span class="font-semibold text-amber-300">
+          Aperçu pour « {{ simulation.prise.nom }} » — {{ simulation.ressource.nom }} (Plafond : {{ simulation.ressource.plafond_par_joueur }}/joueur)
+        </span>
+        {% if simulation.reste_non_distribue > 0 %}
+        <span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800">
+          ⚠️ Stock restant non attribué (tous les participants sont capés) : {{ simulation.reste_non_distribue }}
+        </span>
+        {% endif %}
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-1.5 px-2">Rang</th>
+              <th class="py-1.5 px-2">Membre</th>
+              <th class="py-1.5 px-2">Capture</th>
+              <th class="py-1.5 px-2">Déjà reçu (Cycle)</th>
+              <th class="py-1.5 px-2">Part Fixe</th>
+              <th class="py-1.5 px-2">Part Rang</th>
+              <th class="py-1.5 px-2">Total Attribué</th>
+              <th class="py-1.5 px-2">Statut Cap</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            {% for l in simulation.lignes %}
+            <tr class="{% if l.est_r1 %}opacity-50{% endif %}">
+              <td class="py-1.5 px-2 font-bold text-amber-300">{{ l.joueur.role_alliance }}</td>
+              <td class="py-1.5 px-2 text-slate-100">{{ l.joueur.pseudo_jeu }}</td>
+              <td class="py-1.5 px-2">
+                {% if l.a_participe %}
+                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-300 border border-emerald-800">✅ Présent</span>
+                {% else %}
+                  <span class="text-[11px] text-slate-500">— Absent</span>
+                {% endif %}
+              </td>
+              <td class="py-1.5 px-2 text-slate-400">{{ l.deja_recu }} / {{ l.cap }}</td>
+              <td class="py-1.5 px-2 text-slate-300">+{{ l.part_fixe_allouee }}</td>
+              <td class="py-1.5 px-2 text-slate-300">+{{ l.part_rang_allouee }}</td>
+              <td class="py-1.5 px-2 font-bold text-emerald-300">+{{ l.total_alloue }}</td>
+              <td class="py-1.5 px-2">
+                {% if l.est_r1 %}
+                  <span class="text-[11px] text-rose-400">Exclu (R1 = 0)</span>
+                {% elif l.est_cape %}
+                  <span class="px-2 py-0.5 rounded text-[10px] bg-amber-950 text-amber-300 border border-amber-800">🔒 Cap atteint</span>
+                {% else %}
+                  <span class="text-[11px] text-slate-400">Sous le cap</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Ligne 3 : Historique des Prises & Compteur des Caps -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+      <h2 class="text-sm font-bold text-slate-100">📜 Historique des Prises</h2>
+      <div class="space-y-2 max-h-96 overflow-y-auto">
+        {% for p in prises %}
+        <div class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-xs text-amber-300">{{ p.get_type_batiment_display }} — {{ p.nom }}</span>
+            <span class="text-[11px] text-slate-400">{{ p.date_prise|date:"d/m/Y" }} · {{ p.participants.count }} participants</span>
+          </div>
+          {% if p.distributions.all %}
+          <div class="text-[11px] text-emerald-300">
+            Distribué :
+            {% for d in p.distributions.all %}
+              {{ d.joueur.pseudo_jeu }} (+{{ d.quantite }} {{ d.type_ressource.nom }}){% if not forloop.last %}, {% endif %}
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="text-[11px] text-slate-500 italic">Aucune ressource encore distribuée pour cette prise.</div>
+          {% endif %}
+        </div>
+        {% empty %}
+        <p class="text-xs text-slate-500 italic">Aucune prise enregistrée.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+      <h2 class="text-sm font-bold text-slate-100">📊 Compteur des Plafonds (Cycle en cours)</h2>
+      <div class="space-y-1.5 max-h-96 overflow-y-auto text-xs">
+        {% for item in suivi_caps_joueurs %}
+        <div class="flex items-center justify-between px-3 py-2 rounded bg-slate-950 border border-slate-800">
+          <span class="font-semibold text-slate-200">[{{ item.joueur.role_alliance }}] {{ item.joueur.pseudo_jeu }}</span>
+          <div class="flex flex-wrap gap-1.5">
+            {% for r in item.ressources %}
+            <span class="px-2 py-0.5 rounded text-[11px] {% if r.atteint %}bg-amber-950 text-amber-300 border border-amber-800 font-bold{% else %}bg-slate-900 text-slate-300 border border-slate-700{% endif %}">
+              {{ r.nom }} : {{ r.recu }}/{{ r.cap }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% empty %}
+        <p class="text-xs text-slate-500 italic">Aucune ressource distribuée sur le cycle actuel.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Matrice Multi-Événements — KingTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-[1440px] mx-auto px-4 py-6 space-y-6">
+
+  <!-- En-tête -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-800">
+    <div>
+      <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Optimisation Globale des Ressources</span>
+      <h1 class="text-2xl font-extrabold text-slate-100 mt-0.5">🔀 Matrice Multi-Événements & Double Emploi</h1>
+      <p class="text-xs text-slate-400 mt-1">
+        Visualisez le score cumulé de toutes vos améliorations prêtes sur chaque événement du cycle.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <a href="{% url 'events:dashboard' %}"
+         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+        ← Retour aux Événements Actifs
+      </a>
+      <a href="{% url 'gear:dashboard' %}"
+         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700">
+        🛡️ Voir mes Roadmaps
+      </a>
+    </div>
+  </div>
+
+  <!-- Cartes de score cumulé potentiel par événement -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="p-4 rounded-xl bg-slate-900/90 border {% if matrice.mob_actif %}border-emerald-500/60{% else %}border-slate-800{% endif %}">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold text-slate-300">⚔️ Mobilisation d'Alliance (Cumul 120 %)</span>
+        {% if matrice.mob_actif %}<span class="text-[10px] font-bold text-emerald-400">● ACTIF</span>{% endif %}
+      </div>
+      <div class="text-2xl font-extrabold text-amber-300 mt-1.5">+{{ matrice.totaux_events.mobilization|intcomma }} pts</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Hors missions gratuites (troupes, récoltes, bêtes)</div>
+    </div>
+
+    <div class="p-4 rounded-xl bg-slate-900/90 border {% if matrice.arm_gear_actif %}border-emerald-500/60{% else %}border-slate-800{% endif %}">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold text-slate-300">🔨 Armement — Version Équipement</span>
+        {% if matrice.arm_gear_actif %}<span class="text-[10px] font-bold text-emerald-400">● ACTIF</span>{% endif %}
+      </div>
+      <div class="text-2xl font-extrabold text-emerald-400 mt-1.5">{{ matrice.totaux_events.arm_gear|intcomma }} pts</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Objectif Palier 4 : 38 000 pts (18 TrueGold)</div>
+    </div>
+
+    <div class="p-4 rounded-xl bg-slate-900/90 border {% if matrice.arm_shard_actif %}border-emerald-500/60{% else %}border-slate-800{% endif %}">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold text-slate-300">🏆 Armement — Version Éclats Héros</span>
+        {% if matrice.arm_shard_actif %}<span class="text-[10px] font-bold text-emerald-400">● ACTIF</span>{% endif %}
+      </div>
+      <div class="text-2xl font-extrabold text-sky-400 mt-1.5">{{ matrice.totaux_events.arm_shard|intcomma }} pts</div>
+      <div class="text-[11px] text-slate-400 mt-0.5">Objectif Palier 4 : 20 000 pts (22 Visions)</div>
+    </div>
+  </div>
+
+  <!-- Barre de filtres + Événements actifs -->
+  <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-bold text-slate-300">📡 Actifs :</span>
+      {% for ev in events_actifs %}
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold"
+            style="background-color: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4);">
+        🟢 {{ ev.titre }}
+      </span>
+      {% empty %}
+      <span class="text-xs text-slate-500">Aucun événement actif en ce moment.</span>
+      {% endfor %}
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="?prets=0"
+         class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition"
+         style="{% if not filtre_prets %}background-color: #f59e0b; color: #090d16; border-color: #f59e0b;{% else %}background-color: #090d16; color: #94a3b8; border-color: #1e293b;{% endif %}">
+        📋 Toutes ({{ matrice.nb_total }})
+      </a>
+      <a href="?prets=1"
+         class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition"
+         style="{% if filtre_prets %}background-color: #10b981; color: #090d16; border-color: #10b981;{% else %}background-color: #090d16; color: #94a3b8; border-color: #1e293b;{% endif %}">
+        🎯 Uniquement prêtes ({{ matrice.nb_pretes }})
+      </a>
+    </div>
+  </div>
+
+  <!-- Tableau comparatif unifié (identique à la version précédente) -->
+  <div class="rounded-xl bg-slate-900/90 border border-slate-800 shadow-xl overflow-x-auto">
+    <table class="w-full text-left border-collapse text-xs">
+      <thead>
+        <tr class="border-b border-slate-800 bg-slate-950/90 text-[11px] uppercase tracking-wider text-slate-400">
+          <th class="py-3.5 px-4">Amélioration / Ressource</th>
+          <th class="py-3.5 px-3">⚔️ Mobilisation {% if matrice.mob_actif %}<span class="block text-[9px] text-emerald-400">● ACTIF</span>{% endif %}</th>
+          <th class="py-3.5 px-3">🔨 Armement (Équip.) {% if matrice.arm_gear_actif %}<span class="block text-[9px] text-emerald-400">● ACTIF</span>{% endif %}</th>
+          <th class="py-3.5 px-3">🏆 Armement (Éclats) {% if matrice.arm_shard_actif %}<span class="block text-[9px] text-emerald-400">● ACTIF</span>{% endif %}</th>
+          <th class="py-3.5 px-3">👑 KvK Préparation</th>
+          <th class="py-3.5 px-3">🏛️ Hall Gouverneurs</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/80">
+        {% for row in matrice.lignes %}
+        <tr class="{% if row.pret %}bg-slate-900/60{% else %}opacity-60{% endif %} hover:bg-slate-800/40 transition">
+          <td class="py-3.5 px-4 align-top max-w-xs">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-100">{{ row.categorie }}</span>
+              {% if row.pret %}
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded" style="background-color: rgba(16, 185, 129, 0.2); color: #6ee7b7;">Prêt</span>
+              {% endif %}
+            </div>
+            <div class="text-[11px] font-semibold text-amber-300 mt-0.5">{{ row.disponible_label }}</div>
+            {% if row.actions %}
+            <ul class="mt-1.5 space-y-0.5 text-[11px] text-slate-300 border-l-2 border-emerald-500/50 pl-2">
+              {% for act in row.actions %}
+              <li>{{ act }}</li>
+              {% endfor %}
+            </ul>
+            {% endif %}
+            <div class="text-[10px] text-slate-400 mt-1.5 italic">💡 {{ row.conseil }}</div>
+          </td>
+          <td class="py-3.5 px-3 align-top font-semibold {% if matrice.mob_actif and row.pret %}text-emerald-300{% else %}text-slate-200{% endif %}">{{ row.mobilization }}</td>
+          <td class="py-3.5 px-3 align-top font-semibold {% if matrice.arm_gear_actif and row.pret %}text-emerald-300{% else %}text-slate-200{% endif %}">{{ row.arm_gear }}</td>
+          <td class="py-3.5 px-3 align-top font-semibold {% if matrice.arm_shard_actif and row.pret %}text-emerald-300{% else %}text-slate-200{% endif %}">{{ row.arm_shard }}</td>
+          <td class="py-3.5 px-3 align-top text-slate-300">{{ row.kvk }}</td>
+          <td class="py-3.5 px-3 align-top text-slate-300">{{ row.hog }}</td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="6" class="py-8 text-center text-xs text-slate-400">
+            Aucune amélioration n'atteint le seuil minimal pour le moment. Cliquez sur <strong>Toutes</strong> pour voir l'ensemble des ressources.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+{% endblock %}
