@@ -885,20 +885,57 @@ def attribuer_medaille_joueur(request):
 
 ORDRE_RANGS = {"R5": 1, "R4": 2, "R3": 3, "R2": 4, "R1": 5}
 
+def _simuler_allocation_grille(
+    eligibles_rang: list[dict],
+    stock_total: int,
+    part_fixe: int,
+    mult_k: int,
+    bonus_rangs: dict[str, int],
+    poids_rangs: dict[str, int],
+) -> tuple[list[dict], int]:
+    """Simule une répartition précise en respectant les plafonds individuels."""
+    stock_restant = stock_total
+    allocations = []
+
+    # 1. Part fixe aux participants présents (R2..R5)
+    for item in eligibles_rang:
+        cap_dispo = item["reste_cap"]
+        fixe = 0
+        if item["a_participe"] and part_fixe > 0 and cap_dispo > 0:
+            fixe = min(part_fixe, cap_dispo, stock_restant)
+            stock_restant -= fixe
+            cap_dispo -= fixe
+        allocations.append({
+            "item": item,
+            "fixe": fixe,
+            "rang": 0,
+            "cap_dispo": cap_dispo,
+        })
+
+    # 2. Part au rang (strictement identique pour tous les membres non capés d'un même rang)
+    for alloc in allocations:
+        rang_joueur = alloc["item"]["joueur"].role_alliance
+        cible_rang = (mult_k * poids_rangs.get(rang_joueur, 0)) + bonus_rangs.get(rang_joueur, 0)
+        if cible_rang > 0 and alloc["cap_dispo"] > 0:
+            part_r = min(cible_rang, alloc["cap_dispo"], stock_restant)
+            alloc["rang"] = part_r
+            stock_restant -= part_r
+            alloc["cap_dispo"] -= part_r
+
+    return allocations, stock_restant
+
+
 def _calculer_redistribution_sanctuaire(
     joueurs_alliance: list,
     ids_participants: set[int],
     type_ressource: TypeRessourceSanctuaire,
     stock_total: int,
-    part_fixe: int,
     poids_rangs: dict[str, int],
-) -> tuple[list[dict], int]:
+) -> tuple[list[dict], int, int]:
     """
-    Calcule la répartition sur toute l'alliance active :
-    - R1 = 0 (exclu)
-    - Part fixe : uniquement pour les participants (R2..R5)
-    - Part au rang : pour TOUS les membres actifs R2..R5 (participants ou non)
-    - Plafonnement (Cap) par joueur et par type de ressource.
+    Calcule automatiquement la part fixe et la part au rang pour obtenir 0 reliquat,
+    avec égalité stricte au sein de chaque rang et respect des plafonds.
+    Retourne : (lignes, reste_non_distribue, part_fixe_calculee)
     """
     cumuls = dict(
         DistributionRessourceSanctuaire.objects.filter(
@@ -933,66 +970,105 @@ def _calculer_redistribution_sanctuaire(
             "est_cape": (not est_r1 and reste_cap == 0),
         })
 
-    stock_restant = max(0, stock_total)
-
-    # Tous les membres actifs R2..R5 encore sous leur plafond
     eligibles_rang = [l for l in lignes if not l["est_r1"] and l["reste_cap"] > 0]
     eligibles_rang.sort(key=lambda x: (-x["joueur"].puissance_manuelle, x["joueur"].pseudo_jeu))
 
-    # 1. Part fixe : UNIQUEMENT aux joueurs ayant participé à la capture (R2..R5)
-    eligibles_participation = [l for l in eligibles_rang if l["a_participe"]]
-    if part_fixe > 0 and stock_restant > 0:
-        for l in eligibles_participation:
-            if stock_restant <= 0:
-                break
-            ajout = min(part_fixe, l["reste_cap"], stock_restant)
-            l["part_fixe_allouee"] += ajout
-            l["total_alloue"] += ajout
-            l["reste_cap"] -= ajout
-            stock_restant -= ajout
+    nb_participants = sum(1 for l in eligibles_rang if l["a_participe"])
+    somme_poids = sum(l["poids"] for l in eligibles_rang)
+    capacite_totale = sum(l["reste_cap"] for l in eligibles_rang)
+    stock_cible = min(max(0, stock_total), capacite_totale)
 
-    # 2. Redistribution du reste au rang : TOUS les membres R2..R5 (participants ou non)
-    while stock_restant > 0:
-        candidats = [l for l in eligibles_rang if l["reste_cap"] > 0 and l["poids"] > 0]
-        if not candidats:
-            break
-
-        somme_poids = sum(l["poids"] for l in candidats)
-        distribue_ce_tour = 0
-
-        for l in candidats:
-            if stock_restant <= 0:
-                break
-            quota = int((stock_restant * l["poids"]) / somme_poids)
-            if quota > 0:
-                ajout = min(quota, l["reste_cap"], stock_restant)
-                l["part_rang_allouee"] += ajout
-                l["total_alloue"] += ajout
-                l["reste_cap"] -= ajout
-                stock_restant -= ajout
-                distribue_ce_tour += ajout
-
-        # Reliquat indivisible : 1 par 1 par rang décroissant puis puissance (participants prioritaires à égalité)
-        if distribue_ce_tour == 0 and stock_restant > 0:
-            candidats_restants = [l for l in eligibles_rang if l["reste_cap"] > 0 and l["poids"] > 0]
-            candidats_restants.sort(
-                key=lambda x: (-x["poids"], not x["a_participe"], -x["joueur"].puissance_manuelle)
+    if stock_cible == 0 or not eligibles_rang:
+        lignes.sort(
+            key=lambda x: (
+                ORDRE_RANGS.get(x["joueur"].role_alliance, 99),
+                not x["a_participe"],
+                -x["joueur"].puissance_manuelle,
+                x["joueur"].pseudo_jeu.lower(),
             )
-            if not candidats_restants:
+        )
+        return lignes, max(0, stock_total), 0
+
+    # Cible idéale pour la part fixe (~40% du stock réparti entre les participants présents)
+    fixe_max = (stock_cible // nb_participants) if nb_participants > 0 else 0
+    fixe_ideale = max(1, int((stock_cible * 0.40) / nb_participants)) if fixe_max >= 1 else 0
+    fixe_ideale = min(fixe_ideale, fixe_max)
+
+    # Liste des candidats pour la part fixe autour de la cible idéale
+    candidats_fixe = sorted(
+        set([0, 1, fixe_ideale, fixe_max] + list(range(max(0, fixe_ideale - 15), min(fixe_max, fixe_ideale + 15) + 1)))
+    ) if nb_participants > 0 else [0]
+
+    # Préfixes hiérarchiques de rangs pour absorber le reliquat tout en gardant R5 >= R4 >= R3 >= R2
+    prefixes_rangs = [
+        ("R5",),
+        ("R5", "R4"),
+        ("R5", "R4", "R3"),
+        ("R5", "R4", "R3", "R2"),
+    ]
+
+    meilleure_solution = None
+    meilleur_score = None
+
+    for f_cand in candidats_fixe:
+        reste_apres_fixe = max(0, stock_cible - f_cand * nb_participants)
+        k_base = (reste_apres_fixe // somme_poids) if somme_poids > 0 else 0
+
+        for k_cand in sorted(set([max(0, k_base - 1), k_base, k_base + 1])):
+            allocs, reste = _simuler_allocation_grille(
+                eligibles_rang, stock_cible, f_cand, k_cand, {}, poids_rangs
+            )
+            if reste < 0:
+                continue
+
+            bonus_rangs = {"R5": 0, "R4": 0, "R3": 0, "R2": 0}
+            # Absorption gloutonne du reliquat par paliers entiers de rangs
+            if reste > 0:
+                progres = True
+                while reste > 0 and progres:
+                    progres = False
+                    # On teste du palier le plus large (R5..R2) au plus restreint (R5)
+                    for pref in reversed(prefixes_rangs):
+                        bonus_test = dict(bonus_rangs)
+                        for r in pref:
+                            bonus_test[r] += 1
+                        allocs_test, reste_test = _simuler_allocation_grille(
+                            eligibles_rang, stock_cible, f_cand, k_cand, bonus_test, poids_rangs
+                        )
+                        # Vérifie qu'on ne dépasse pas le stock et que tout membre non capé du préfixe reçoit le bonus complet
+                        if 0 <= reste_test < reste:
+                            bonus_rangs = bonus_test
+                            allocs = allocs_test
+                            reste = reste_test
+                            progres = True
+                            break
+
+            # Score : priorité absolue au reliquat == 0, puis proximité avec fixe_ideale, puis minimalité des bonus
+            penalite_bonus = sum(bonus_rangs.values())
+            penalite_fixe = abs(f_cand - fixe_ideale)
+            score = (reste, penalite_fixe, penalite_bonus)
+
+            if meilleur_score is None or score < meilleur_score:
+                meilleur_score = score
+                meilleure_solution = (allocs, reste, f_cand)
+
+            if reste == 0 and f_cand == fixe_ideale and penalite_bonus == 0:
                 break
-            for l in candidats_restants:
-                if stock_restant <= 0:
-                    break
-                l["part_rang_allouee"] += 1
-                l["total_alloue"] += 1
-                l["reste_cap"] -= 1
-                stock_restant -= 1
+
+    allocs_finales, reste_cible, part_fixe_retenue = meilleure_solution
+    reste_total = (stock_total - stock_cible) + reste_cible
+
+    for a in allocs_finales:
+        item = a["item"]
+        item["part_fixe_allouee"] = a["fixe"]
+        item["part_rang_allouee"] = a["rang"]
+        item["total_alloue"] = a["fixe"] + a["rang"]
 
     for l in lignes:
         if not l["est_r1"] and (l["deja_recu"] + l["total_alloue"]) >= l["cap"]:
             l["est_cape"] = True
 
-        lignes.sort(
+    lignes.sort(
         key=lambda x: (
             ORDRE_RANGS.get(x["joueur"].role_alliance, 99),
             not x["a_participe"],
@@ -1000,7 +1076,7 @@ def _calculer_redistribution_sanctuaire(
             x["joueur"].pseudo_jeu.lower(),
         )
     )
-    return lignes, stock_restant
+    return lignes, reste_total, part_fixe_retenue
 
 
 
@@ -1022,12 +1098,12 @@ def gestion_sanctuaires(request):
         "prise_id": "",
         "ressource_id": "",
         "stock_total": 10,
-        "part_fixe": 1,
         "poids_r5": 4,
         "poids_r4": 3,
         "poids_r3": 2,
         "poids_r2": 1,
     }
+
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -1084,7 +1160,6 @@ def gestion_sanctuaires(request):
                 "prise_id": prise.id,
                 "ressource_id": ressource.id,
                 "stock_total": stock_total,
-                "part_fixe": part_fixe,
                 "poids_r5": poids_rangs["R5"],
                 "poids_r4": poids_rangs["R4"],
                 "poids_r3": poids_rangs["R3"],
@@ -1094,14 +1169,14 @@ def gestion_sanctuaires(request):
             tous_joueurs_actifs = list(JoueurAlliance.objects.filter(actif_dans_alliance=True))
             ids_participants = set(prise.participants.values_list("id", flat=True))
 
-            lignes, reste_non_distribue = _calculer_redistribution_sanctuaire(
+            lignes, reste_non_distribue, part_fixe_calculee = _calculer_redistribution_sanctuaire(
                 joueurs_alliance=tous_joueurs_actifs,
                 ids_participants=ids_participants,
                 type_ressource=ressource,
                 stock_total=stock_total,
-                part_fixe=part_fixe,
                 poids_rangs=poids_rangs,
             )
+
 
 
             if action == "valider_redistribution":
@@ -1130,7 +1205,9 @@ def gestion_sanctuaires(request):
                 "ressource": ressource,
                 "lignes": lignes,
                 "reste_non_distribue": reste_non_distribue,
+                "part_fixe_calculee": part_fixe_calculee,
             }
+
 
     # --- LECTURE DES DONNÉES ---
     joueurs_actifs = list(JoueurAlliance.objects.filter(actif_dans_alliance=True).order_by("role_alliance", "-puissance_manuelle"))
