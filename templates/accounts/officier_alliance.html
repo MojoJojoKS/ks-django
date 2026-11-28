@@ -9,6 +9,12 @@
       <p class="text-xs text-slate-400">Suivi complet des membres (avec ou sans compte), entrées/départs, puissance et présences aux événements.</p>
     </div>
     <div class="flex flex-wrap gap-2">
+      <a href="{% url 'alliance:bear_trap' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white">
+        🐻 Bear Trap (OCR & Classements)
+      </a>
+      <a href="{% url 'alliance:gestion_sanctuaires' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+        ⛩️ Sanctuaires & Récompenses
+      </a>
       <form method="post" action="{% url 'alliance:capturer_releve' %}">
         {% csrf_token %}
         <button type="submit" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">
@@ -19,6 +25,7 @@
         📅 Agenda & Outils Tactiques R4
       </a>
     </div>
+
   </div>
 
   {% if messages %}

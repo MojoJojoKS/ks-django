@@ -21,6 +21,8 @@ urlpatterns = [
     path("roster/<int:joueur_id>/reset-mdp/", views.reinitialiser_mdp_joueur, name="reinit_mdp"),
     path("roster/medaille/attribuer/", views.attribuer_medaille_joueur, name="attribuer_medaille"),
     path("sanctuaires/", views.gestion_sanctuaires, name="gestion_sanctuaires"),
+    path("bear-trap/", views.bear_trap_hub, name="bear_trap"),
+    path("bear-trap/preview/<str:img_token>/", views.bear_ocr_preview_image, name="bear_ocr_preview"),
 
     # Outils tactiques R4/R5
     path("vikings/", views.coordination_vikings, name="coordination_vikings"),

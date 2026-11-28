@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- En-tête -->
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold text-amber-300">🐻 Bear Trap — OCR & Classements Dégâts</h1>
+      <p class="text-xs text-slate-400">Importez vos captures d'écran de classement Bear Trap, validez les scores et suivez l'assiduité de l'alliance.</p>
+    </div>
+    <a href="{% url 'accounts:officier' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+      ← Retour QG Officiers
+    </a>
+  </div>
+
+  {% if messages %}
+  <div class="space-y-2">
+    {% for message in messages %}
+    <div class="p-3 rounded-lg text-xs font-medium bg-slate-900 border border-slate-700 text-slate-100">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Section 1 : Upload Captures OCR -->
+  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+    <h2 class="text-sm font-bold text-slate-100">📸 Importer des Captures d'Écran Bear Trap (OCR)</h2>
+    <form method="post" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-center gap-3">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="extraire_ocr">
+      <input type="file" name="screenshots" accept="image/png,image/jpeg" multiple required
+             class="text-xs text-slate-300 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-amber-300">
+      <button type="submit" class="px-4 py-2 rounded text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 whitespace-nowrap">
+        🔍 Extraire les scores
+      </button>
+    </form>
+  </div>
+
+  <!-- Section 2 : Vérification (Gauche) & Aperçu Images (Droite) -->
+  {% if ocr_pending %}
+  <div class="space-y-6">
+    {% for trap_key, group in ocr_pending.items %}
+    <div class="p-4 rounded-xl bg-slate-900 border border-amber-500/60 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-base font-bold text-amber-300">✅ Vérification — {{ trap_key }} ({{ group.rows|length }} lignes)</h3>
+        <span class="text-xs text-slate-400">{{ group.images|length }} capture(s) associée(s)</span>
+      </div>
+
+      <!-- Conteneur Côte à Côte Garanti -->
+      <div class="flex flex-col lg:flex-row gap-6 items-start">
+
+        <!-- Colonne Gauche (65%) : Formulaire & Liste -->
+        <form method="post" style="flex: 1 1 65%; min-width: 0;" class="w-full space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="sauvegarder_scores_bear">
+          <input type="hidden" name="trap_key" value="{{ trap_key }}">
+          <input type="hidden" name="nb_rows" value="{{ group.rows|length }}">
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Date de l'événement</label>
+              <input type="date" name="event_date" value="{{ aujourd_hui }}" required class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Piège concerné</label>
+              <select name="trap_label" class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+                <option value="Bear Trap 1" {% if trap_key == "Trap 1" %}selected{% endif %}>Bear Trap 1</option>
+                <option value="Bear Trap 2" {% if trap_key == "Trap 2" %}selected{% endif %}>Bear Trap 2</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[650px] overflow-y-auto border border-slate-800 rounded-lg">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-slate-950 z-10">
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-2 px-2">#</th>
+                  <th class="py-2 px-2">OCR Lu</th>
+                  <th class="py-2 px-2">Membre Roster</th>
+                  <th class="py-2 px-2">Nouveau</th>
+                  <th class="py-2 px-2">Dégâts</th>
+                  <th class="py-2 px-2 text-center">✕</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                {% for r in group.rows %}
+                <tr class="{% if not r.matched_joueur_id %}bg-amber-950/20{% endif %}">
+                  <td class="py-1.5 px-2 text-slate-500">{{ forloop.counter }}</td>
+                  <td class="py-1.5 px-2 font-mono text-[11px] text-slate-300">{{ r.ocr_name }}</td>
+                  <td class="py-1.5 px-2">
+                    <select name="joueur_id_{{ forloop.counter0 }}" class="w-full px-2 py-1 text-xs rounded bg-slate-950 border {% if r.matched_joueur_id %}border-emerald-700/70 text-emerald-200{% else %}border-amber-500/70 text-amber-200{% endif %}">
+                      <option value="">-- Choisir manuellement --</option>
+                      {% for j in joueurs_actifs %}
+                      <option value="{{ j.id }}" {% if r.matched_joueur_id == j.id %}selected{% endif %}>
+                        {{ j.pseudo_jeu }}
+                      </option>
+                      {% endfor %}
+                    </select>
+
+                  </td>
+                  <td class="py-1.5 px-2">
+                    <input type="text" name="nouveau_pseudo_{{ forloop.counter0 }}" placeholder="Si absent..." class="w-28 px-2 py-1 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+                  </td>
+                  <td class="py-1.5 px-2">
+                    <input type="number" name="damage_{{ forloop.counter0 }}" value="{{ r.damage }}" class="w-32 px-2 py-1 text-xs rounded bg-slate-950 border border-slate-700 text-emerald-300 font-semibold">
+                  </td>
+                  <td class="py-1.5 px-2 text-center">
+                    <input type="checkbox" name="suppr_{{ forloop.counter0 }}" title="Ignorer cette ligne" class="rounded bg-slate-950 border-slate-700">
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-end pt-1">
+            <button type="submit" class="px-4 py-2 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+              💾 Valider & Enregistrer {{ trap_key }}
+            </button>
+          </div>
+        </form>
+
+        <!-- Colonne Droite (35%) : Visionneuse des Captures d'Écran -->
+        {% if group.images %}
+        <div style="flex: 0 0 360px; max-width: 100%;" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2.5 sticky top-4" data-viewer="{{ forloop.counter }}">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <button type="button" onclick="navOcrImg('{{ forloop.counter }}', -1)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              ◀ Préc.
+            </button>
+            <span class="text-slate-300 font-medium truncate" id="ocr-caption-{{ forloop.counter }}">
+              Capture 1 / {{ group.images|length }}
+            </span>
+            <button type="button" onclick="navOcrImg('{{ forloop.counter }}', 1)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+              Suiv. ▶
+            </button>
+          </div>
+
+          <div class="relative flex justify-center bg-black/50 rounded-lg overflow-hidden border border-slate-800">
+            {% for img in group.images %}
+            <img src="{% url 'alliance:bear_ocr_preview' img.token %}"
+                 alt="{{ img.filename }}"
+                 data-img-idx="{{ forloop.counter0 }}"
+                 data-filename="{{ img.filename }}"
+                 class="ocr-slide-{{ forloop.parentloop.counter }} max-h-[620px] w-auto object-contain {% if not forloop.first %}hidden{% endif %}">
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <script>
+  function navOcrImg(viewerId, delta) {
+    const slides = document.querySelectorAll('.ocr-slide-' + viewerId);
+    if (!slides.length) return;
+    let currentIdx = 0;
+    slides.forEach((img, idx) => {
+      if (!img.classList.contains('hidden')) currentIdx = idx;
+    });
+    slides[currentIdx].classList.add('hidden');
+    const nextIdx = (currentIdx + delta + slides.length) % slides.length;
+    slides[nextIdx].classList.remove('hidden');
+    const caption = document.getElementById('ocr-caption-' + viewerId);
+    if (caption) {
+      caption.textContent = `Capture ${nextIdx + 1} / ${slides.length} — ${slides[nextIdx].dataset.filename}`;
+    }
+  }
+  </script>
+  {% endif %}
+
+  <!-- Section 3 : Classements Bear Trap 1 & 2 -->
+  <div class="space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-bold text-slate-100">🏆 Classements Cumulés & Assiduité</h2>
+      <div class="flex gap-1.5 text-xs">
+        <a href="?window=all" class="px-3 py-1 rounded border {% if fenetre == 'all' %}bg-amber-500/20 border-amber-400 text-amber-200 font-semibold{% else %}bg-slate-900 border-slate-800 text-slate-400{% endif %}">Tout l'historique</a>
+        <a href="?window=30d" class="px-3 py-1 rounded border {% if fenetre == '30d' %}bg-amber-500/20 border-amber-400 text-amber-200 font-semibold{% else %}bg-slate-900 border-slate-800 text-slate-400{% endif %}">30 derniers jours</a>
+        <a href="?window=7d" class="px-3 py-1 rounded border {% if fenetre == '7d' %}bg-amber-500/20 border-amber-400 text-amber-200 font-semibold{% else %}bg-slate-900 border-slate-800 text-slate-400{% endif %}">7 derniers jours</a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Trap 1 -->
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-sm font-bold text-amber-300">🐻 Bear Trap 1</h3>
+          <span class="text-[11px] text-slate-400">{{ tot_t1 }} session(s)</span>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-1.5 px-2">#</th>
+              <th class="py-1.5 px-2">Joueur</th>
+              <th class="py-1.5 px-2">Total Dégâts</th>
+              <th class="py-1.5 px-2">Présence</th>
+              <th class="py-1.5 px-2">Moy. / Présent</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            {% for r in lb_trap1 %}
+            <tr>
+              <td class="py-1.5 px-2 text-slate-500">{{ r.rank }}</td>
+              <td class="py-1.5 px-2 font-semibold text-slate-100">[{{ r.grade }}] {{ r.pseudo }}</td>
+              <td class="py-1.5 px-2 text-emerald-300 font-semibold">{{ r.total_damage|floatformat:0 }}</td>
+              <td class="py-1.5 px-2 text-slate-300">{{ r.events_attended }}/{{ tot_t1 }} ({{ r.attendance_rate }}%)</td>
+              <td class="py-1.5 px-2 text-slate-400">{{ r.avg_damage|floatformat:0 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="py-4 text-center text-slate-500 italic">Aucune donnée pour Bear Trap 1.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Trap 2 -->
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 overflow-x-auto">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-sm font-bold text-sky-300">🐻 Bear Trap 2</h3>
+          <span class="text-[11px] text-slate-400">{{ tot_t2 }} session(s)</span>
+        </div>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-1.5 px-2">#</th>
+              <th class="py-1.5 px-2">Joueur</th>
+              <th class="py-1.5 px-2">Total Dégâts</th>
+              <th class="py-1.5 px-2">Présence</th>
+              <th class="py-1.5 px-2">Moy. / Présent</th>
+            </tr>
+          </thead>
+                    <tbody class="divide-y divide-slate-800/70">
+            {% for r in lb_trap2 %}
+            <tr>
+              <td class="py-1.5 px-2 text-slate-500">{{ r.rank }}</td>
+              <td class="py-1.5 px-2 font-semibold text-slate-100">[{{ r.grade }}] {{ r.pseudo }}</td>
+              <td class="py-1.5 px-2 text-emerald-300 font-semibold">{{ r.total_damage|floatformat:0 }}</td>
+              <td class="py-1.5 px-2 text-slate-300">{{ r.events_attended }}/{{ tot_t2 }} ({{ r.attendance_rate }}%)</td>
+              <td class="py-1.5 px-2 text-slate-400">{{ r.avg_damage|floatformat:0 }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="py-4 text-center text-slate-500 italic">Aucune donnée pour Bear Trap 2.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4 : Gestion des Alias OCR -->
+  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+    <h2 class="text-sm font-bold text-slate-100">🏷 Alias OCR (Anciens pseudos / Caractères spéciaux)</h2>
+    <form method="post" class="flex flex-wrap gap-2">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="ajouter_alias">
+      <select name="joueur_id" required class="px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+        <option value="">Choisir un membre du roster...</option>
+        {% for j in joueurs_actifs %}
+        <option value="{{ j.id }}">[{{ j.role_alliance }}] {{ j.pseudo_jeu }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="alias" placeholder="Texte lu par l'OCR (ex: ancien pseudo)" required class="px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+      <button type="submit" class="px-3 py-1.5 rounded text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white">
+        Ajouter l'alias
+      </button>
+    </form>
+
+    {% if aliases %}
+    <div class="flex flex-wrap gap-2 pt-1">
+      {% for a in aliases %}
+      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-slate-950 border border-slate-800 text-slate-300">
+        <span class="font-mono text-amber-300">{{ a.alias }}</span> → <strong>{{ a.joueur.pseudo_jeu }}</strong>
+        <form method="post" class="inline">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="supprimer_alias">
+          <input type="hidden" name="alias_id" value="{{ a.id }}">
+          <button type="submit" class="text-rose-400 hover:text-rose-300 ml-1">✕</button>
+        </form>
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

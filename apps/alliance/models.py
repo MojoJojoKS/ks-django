@@ -221,3 +221,20 @@ class DistributionRessourceSanctuaire(models.Model):
 
     def __str__(self):
         return f"{self.joueur.pseudo_jeu} : +{self.quantite} {self.type_ressource.nom}"
+
+class AliasJoueurAlliance(models.Model):
+    joueur = models.ForeignKey(
+        JoueurAlliance,
+        on_delete=models.CASCADE,
+        related_name="aliases_ocr",
+    )
+    alias = models.CharField(max_length=100, unique=True, verbose_name="Pseudo OCR / Ancien pseudo")
+
+    class Meta:
+        ordering = ["joueur__pseudo_jeu", "alias"]
+        verbose_name = "Alias OCR Joueur"
+        verbose_name_plural = "Alias OCR Joueurs"
+
+    def __str__(self):
+        return f"{self.alias} → {self.joueur.pseudo_jeu}"
+

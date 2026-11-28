@@ -4,6 +4,7 @@ import json
 import re
 import secrets
 import uuid
+import tempfile
 from datetime import timezone as dt_timezone
 
 from django.contrib import messages
@@ -58,6 +59,10 @@ from .models import (
     TypeRessourceSanctuaire,
 )
 
+from pathlib import Path
+from django.http import FileResponse, Http404
+
+BEAR_OCR_TMP_DIR = Path(tempfile.gettempdir()) / "kingshot_bear_ocr"
 
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
@@ -1269,3 +1274,264 @@ def gestion_sanctuaires(request):
             "suivi_caps_joueurs": suivi_caps_joueurs,
         },
     )
+
+import os
+import tempfile
+from datetime import date, timedelta
+from django.db.models import Avg, Count, Q, Sum
+
+from core.bear_ocr_engine import extract_bear_scores, fuzzy_match_joueur, number_to_int
+from .models import AliasJoueurAlliance
+
+
+@login_required
+def bear_trap_hub(request):
+    """Hub Bear Trap : Import OCR de captures, Classements Trap 1/2 & Gestion des Alias."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
+
+    joueurs_actifs = list(
+        JoueurAlliance.objects.filter(actif_dans_alliance=True).order_by("pseudo_jeu")
+    )
+    aliases = list(AliasJoueurAlliance.objects.select_related("joueur").all())
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+                # 1. Extraction OCR des captures d'écran
+        if action == "extraire_ocr":
+            fichiers = request.FILES.getlist("screenshots")
+            if not fichiers:
+                messages.error(request, "⚠️ Veuillez sélectionner au moins une capture d'écran.")
+                return redirect("alliance:bear_trap")
+
+            BEAR_OCR_TMP_DIR.mkdir(parents=True, exist_ok=True)
+            candidats = [(j.id, j.pseudo_jeu) for j in joueurs_actifs]
+            candidats.extend((a.joueur_id, a.alias) for a in aliases)
+
+            groupes = {}
+            exclus = []
+            doublons_supprimes = 0
+            vus = set()
+
+            for f in fichiers:
+                suffix = Path(f.name).suffix or ".png"
+                tmp_path = None
+                try:
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                        for chunk in f.chunks():
+                            tmp.write(chunk)
+                        tmp_path = tmp.name
+
+                    res = extract_bear_scores(tmp_path)
+                    if res.get("excluded"):
+                        exclus.append(f.name)
+                        continue
+
+                    trap = res.get("trap", "Trap 1")
+                    if trap not in ("Trap 1", "Trap 2"):
+                        trap = "Trap 1"
+
+                    # Sauvegarde d'une copie JPEG redimensionnée pour l'aperçu à droite
+                    from PIL import Image
+                    preview_token = f"{uuid.uuid4().hex}.jpg"
+                    with Image.open(tmp_path) as im:
+                        im_rgb = im.convert("RGB")
+                        im_rgb.thumbnail((900, 1400))
+                        im_rgb.save(BEAR_OCR_TMP_DIR / preview_token, format="JPEG", quality=82)
+
+                    groupes.setdefault(trap, {"rows": [], "images": []})
+                    groupes[trap]["images"].append({
+                        "token": preview_token,
+                        "filename": f.name,
+                    })
+
+                    for item in res["scores"]:
+                        cle_dedup = (trap, item["username"].strip().lower(), int(item["damage"]))
+                        if cle_dedup in vus:
+                            doublons_supprimes += 1
+                            continue
+                        vus.add(cle_dedup)
+
+                        matched_id = fuzzy_match_joueur(item["username"], candidats)
+                        groupes[trap]["rows"].append({
+                            "ocr_name": item["username"],
+                            "matched_joueur_id": matched_id or "",
+                            "damage": int(item["damage"]),
+                        })
+                finally:
+                    if tmp_path and os.path.exists(tmp_path):
+                        os.remove(tmp_path)
+
+            request.session["bear_ocr_pending"] = groupes
+            if exclus:
+                messages.warning(request, f"Captures ignorées (non Bear Trap) : {', '.join(exclus)}")
+            if groupes:
+                total_lignes = sum(len(v["rows"]) for v in groupes.values())
+                messages.success(
+                    request,
+                    f"✅ {total_lignes} ligne(s) extraite(s) ({doublons_supprimes} doublon(s) écarté(s)). Vérifiez face aux captures à droite.",
+                )
+            else:
+                messages.error(request, "❌ Aucun score Bear Trap n'a pu être extrait de ces images.")
+            return redirect("alliance:bear_trap")
+
+        # 2. Sauvegarde des scores vérifiés dans EvenementAlliance & ParticipationMembre
+        if action == "sauvegarder_scores_bear":
+            trap_key = request.POST.get("trap_key")
+            trap_label = request.POST.get("trap_label", "Bear Trap 1")
+            date_str = request.POST.get("event_date") or timezone.localdate().isoformat()
+            date_evt = date.fromisoformat(date_str)
+            nb_rows = int(request.POST.get("nb_rows") or 0)
+
+            titre_evt = f"{trap_label} — {date_evt.strftime('%d/%m/%Y')}"
+            evenement, created = EvenementAlliance.objects.get_or_create(
+                type_event="BEAR",
+                titre=titre_evt,
+                date_event=date_evt,
+                defaults={"cree_par": request.user},
+            )
+
+            # Si l'événement vient d'être créé, initialise les absents pour le roster actif
+            if created:
+                ParticipationMembre.objects.bulk_create([
+                    ParticipationMembre(evenement=evenement, joueur=j, statut="ABSENT", score_degats=0)
+                    for j in joueurs_actifs
+                ])
+
+            # Agrégation par joueur (on garde le score max en cas de doublon)
+            scores_par_joueur = {}
+            for i in range(nb_rows):
+                if request.POST.get(f"suppr_{i}") == "on":
+                    continue
+                j_id_str = request.POST.get(f"joueur_id_{i}", "").strip()
+                nouveau_pseudo = request.POST.get(f"nouveau_pseudo_{i}", "").strip()
+                degats = number_to_int(request.POST.get(f"damage_{i}", "0"))
+
+                if degats <= 0:
+                    continue
+
+                joueur_obj = None
+                if j_id_str.isdigit():
+                    joueur_obj = JoueurAlliance.objects.filter(id=int(j_id_str)).first()
+                elif nouveau_pseudo:
+                    joueur_obj, _ = JoueurAlliance.objects.get_or_create(
+                        pseudo_jeu=nouveau_pseudo,
+                        defaults={
+                            "game_id": f"OCR-{uuid.uuid4().hex[:8].upper()}",
+                            "role_alliance": "R2",
+                            "actif_dans_alliance": True,
+                        },
+                    )
+
+                if joueur_obj:
+                    scores_par_joueur[joueur_obj.id] = max(scores_par_joueur.get(joueur_obj.id, 0), degats)
+
+            for j_id, dmg in scores_par_joueur.items():
+                ParticipationMembre.objects.update_or_create(
+                    evenement=evenement,
+                    joueur_id=j_id,
+                    defaults={"statut": "PRESENT", "score_degats": dmg},
+                )
+
+            pending = request.session.get("bear_ocr_pending", {})
+            pending.pop(trap_key, None)
+            request.session["bear_ocr_pending"] = pending
+
+            messages.success(
+                request,
+                f"🐻 {len(scores_par_joueur)} score(s) enregistrés pour « {titre_evt} » (présences mises à jour !).",
+            )
+            return redirect("alliance:bear_trap")
+
+        # 3. Ajouter / Supprimer un Alias OCR
+        if action == "ajouter_alias":
+            j_id = request.POST.get("joueur_id")
+            alias_txt = request.POST.get("alias", "").strip()
+            if j_id and alias_txt:
+                AliasJoueurAlliance.objects.get_or_create(
+                    alias=alias_txt,
+                    defaults={"joueur_id": int(j_id)},
+                )
+                messages.success(request, f"🏷 Alias « {alias_txt} » enregistré.")
+            return redirect("alliance:bear_trap")
+
+        if action == "supprimer_alias":
+            AliasJoueurAlliance.objects.filter(id=request.POST.get("alias_id")).delete()
+            messages.info(request, "🗑 Alias supprimé.")
+            return redirect("alliance:bear_trap")
+
+    # --- CALCUL DES CLASSEMENTS (TRAP 1 & TRAP 2) ---
+    fenetre = request.GET.get("window", "all")
+    date_min = None
+    if fenetre == "7d":
+        date_min = timezone.localdate() - timedelta(days=7)
+    elif fenetre == "30d":
+        date_min = timezone.localdate() - timedelta(days=30)
+
+    def _construire_leaderboard(prefixe_trap: str) -> tuple[int, list[dict]]:
+        qs_events = EvenementAlliance.objects.filter(type_event="BEAR", titre__istartswith=prefixe_trap)
+        if date_min:
+            qs_events = qs_events.filter(date_event__gte=date_min)
+        total_events = qs_events.count()
+
+        qs_parts = (
+            ParticipationMembre.objects.filter(evenement__in=qs_events, score_degats__gt=0)
+            .values("joueur__id", "joueur__pseudo_jeu", "joueur__role_alliance")
+            .annotate(
+                total_damage=Sum("score_degats"),
+                events_attended=Count("id"),
+                avg_damage=Avg("score_degats"),
+            )
+            .order_by("-total_damage", "joueur__pseudo_jeu")
+        )
+
+        rows = []
+        for idx, r in enumerate(qs_parts, start=1):
+            taux = round((r["events_attended"] / total_events) * 100, 1) if total_events > 0 else 0.0
+            rows.append({
+                "rank": idx,
+                "pseudo": r["joueur__pseudo_jeu"],
+                "grade": r["joueur__role_alliance"],
+                "total_damage": int(r["total_damage"] or 0),
+                "events_attended": r["events_attended"],
+                "attendance_rate": taux,
+                "avg_damage": int(r["avg_damage"] or 0),
+            })
+        return total_events, rows
+
+    tot_t1, lb_trap1 = _construire_leaderboard("Bear Trap 1")
+    tot_t2, lb_trap2 = _construire_leaderboard("Bear Trap 2")
+
+    return render(
+        request,
+        "alliance/bear_trap.html",
+        {
+            "joueurs_actifs": joueurs_actifs,
+            "aliases": aliases,
+            "ocr_pending": request.session.get("bear_ocr_pending", {}),
+            "fenetre": fenetre,
+            "tot_t1": tot_t1,
+            "lb_trap1": lb_trap1,
+            "tot_t2": tot_t2,
+            "lb_trap2": lb_trap2,
+            "aujourd_hui": timezone.localdate().isoformat(),
+        },
+    )
+
+
+
+@login_required
+def bear_ocr_preview_image(request, img_token: str):
+    """Sert la capture d'écran temporaire dans la visionneuse de vérification OCR."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
+
+    # Sécurité anti-traversal : uniquement nom de fichier simple
+    safe_name = Path(img_token).name
+    file_path = BEAR_OCR_TMP_DIR / safe_name
+    if not file_path.is_file():
+        raise Http404("Capture introuvable ou expirée.")
+
+    return FileResponse(open(file_path, "rb"), content_type="image/jpeg")
+
