@@ -270,6 +270,394 @@ def _crediter_ressource_inventaire(user, ressource_obj, nb_achats: int):
     inv_item.stock_actuel += qte_totale
     inv_item.save(update_fields=["stock_actuel"])
 
+def _construire_donnees_hub_events(user, inv_dict: dict) -> dict:
+    """
+    Synchronise le Hub Événements avec les événements réellement programmés par les R4/R5.
+    Si aucun événement n'est actif aujourd'hui, passe automatiquement en mode Épargne.
+    """
+    from datetime import timedelta
+    from django.apps import apps
+    from django.utils import timezone
+    from core.kvk_engine import simuler_points_kvk_joueur
+
+    now_utc = timezone.now()
+    today_date = now_utc.date()
+    config_srv = ConfigurationServeur.objects.first()
+    kingdom_num = (
+        f"#{config_srv.kingdom_id}"
+        if config_srv and getattr(config_srv, "kingdom_id", None)
+        else "#126"
+    )
+
+    jours_semaine_fr = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    mois_fr = ["", "Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"]
+
+    # Résolution dynamique du modèle de programmation R4/R5
+    ProgModel = None
+    for app_label in ("events", "alliance", "accounts"):
+        try:
+            ProgModel = apps.get_model(app_label, "ProgrammationEvenementAlliance")
+            break
+        except LookupError:
+            continue
+
+        # Lecture unifiée de tous les événements programmés (Programmation R4/R5, EvenementAlliance, Evenement)
+    events_programmes = []
+    fin_fenetre = now_utc + timedelta(days=5)
+    debut_fenetre = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    from django.apps import apps
+
+    ProgModel = None
+    for app_label in ("events", "alliance", "accounts"):
+        try:
+            ProgModel = apps.get_model(app_label, "ProgrammationEvenementAlliance")
+            break
+        except LookupError:
+            continue
+
+    events_programmes = []
+    fin_fenetre = now_utc + timedelta(days=5)
+    debut_fenetre = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    for model_cls in (ProgModel, EvenementAlliance, Evenement):
+        if model_cls is None:
+            continue
+        try:
+            for ev in model_cls.objects.all():
+                d_deb = getattr(ev, "date_debut", None) or getattr(ev, "date_event", None)
+                d_fin = getattr(ev, "date_fin", None) or d_deb
+                if not d_deb:
+                    continue
+                d_deb_d = d_deb.date() if hasattr(d_deb, "date") else d_deb
+                d_fin_d = d_fin.date() if hasattr(d_fin, "date") else d_deb_d
+                if d_fin_d >= debut_fenetre.date() and d_deb_d <= fin_fenetre.date():
+                    events_programmes.append((d_deb_d, d_fin_d, ev))
+        except Exception:
+            continue
+
+
+    def _to_date(val):
+        return val.date() if hasattr(val, "date") else val
+
+    kvk_jours_meta = {
+        1: ("gold", "KvK Prep · J1", "Construction & Truegold", "Bâtissez vos paliers Truegold et Charmes.", "30 pts/min"),
+        2: ("violet", "KvK Prep · J2", "Héros, Roue & Maîtres", "Hero Roulette, Éclats, Master Academy & Recherche.", "8 000 pts/spin"),
+        3: ("blue", "KvK Prep · J3", "Familiers (Pets)", "Raffinez vos Familiers Gen 3+ avec vos Taming Marks.", "15 000 pts/Mark"),
+        4: ("red", "KvK Prep · J4", "Troupes & Mithril", "Promotions T9→T10 (+50% Ministre) et Mithril.", "40 000 pts/Mithril"),
+        5: ("gold", "KvK Prep · J5", "Sprint Final & Gov Gear", "Governor Gear (36 pts/pt), Widgets & Hammers.", "Jour unique Gov"),
+    }
+
+    upcoming_days = []
+    event_actif_du_jour = None
+    kvk_day_actif = None
+
+    for idx in range(4):
+        day_date = today_date + timedelta(days=idx)
+        events_du_jour = []
+        a_kvk_programme = False
+
+        # 1. Récupère TOUS les événements programmés par les R4/R5 actifs ce jour-là (sans break)
+        for d_deb, d_fin, ev in events_programmes:
+            if d_deb <= day_date <= d_fin:
+                raw_type = str(getattr(ev, "type_event", "") or "")
+                raw_titre = str(
+                    getattr(ev, "titre_personnalise", "")
+                    or getattr(ev, "titre", "")
+                    or getattr(ev, "nom", "")
+                    or ""
+                ).strip()
+                texte_ev = f"{raw_type} {raw_titre}".lower()
+
+                if "kvk" in texte_ev or "prep" in texte_ev or "préparation" in texte_ev:
+                    a_kvk_programme = True
+                    num_j_kvk = max(1, min(5, (day_date - d_deb).days + 1))
+                    cat_cls, cat_lbl, titre, desc, bonus = kvk_jours_meta[num_j_kvk]
+                    events_du_jour.append({
+                        "type": "kvk",
+                        "num_j_kvk": num_j_kvk,
+                        "color_class": cat_cls,
+                        "category": cat_lbl,
+                        "title": titre,
+                        "description": desc,
+                        "bonus": bonus,
+                        "raw_obj": ev,
+                    })
+                else:
+                    titre = raw_titre or (
+                        ev.get_type_event_display()
+                        if hasattr(ev, "get_type_event_display")
+                        else raw_type or "Événement d'Alliance"
+                    )
+                    if "officer" in texte_ev:
+                        cat_cls, cat_lbl, desc, bonus = ("violet", "Officer Project", "Combinez vos objectifs avec l'événement principal.", "Double Points")
+                    elif "bear" in texte_ev or "ours" in texte_ev:
+                        cat_cls, cat_lbl, desc, bonus = ("red", "Bear Trap", "Préparez vos Joiners (Chenko/Amane/Yeonwoo).", "Rallyes Bear")
+                    elif "roulette" in texte_ev or "wheel" in texte_ev:
+                        cat_cls, cat_lbl, desc, bonus = ("violet", "Hero Roulette", "Tirez par packs ×10 (13 500 gemmes).", "Paliers 35/70/120")
+                    else:
+                        cat_cls, cat_lbl, desc, bonus = ("blue", "Événement R4/R5", "Consultez les consignes de l'alliance.", "Programmé")
+
+                    events_du_jour.append({
+                        "type": "autre",
+                        "color_class": cat_cls,
+                        "category": cat_lbl,
+                        "title": titre,
+                        "description": desc,
+                        "bonus": bonus,
+                        "raw_obj": ev,
+                    })
+
+        # 2. Ajoute aussi la projection KvK Prep (Lundi -> Vendredi) si non programmé manuellement
+        if not a_kvk_programme and idx > 0 and day_date.weekday() in (0, 1, 2, 3, 4):
+            num_j_kvk = day_date.weekday() + 1
+            cat_cls, cat_lbl, titre, desc, bonus = kvk_jours_meta[num_j_kvk]
+            events_du_jour.insert(0, {
+                "type": "kvk",
+                "num_j_kvk": num_j_kvk,
+                "color_class": cat_cls,
+                "category": cat_lbl,
+                "title": titre,
+                "description": desc,
+                "bonus": bonus,
+                "raw_obj": None,
+            })
+
+        # 3. Construction de la carte du jour (simple ou combinée)
+        if events_du_jour:
+            principal = next(iter(events_du_jour))
+            secondaires = events_du_jour[1:]
+
+            if idx == 0:
+                if principal["type"] == "kvk":
+                    kvk_day_actif = principal["num_j_kvk"]
+                event_actif_du_jour = principal["raw_obj"]
+
+            if secondaires:
+                noms_sec = " + ".join(s["title"] for s in secondaires)
+                titre_carte = f"{principal['title']} + {noms_sec}"
+                cat_carte = f"{principal['category']} · Synergie ({len(events_du_jour)})"
+                desc_carte = f"Double événement actif : {principal['title']} et {noms_sec}. Optimisez vos dépenses communes !"
+                bonus_carte = "Synergie ×2"
+            else:
+                titre_carte = principal["title"]
+                cat_carte = principal["category"]
+                desc_carte = principal["description"]
+                bonus_carte = principal["bonus"]
+
+            upcoming_days.append({
+                "is_today": idx == 0,
+                "day": day_date.day,
+                "weekday": "Aujourd'hui" if idx == 0 else jours_semaine_fr[day_date.weekday()],
+                "month": mois_fr[day_date.month],
+                "category": cat_carte,
+                "color_class": principal["color_class"],
+                "title": titre_carte,
+                "description": desc_carte,
+                "start_time": "En cours" if idx == 0 else "00:00 UTC",
+                "bonus": bonus_carte,
+            })
+        else:
+            upcoming_days.append({
+                "is_today": idx == 0,
+                "day": day_date.day,
+                "weekday": "Aujourd'hui" if idx == 0 else jours_semaine_fr[day_date.weekday()],
+                "month": mois_fr[day_date.month],
+                "category": "Épargne",
+                "color_class": "blue",
+                "title": "Aucun événement programmé",
+                "description": "Conservez vos ressources, accélérateurs et éclats en attente du prochain événement.",
+                "start_time": "Journée libre",
+                "bonus": "Stockage",
+            })
+
+
+
+    # 2. Panneau central : dépend de l'événement réellement actif aujourd'hui
+    if kvk_day_actif is not None:
+        stocks_kvk = {
+            "truegold": inv_dict.get("Truegold (Or Pur)", 0),
+            "tempered_tg": inv_dict.get("Tempered Truegold (TTG)", 0),
+            "speedup_construction_1h": inv_dict.get("Accélérateurs Construction (min)", 0) // 60,
+            "speedup_general_1h": inv_dict.get("Accélérateurs Universels (min)", 0) // 60,
+            "charm_design": inv_dict.get("Charm Design (Plan de Charme)", 0),
+            "charm_guide": inv_dict.get("Charm Guide (Guide de Charme)", 0),
+            "roulette_spin": inv_dict.get("Gemmes (Hero Roulette - 1500/tirage)", 0) // 1500,
+            "mythic_hero_shard": inv_dict.get("Éclats Héros Mythique (Or)", 0),
+            "epic_hero_shard": inv_dict.get("Éclats Héros Épique (Violet)", 0),
+            "speedup_research_1h": inv_dict.get("Accélérateurs Recherche (min)", 0) // 60,
+            "adv_taming_mark": inv_dict.get("Marques de Dressage Avancées (Advanced Marks)", 0),
+            "common_taming_mark": inv_dict.get("Marques de Dressage Communes (Common Marks)", 0),
+            "speedup_training_1h": inv_dict.get("Accélérateurs Entraînement (min)", 0) // 60,
+            "mithril": inv_dict.get("Mithril (Ascension Red Gear)", 0),
+            "artisan_vision": inv_dict.get("Visions d'Artisan (Artisan's Vision)", 0),
+            "gilded_threads": inv_dict.get("Fils Dorés (Gilded Threads)", 0),
+            "forgehammer": inv_dict.get("Forgehammer (Marteau de Forge)", 0),
+        }
+        sim_kvk = simuler_points_kvk_joueur(stocks_kvk)
+        j_info = sim_kvk["jours"][kvk_day_actif - 1]
+        pts_actuels = j_info["total_jour"]
+        pts_goal = j_info["objectif_points"]
+        c1, c2, c3 = j_info["coffres_standards"]
+
+        current_event = {
+            "actif": True,
+            "title": j_info["nom"],
+            "points": pts_actuels,
+            "points_goal": pts_goal,
+            "pct_fill": min(100, int((pts_actuels / max(1, pts_goal)) * 100)),
+            "paliers": [
+                {"pct_pos": int((c1 / pts_goal) * 100), "label": f"{c1 // 1000} k", "reached": pts_actuels >= c1},
+                {"pct_pos": int((c2 / pts_goal) * 100), "label": f"{c2 // 1000} k", "reached": pts_actuels >= c2},
+                {"pct_pos": 100, "label": f"{c3 // 1000} k", "reached": pts_actuels >= c3},
+            ],
+        }
+        instructions = [
+            {
+                "title": act,
+                "description": j_info["conseil_r4"],
+                "synergy_class": "violet" if kvk_day_actif in (2, 3) else "red",
+                "synergy_label": f"KvK Prep · Jour {kvk_day_actif}",
+                "points": "Prioritaire",
+            }
+            for act in j_info["actions_cles"]
+        ]
+    elif event_actif_du_jour is not None:
+        titre_actif = (
+            getattr(event_actif_du_jour, "titre_personnalise", "")
+            or (
+                event_actif_du_jour.get_type_event_display()
+                if hasattr(event_actif_du_jour, "get_type_event_display")
+                else "Événement en cours"
+            )
+        )
+        current_event = {
+            "actif": True,
+            "title": titre_actif,
+            "points": 0,
+            "points_goal": 0,
+            "pct_fill": 100,
+            "paliers": [],
+        }
+        instructions = [
+            {
+                "title": f"Participer à {titre_actif}",
+                "description": getattr(event_actif_du_jour, "consignes", "") or "Suivez les horaires et consignes annoncés par vos R4/R5.",
+                "synergy_class": "red",
+                "synergy_label": "Alliance",
+                "points": "Actif",
+            },
+            {
+                "title": "Conserver vos stocks KvK (Truegold, Éclats, Marks, Speedups)",
+                "description": "Ne dépensez pas vos réserves d'amélioration tant que le KvK Prep n'a pas démarré.",
+                "synergy_class": "violet",
+                "synergy_label": "Préparation KvK",
+                "points": "Épargne",
+            },
+        ]
+    else:
+        # Aucun événement actif aujourd'hui (ex. KvK commence demain et n'est pas encore programmé)
+        prochain_ev = next(
+            (ev for ev in events_programmes if _to_date(ev.date_debut) > today_date),
+            None,
+        )
+        sous_titre = (
+            f"Prochain événement programmé : {getattr(prochain_ev, 'titre_personnalise', '') or prochain_ev.get_type_event_display()} ({_to_date(prochain_ev.date_debut).strftime('%d/%m')})"
+            if prochain_ev
+            else "Aucun événement programmé dans le calendrier R4/R5 (KvK à venir)."
+        )
+        current_event = {
+            "actif": False,
+            "title": "Aucun événement actif — Mode Épargne",
+            "subtitle": sous_titre,
+            "points": 0,
+            "points_goal": 0,
+            "pct_fill": 0,
+            "paliers": [],
+        }
+        instructions = [
+            {
+                "title": "Conserver tous vos Accélérateurs (Construction, Recherche, Entraînement)",
+                "description": "Attendez l'ouverture officielle du KvK Prep (J1 Construction, J2 Recherche, J4 Troupes).",
+                "synergy_class": "red",
+                "synergy_label": "KvK Prep J1–J4",
+                "points": "0 dépense",
+            },
+            {
+                "title": "Garder vos Truegold, Visions d'Artisan & Forgehammers",
+                "description": "Chaque pièce dépensée hors événement perd des milliers de points de coffres.",
+                "synergy_class": "violet",
+                "synergy_label": "KvK Prep J1 & J5",
+                "points": "0 dépense",
+            },
+            {
+                "title": "Conserver vos Éclats de Héros & Taming Marks",
+                "description": "Réservez-les pour les journées Héros (J2) et Familiers (J3).",
+                "synergy_class": "violet",
+                "synergy_label": "KvK Prep J2 & J3",
+                "points": "0 dépense",
+            },
+            {
+                "title": "Faire uniquement vos quêtes quotidiennes & récoltes",
+                "description": "Complétez vos missions journalières sans entamer les packs de votre sac.",
+                "synergy_class": "",
+                "synergy_label": "Routine",
+                "points": "Quotidien",
+            },
+        ]
+
+    # 3. Ressources à prioriser (colonne latérale)
+    acc_const_h = inv_dict.get("Accélérateurs Construction (min)", 0) // 60
+    acc_univ_h = inv_dict.get("Accélérateurs Universels (min)", 0) // 60
+    truegold_qte = inv_dict.get("Truegold (Or Pur)", 0)
+    eclats_or = inv_dict.get("Éclats Héros Mythique (Or)", 0)
+
+    conseil_action = "À investir aujourd'hui." if kvk_day_actif == 1 else "À conserver pour le KvK."
+
+    priority_resources = [
+        {
+            "code": "TG",
+            "icon_cls": "",
+            "name": "Truegold (Or Pur)",
+            "stock": f"{truegold_qte:,}",
+            "advice": conseil_action,
+            "pct": min(100, int((truegold_qte / 300) * 100)),
+        },
+        {
+            "code": "CST",
+            "icon_cls": "orange",
+            "name": "Accélérateurs Construction",
+            "stock": f"{acc_const_h} h",
+            "advice": conseil_action,
+            "pct": min(100, int((acc_const_h / 120) * 100)),
+        },
+        {
+            "code": "UNV",
+            "icon_cls": "blue",
+            "name": "Accélérateurs Universels",
+            "stock": f"{acc_univ_h} h",
+            "advice": "Gardez en réserve pour le KvK.",
+            "pct": min(100, int((acc_univ_h / 200) * 100)),
+        },
+        {
+            "code": "SHR",
+            "icon_cls": "violet",
+            "name": "Éclats Héros Mythique",
+            "stock": f"{eclats_or}",
+            "advice": "À conserver pour le Jour 2 Héros.",
+            "pct": min(100, int((eclats_or / 175) * 100)),
+        },
+    ]
+
+    return {
+        "kingdom": kingdom_num,
+        "upcoming_days": upcoming_days,
+        "current_event": current_event,
+        "instructions": instructions,
+        "priority_resources": priority_resources,
+    }
+
+
 
 @login_required
 def dashboard_evenements(request):
@@ -297,7 +685,7 @@ def dashboard_evenements(request):
         it.item: it.stock_actuel
         for it in InventaireItem.objects.filter(joueur=request.user)
     }
-    
+
     if request.method == "POST" and request.POST.get("action") == "valider_panier_boutique":
         boutique_id = request.POST.get("boutique_id")
         boutique = BoutiqueEvenement.objects.filter(id=boutique_id, actif=True).first()
@@ -462,6 +850,7 @@ def dashboard_evenements(request):
         request.user, inv_dict, achats_urgents
     )
 
+    contexte.update(_construire_donnees_hub_events(request.user, inv_dict))
     return render(request, "events/dashboard.html", contexte)
 
 
