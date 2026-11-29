@@ -15,6 +15,8 @@ from core.synergy_engine import construire_resume_accueil_events
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
+from apps.events.models import BoutiqueEvenement, EvenementBoutiqueModele
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
@@ -37,11 +39,22 @@ MONNAIES_PERMANENTES = (
 
 @login_required
 def mon_inventaire(request):
-    # 1. Initialise les monnaies permanentes + celles des événements actifs importés
-    noms_monnaies = list(MONNAIES_PERMANENTES)
+    # 1. Initialise toutes les monnaies permanentes + celles des boutiques Admin et JSON actifs
+    noms_monnaies = list(MONNAIES_PERMANENTES) + [
+        "Jetons d'Épreuve (Trial Tokens)",
+        "Jetons des Marées (Tidal Tokens)",
+        "Jetons Swordland",
+        "Jetons Championnat d'Alliance",
+        "Jetons de Fortune (Fortune Tokens)",
+    ]
+
+    for b in BoutiqueEvenement.objects.filter(actif=True):
+        if b.nom_monnaie and b.nom_monnaie.strip() not in noms_monnaies:
+            noms_monnaies.append(b.nom_monnaie.strip())
+
     for ev in EvenementBoutiqueModele.objects.filter(actif=True):
-        if ev.monnaie_boutique_nom and ev.monnaie_boutique_nom not in noms_monnaies:
-            noms_monnaies.append(ev.monnaie_boutique_nom)
+        if ev.monnaie_boutique_nom and ev.monnaie_boutique_nom.strip() not in noms_monnaies:
+            noms_monnaies.append(ev.monnaie_boutique_nom.strip())
 
     for nom_m in noms_monnaies:
         InventaireItem.objects.get_or_create(
@@ -93,6 +106,7 @@ def mon_inventaire(request):
             defaults={"categorie": cat_item, "stock_actuel": 0},
         )
 
+    # 3. Lecture finale de tous les items du joueur (les objets ont bien id, item, stock_actuel)
     items = InventaireItem.objects.filter(joueur=request.user).order_by("categorie", "item")
     monnaies_boutiques = [it for it in items if it.categorie == "Monnaies Boutiques"]
 
@@ -103,7 +117,6 @@ def mon_inventaire(request):
         if it.categorie != "Monnaies Boutiques":
             autres_categories.setdefault(it.categorie, []).append(it)
 
-    
     return render(
         request,
         "accounts/inventaire.html",
@@ -116,10 +129,8 @@ def mon_inventaire(request):
             "events_programmes_r4": ProgrammationEvenementAlliance.objects.all(),
             "boutiques_r4": EvenementBoutiqueModele.objects.all(),
             "events_alliance_r4": EvenementAlliance.objects.order_by("-date_event")[:10],
-
         },
     )
-
 
 
 def _est_officier(user):

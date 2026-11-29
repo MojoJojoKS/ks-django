@@ -148,6 +148,32 @@ CATALOGUE_BOUTIQUES = [
     },
 ]
 
+def _charger_offres_depuis_admin() -> list[dict]:
+    try:
+        from apps.events.models import RessourceBoutiqueEvenement
+        qs = (
+            RessourceBoutiqueEvenement.objects.filter(disponible=True, boutique__actif=True)
+            .select_related("boutique")
+            .order_by("boutique__ordre", "ordre", "-score_base")
+        )
+        if qs.exists():
+            return [
+                {
+                    "boutique": r.boutique.nom,
+                    "monnaie": r.boutique.nom_monnaie,
+                    "item": r.nom_ressource,
+                    "prix_unitaire": r.cout_monnaie,
+                    "limite_hebdo": r.limite_achat_max,
+                    "cle_deficit": r.cle_deficit,
+                    "quantite_par_achat": r.quantite_par_achat,
+                    "score_base": r.score_base,
+                    "condition": r.condition,
+                }
+                for r in qs
+            ]
+    except Exception:
+        pass
+    return CATALOGUE_BOUTIQUES
 
 
 def generer_priorites_boutiques(
@@ -163,7 +189,7 @@ def generer_priorites_boutiques(
     soldes = soldes_monnaies or {}
     par_boutique = {}
 
-    for offre in CATALOGUE_BOUTIQUES:
+    for offre in _charger_offres_depuis_admin():
         if offre["cle_deficit"] == "mithril" and (tc_niveau < 30 or age_serveur < 40):
             continue
 

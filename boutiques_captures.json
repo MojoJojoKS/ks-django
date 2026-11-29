@@ -1,0 +1,88 @@
+{
+  "boutiques": [
+    {
+      "nom": "Trial Shop",
+      "nom_monnaie": "Jetons d'Épreuve (Trial Tokens)",
+      "icone_monnaie": "🔮",
+      "solde_capture": 6920,
+      "ressources": [
+        { "ordre": 1, "nom_ressource": "Mithril (Ascension Red Gear)", "cle_deficit": "mithril", "quantite_par_achat": 1, "cout_monnaie": 10000, "limite_achat_max": 1, "score_base": 95, "note": "Sold out sur la capture" },
+        { "ordre": 2, "nom_ressource": "Éclat Héros Mythique (Or)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 5, "score_base": 85 },
+        { "ordre": 3, "nom_ressource": "Manuel de Dressage (×100)", "cle_deficit": "food", "quantite_par_achat": 100, "cout_monnaie": 50, "limite_achat_max": 10, "score_base": 75 },
+        { "ordre": 4, "nom_ressource": "Coffre Équipement Héros Chanceux", "cle_deficit": "mythic_gear", "quantite_par_achat": 1, "cout_monnaie": 250, "limite_achat_max": 5, "score_base": 90 },
+        { "ordre": 5, "nom_ressource": "Éclat Héros Mythique (Or) — Lot 2", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 1000, "limite_achat_max": 1, "score_base": 70 },
+        { "ordre": 6, "nom_ressource": "Plan de Charme (Charm Design)", "cle_deficit": "designs", "quantite_par_achat": 1, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 88 },
+        { "ordre": 7, "nom_ressource": "Guide de Charme (Charm Guide)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 82 },
+        { "ordre": 8, "nom_ressource": "Accélérateur Universel 1h", "cle_deficit": "accel", "quantite_par_achat": 60, "cout_monnaie": 300, "limite_achat_max": 200, "score_base": 65 }
+      ]
+    },
+    {
+      "nom": "Tidal Shop",
+      "nom_monnaie": "Jetons des Marées (Tidal Tokens)",
+      "icone_monnaie": "🌊",
+      "solde_capture": 16000,
+      "ressources": [
+        { "ordre": 1, "nom_ressource": "Marque de Dressage Avancée", "cle_deficit": "adv_marks", "quantite_par_achat": 1, "cout_monnaie": 3000, "limite_achat_max": 2, "score_base": 84 },
+        { "ordre": 2, "nom_ressource": "Manuel de Dressage", "cle_deficit": "food", "quantite_par_achat": 1, "cout_monnaie": 150, "limite_achat_max": 30, "score_base": 70 },
+        { "ordre": 3, "nom_ressource": "Sérum de Familier (Pet Serum)", "cle_deficit": "food", "quantite_par_achat": 1, "cout_monnaie": 750, "limite_achat_max": 5, "score_base": 76 },
+        { "ordre": 4, "nom_ressource": "Coffre Équipement Exclusif Héros (Widget)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 1500, "limite_achat_max": 2, "score_base": 92 },
+        { "ordre": 5, "nom_ressource": "Éclat Héros Mythique (Or)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 2500, "limite_achat_max": 3, "score_base": 80 },
+        { "ordre": 6, "nom_ressource": "Manuel de Dressage (×10)", "cle_deficit": "food", "quantite_par_achat": 10, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 72 },
+        { "ordre": 7, "nom_ressource": "Forgehammer (Marteau de Forge)", "cle_deficit": "hammers", "quantite_par_achat": 1, "cout_monnaie": 1250, "limite_achat_max": 10, "score_base": 94 },
+        { "ordre": 8, "nom_ressource": "Satin (Matériau Équipement)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 1, "limite_achat_max": 2500, "score_base": 75 },
+        { "ordre": 9, "nom_ressource": "Fils Dorés (Gilded Threads)", "cle_deficit": "threads", "quantite_par_achat": 1, "cout_monnaie": 100, "limite_achat_max": 25, "score_base": 82 },
+        { "ordre": 10, "nom_ressource": "Vision d'Artisan (Artisan's Vision)", "cle_deficit": "vision", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 15, "score_base": 95 },
+        { "ordre": 11, "nom_ressource": "Plan de Charme (Charm Design)", "cle_deficit": "designs", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 20, "score_base": 86 },
+        { "ordre": 12, "nom_ressource": "Guide de Charme (Charm Guide)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 10, "score_base": 80 },
+        { "ordre": 13, "nom_ressource": "Accélérateur Universel 1h", "cle_deficit": "accel", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 68 },
+        { "ordre": 14, "nom_ressource": "Accélérateur Construction 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 62 },
+        { "ordre": 15, "nom_ressource": "Accélérateur Recherche 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 64 },
+        { "ordre": 16, "nom_ressource": "Accélérateur Entraînement 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 60 }
+      ]
+    },
+    {
+      "nom": "Swordland",
+      "nom_monnaie": "Jetons Swordland",
+      "icone_monnaie": "⚔️",
+      "solde_capture": 24330,
+      "ressources": [
+        { "ordre": 1, "nom_ressource": "Éclat Héros (Saul / G1)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 2500, "limite_achat_max": 3, "score_base": 78 },
+        { "ordre": 2, "nom_ressource": "Éclat Héros (Hilde / G2)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 2500, "limite_achat_max": 3, "score_base": 78 },
+        { "ordre": 3, "nom_ressource": "Éclat Héros (Jabel / G1)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 2500, "limite_achat_max": 3, "score_base": 78 },
+        { "ordre": 4, "nom_ressource": "Éclat Héros Mythique (Or)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 2500, "limite_achat_max": 3, "score_base": 82 },
+        { "ordre": 5, "nom_ressource": "Manuel de Dressage (×100)", "cle_deficit": "food", "quantite_par_achat": 100, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 74 },
+        { "ordre": 6, "nom_ressource": "Forgehammer (Marteau de Forge)", "cle_deficit": "hammers", "quantite_par_achat": 1, "cout_monnaie": 1250, "limite_achat_max": 10, "score_base": 94 },
+        { "ordre": 7, "nom_ressource": "Satin (Matériau Équipement)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 1, "limite_achat_max": 2500, "score_base": 75 },
+        { "ordre": 8, "nom_ressource": "Fils Dorés (Gilded Threads)", "cle_deficit": "threads", "quantite_par_achat": 1, "cout_monnaie": 100, "limite_achat_max": 25, "score_base": 82 },
+        { "ordre": 9, "nom_ressource": "Vision d'Artisan (Artisan's Vision)", "cle_deficit": "vision", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 15, "score_base": 95 },
+        { "ordre": 10, "nom_ressource": "Plan de Charme (Charm Design)", "cle_deficit": "designs", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 20, "score_base": 86 },
+        { "ordre": 11, "nom_ressource": "Guide de Charme (Charm Guide)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 10, "score_base": 80 },
+        { "ordre": 12, "nom_ressource": "Accélérateur Universel 1h", "cle_deficit": "accel", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 68 },
+        { "ordre": 13, "nom_ressource": "Accélérateur Construction 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 62 },
+        { "ordre": 14, "nom_ressource": "Accélérateur Recherche 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 64 },
+        { "ordre": 15, "nom_ressource": "Accélérateur Entraînement 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 250, "limite_achat_max": 20, "score_base": 60 },
+        { "ordre": 16, "nom_ressource": "EXP Héros (5K)", "cle_deficit": "", "quantite_par_achat": 5000, "cout_monnaie": 75, "limite_achat_max": 99, "score_base": 40 }
+      ]
+    },
+    {
+      "nom": "Alliance Championship Shop",
+      "nom_monnaie": "Jetons Championnat d'Alliance",
+      "icone_monnaie": "🏅",
+      "solde_capture": 25100,
+      "ressources": [
+        { "ordre": 1, "nom_ressource": "Fils Dorés (Gilded Threads)", "cle_deficit": "threads", "quantite_par_achat": 1, "cout_monnaie": 100, "limite_achat_max": 100, "score_base": 85 },
+        { "ordre": 2, "nom_ressource": "Satin (Matériau Équipement)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 1, "limite_achat_max": 10000, "score_base": 78 },
+        { "ordre": 3, "nom_ressource": "Manuel de Compétence Mythique (Expédition)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 25, "score_base": 82 },
+        { "ordre": 4, "nom_ressource": "Cristal de Feu / Truegold (Fire Crystal)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 1500, "limite_achat_max": 15, "score_base": 92 },
+        { "ordre": 5, "nom_ressource": "Manuel de Compétence Épique", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 15, "limite_achat_max": 1000, "score_base": 50 },
+        { "ordre": 6, "nom_ressource": "Manuel de Dressage", "cle_deficit": "food", "quantite_par_achat": 1, "cout_monnaie": 150, "limite_achat_max": 30, "score_base": 70 },
+        { "ordre": 7, "nom_ressource": "Sérum de Familier (Pet Serum)", "cle_deficit": "food", "quantite_par_achat": 1, "cout_monnaie": 750, "limite_achat_max": 5, "score_base": 76 },
+        { "ordre": 8, "nom_ressource": "Accélérateur Soin 1h", "cle_deficit": "", "quantite_par_achat": 60, "cout_monnaie": 400, "limite_achat_max": 5, "score_base": 55 },
+        { "ordre": 9, "nom_ressource": "Marque de Dressage Avancée", "cle_deficit": "adv_marks", "quantite_par_achat": 1, "cout_monnaie": 3000, "limite_achat_max": 1, "score_base": 86 },
+        { "ordre": 10, "nom_ressource": "Éclat Héros Épique (Violet)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 600, "limite_achat_max": 25, "score_base": 55 },
+        { "ordre": 11, "nom_ressource": "Manuel de Compétence Mythique (Conquête)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 500, "limite_achat_max": 10, "score_base": 80 },
+        { "ordre": 12, "nom_ressource": "Éclat Héros Rare (Bleu)", "cle_deficit": "", "quantite_par_achat": 1, "cout_monnaie": 200, "limite_achat_max": 100, "score_base": 30 }
+      ]
+    }
+  ]
+}

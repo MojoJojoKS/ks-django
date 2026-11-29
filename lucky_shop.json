@@ -1,0 +1,157 @@
+{
+  "boutiques": [
+    {
+      "nom": "Lucky Shop (Harvest Celebration)",
+      "nom_monnaie": "Plumes Chanceuses (Harvest)",
+      "icone_monnaie": "🎟️",
+      "solde_capture": 580,
+      "ressources": [
+        {
+          "ordre": 1,
+          "nom_ressource": "Manuel de Dressage (×100) — Offre du jour",
+          "cle_deficit": "food",
+          "quantite_par_achat": 100,
+          "cout_monnaie": 10,
+          "limite_achat_max": 2,
+          "score_base": 96,
+          "condition": "Offre quotidienne à -87 % (2/jour max)"
+        },
+        {
+          "ordre": 2,
+          "nom_ressource": "Truegold (Or Pur)",
+          "cle_deficit": "truegold",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 25,
+          "score_base": 95,
+          "condition": "Prioritaire dès TC 30+ (TG1–TG8)"
+        },
+        {
+          "ordre": 3,
+          "nom_ressource": "Forgehammer (Marteau de Forge)",
+          "cle_deficit": "hammers",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 94,
+          "condition": "Maîtrise Équipement Héros"
+        },
+        {
+          "ordre": 4,
+          "nom_ressource": "Vision d'Artisan (Artisan's Vision)",
+          "cle_deficit": "vision",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 60,
+          "score_base": 93,
+          "condition": "Goulot Équipement Gouverneur"
+        },
+        {
+          "ordre": 5,
+          "nom_ressource": "Mithril / Cristal d'Ascension",
+          "cle_deficit": "mithril",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 60,
+          "limite_achat_max": 30,
+          "score_base": 92,
+          "condition": "Ascension Red Gear (TC 30+)"
+        },
+        {
+          "ordre": 6,
+          "nom_ressource": "Coffre Équipement Héros Chanceux",
+          "cle_deficit": "mythic_gear",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 90,
+          "condition": "Équipement Mythique Héros"
+        },
+        {
+          "ordre": 7,
+          "nom_ressource": "Plan de Charme (Charm Design)",
+          "cle_deficit": "designs",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 88,
+          "condition": "Amélioration Charmes Gouverneur"
+        },
+        {
+          "ordre": 8,
+          "nom_ressource": "Éclat Héros Mythique (Or)",
+          "cle_deficit": "hero_shards",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 86,
+          "condition": "Étoiles Héros Mythiques"
+        },
+        {
+          "ordre": 9,
+          "nom_ressource": "Éclat Spécial / Widget Héros",
+          "cle_deficit": "hero_shards",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 40,
+          "score_base": 85,
+          "condition": "Étoiles & Équipement Exclusif"
+        },
+        {
+          "ordre": 10,
+          "nom_ressource": "Guide de Charme (Charm Guide)",
+          "cle_deficit": "designs",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 82
+        },
+        {
+          "ordre": 11,
+          "nom_ressource": "Coffre Matériaux Équipement",
+          "cle_deficit": "satin",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 80
+        },
+        {
+          "ordre": 12,
+          "nom_ressource": "Manuel de Compétence Mythique",
+          "cle_deficit": "",
+          "quantite_par_achat": 1,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 78
+        },
+        {
+          "ordre": 13,
+          "nom_ressource": "Manuel de Dressage (×100)",
+          "cle_deficit": "food",
+          "quantite_par_achat": 100,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 74
+        },
+        {
+          "ordre": 14,
+          "nom_ressource": "Accélérateur Universel 1h",
+          "cle_deficit": "accel",
+          "quantite_par_achat": 60,
+          "cout_monnaie": 80,
+          "limite_achat_max": 30,
+          "score_base": 70
+        },
+        {
+          "ordre": 15,
+          "nom_ressource": "Accélérateur Entraînement 5m",
+          "cle_deficit": "accel",
+          "quantite_par_achat": 5,
+          "cout_monnaie": 5,
+          "limite_achat_max": 9999,
+          "score_base": 55,
+          "condition": "Pour écouler le reliquat de jetons en fin d'événement"
+        }
+      ]
+    }
+  ]
+}

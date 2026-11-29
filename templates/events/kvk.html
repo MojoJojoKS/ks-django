@@ -22,6 +22,100 @@
             <div class="text-2xl font-extrabold text-amber-400">{{ simulation.total_general|intcomma }} pts</div>
         </div>
     </div>
+<!-- Avancement Points Obtenables / Objectifs par Jour -->
+<div class="p-4 rounded-xl bg-slate-900 border border-amber-500/40 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <span class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">📊 Avancement Préparation KvK</span>
+      <h2 class="text-base font-bold text-slate-100">Points Obtenables vs Objectifs par Jour</h2>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 text-xs">
+      <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-300">
+        Total cumulé :
+        <strong class="text-emerald-300">{{ simulation.total_general|intcomma }}</strong>
+        / <span class="text-slate-400">{{ simulation.total_objectifs|intcomma }} pts</span>
+        <span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 font-bold">{{ simulation.pct_global }}%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barre globale -->
+  <div class="w-full h-2.5 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+    <div class="h-full rounded-full transition-all"
+         style="width: {{ simulation.pct_barre_globale }}%; background-color: {% if simulation.pct_global >= 100 %}#10b981{% else %}#f59e0b{% endif %};">
+    </div>
+  </div>
+
+  <!-- 5 Cartes Journalières (Jour 1 à Jour 5) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    {% for j in simulation.jours %}
+    <div class="p-3 rounded-xl bg-slate-950 border {% if j.objectif_atteint %}border-emerald-500/60{% else %}border-slate-800{% endif %} space-y-2">
+      <div class="flex items-center justify-between gap-1 text-xs">
+        <span class="font-bold text-slate-100">Jour {{ j.jour }}</span>
+        <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if j.objectif_atteint %}bg-emerald-950 text-emerald-300{% else %}bg-amber-950/60 text-amber-300{% endif %}">
+          {{ j.pct_objectif }}%
+        </span>
+      </div>
+
+      <div class="text-[11px] text-slate-400 truncate" title="{{ j.nom }}">{{ j.nom }}</div>
+
+      <!-- Ratio Points Obtenables / Objectif -->
+      <div class="text-xs">
+        <span class="font-bold {% if j.objectif_atteint %}text-emerald-300{% else %}text-amber-300{% endif %}">
+          {{ j.total_jour|intcomma }}
+        </span>
+        <span class="text-slate-500">/ {{ j.objectif_points|intcomma }} pts</span>
+      </div>
+
+      <!-- Barre de progression du jour -->
+      <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div class="h-full rounded-full transition-all"
+             style="width: {{ j.pct_barre }}%; background-color: {% if j.objectif_atteint %}#10b981{% else %}#f59e0b{% endif %};">
+        </div>
+      </div>
+              <!-- Liste des améliorations concrètes calculées depuis vos roadmaps -->
+        <div class="pt-3 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-300">🛠️ Améliorations à effectuer ce jour-là</span>
+            <span class="text-[11px] text-slate-400">{{ j.ameliorations|length }} action(s) détectée(s)</span>
+          </div>
+
+          {% if j.ameliorations %}
+          <div class="space-y-1.5">
+            {% for am in j.ameliorations %}
+            <a href="{{ am.url }}"
+               class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border transition text-xs {% if am.faisable %}bg-emerald-950/20 border-emerald-700/50 hover:border-emerald-400{% else %}bg-slate-950 border-slate-800 hover:border-slate-600{% endif %}">
+              <div class="font-semibold text-slate-100">{{ am.titre }}</div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] {% if am.faisable %}text-emerald-300{% else %}text-amber-300{% endif %}">
+                  {{ am.cout }}
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if am.faisable %}bg-emerald-900/60 text-emerald-200{% else %}bg-slate-800 text-slate-400{% endif %}">
+                  {% if am.faisable %}✅ Prêt{% else %}⏳ À préparer{% endif %}
+                </span>
+              </div>
+            </a>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-xs text-slate-500 italic">
+            Aucune amélioration en attente détectée pour ce jour (vérifiez vos niveaux sur la page dédiée).
+          </p>
+          {% endif %}
+        </div>
+
+      <!-- Écart (Surplus ou Manque) -->
+      <div class="text-[11px]">
+        {% if j.objectif_atteint %}
+          <span class="text-emerald-400">✅ Objectif atteint (+{{ j.surplus_points|intcomma }})</span>
+        {% else %}
+          <span class="text-rose-400">⚠️ Manque {{ j.manque_points|intcomma }} pts</span>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
 
     <!-- Simulateur des 5 Jours de Préparation -->
     <form method="post" class="space-y-6">

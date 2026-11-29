@@ -41,15 +41,17 @@ from core.research_engine import (
     simuler_roadmap_recherches,
 )
 from .models import (
+    BatimentJoueur,
+    EtatAcademieJoueur,
     EtatIleJoueur,
     ExpertJoueur,
     HeroJoueur,
     OrientationRechercheJoueur,
     PetJoueur,
-    TroupeJoueur,
     RoutineQuotidienneJoueur,
-    EtatAcademieJoueur,
+    TroupeJoueur,
 )
+
 from core.hero_engine import (
     CATALOGUE_37_HEROS,
     STRATEGIES_HEROS,
@@ -1275,8 +1277,9 @@ def heros_academy(request):
     sel_id = request.GET.get("sel", "")
     hero_actif = next(
         (f for f in bilan["fiches"] if str(f["id"]) == str(sel_id)),
-        bilan["fiches"] if bilan["fiches"] else None,
+        bilan["fiches"][0] if bilan["fiches"] else None,
     )
+
 
 
     simu_objectif = None
@@ -1517,6 +1520,62 @@ def pets_academy(request):
                 )
             messages.success(request, "✅ Stocks Familiers enregistrés !")
             return redirect(request.path)
+        
+        elif action == "advance_pet_10":
+            pid = request.POST.get("pet_id", "").strip()
+            pet_obj = PetJoueur.objects.filter(joueur=request.user, pet_id=pid, debloque=True).first()
+            meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
+            if pet_obj and meta_p:
+                prochain_palier = ((pet_obj.niveau_actuel // 10) + 1) * 10
+                if prochain_palier <= meta_p["niv_max"]:
+                    from core.pet_engine import COUTS_AVANCEMENT_PAR_PALIER
+                    couts = COUTS_AVANCEMENT_PAR_PALIER.get(prochain_palier, {"manuals": 10, "potions": 0, "medallions": 0})
+                    inv_man = request.user.inventaire_items.filter(item="Manuels de Croissance (Growth Manuals)").first()
+                    inv_pot = request.user.inventaire_items.filter(item="Potions Nutritives (Nutrient Potions)").first()
+                    inv_med = request.user.inventaire_items.filter(item="Médaillons de Promotion (Promotion Medallions)").first()
+
+                    if (
+                        (inv_man.stock_actuel if inv_man else 0) >= couts["manuals"]
+                        and (inv_pot.stock_actuel if inv_pot else 0) >= couts["potions"]
+                        and (inv_med.stock_actuel if inv_med else 0) >= couts["medallions"]
+                    ):
+                        if inv_man and couts["manuals"] > 0:
+                            inv_man.stock_actuel -= couts["manuals"]
+                            inv_man.save(update_fields=["stock_actuel"])
+                        if inv_pot and couts["potions"] > 0:
+                            inv_pot.stock_actuel -= couts["potions"]
+                            inv_pot.save(update_fields=["stock_actuel"])
+                        if inv_med and couts["medallions"] > 0:
+                            inv_med.stock_actuel -= couts["medallions"]
+                            inv_med.save(update_fields=["stock_actuel"])
+
+                        pet_obj.niveau_actuel = prochain_palier
+                        pet_obj.palier_avancement = prochain_palier
+                        pet_obj.save(update_fields=["niveau_actuel", "palier_avancement"])
+                        messages.success(request, f"🎉 {pet_obj.nom_fr} avancé au Niv. {prochain_palier} (Compétence Niv. {(prochain_palier // 10) + 1}) !")
+                    else:
+                        messages.error(request, f"❌ Matériaux d'avancement insuffisants pour le Niv. {prochain_palier}.")
+            return redirect(f"{request.path}?sel={pid}")
+
+        elif action == "save_refinement":
+            pid = request.POST.get("pet_id", "").strip()
+            pet_obj = PetJoueur.objects.filter(joueur=request.user, pet_id=pid, debloque=True).first()
+            meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
+            if pet_obj and meta_p:
+                max_leg = float(str(meta_p["caps_raffinage"]["legendary"]).replace("%", "").replace(",", "."))
+                nouveau_raff = {}
+                for cle in ("inf_hp", "inf_leth", "cav_hp", "cav_leth", "arc_hp", "arc_leth"):
+                    raw_val = str(request.POST.get(f"raff_{cle}") or "0").replace(",", ".")
+                    try:
+                        val_f = max(0.0, min(max_leg, round(float(raw_val), 2)))
+                    except ValueError:
+                        val_f = 0.0
+                    nouveau_raff[cle] = val_f
+                pet_obj.raffinage_json = nouveau_raff
+                pet_obj.save(update_fields=["raffinage_json"])
+                messages.success(request, f"🎲 Stats de raffinage enregistrées pour {pet_obj.nom_fr} !")
+            return redirect(f"{request.path}?sel={pid}")
+
 
     # 3. Lecture de la timeline serveur et des stocks
     config_srv = ConfigurationServeur.objects.first()
@@ -1524,8 +1583,9 @@ def pets_academy(request):
     kid_srv = config_srv.kingdom_id if config_srv else 2236
     radar_pets = evaluer_timeline_pets_serveur(age_srv, kid_srv)
 
-    strategie = request.GET.get("strategie") or STRATEGIES_PETS
+    strategie = request.GET.get("strategie") or STRATEGIES_PETS[0]
     afficher_futurs = request.GET.get("futurs") == "1"
+    compte_ferme = request.GET.get("ferme") == "1"
 
     inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
     stocks = {
@@ -1543,6 +1603,7 @@ def pets_academy(request):
         age_serveur=age_srv,
         strategie=strategie,
         masquer_futurs=not afficher_futurs,
+        compte_ferme=compte_ferme,
     )
 
     sel_id = request.GET.get("sel", "").lower()
@@ -1562,6 +1623,7 @@ def pets_academy(request):
             "strategies": STRATEGIES_PETS,
             "strategie_choisie": strategie,
             "afficher_futurs": afficher_futurs,
+            "compte_ferme": compte_ferme,
         },
     )
 
@@ -1602,6 +1664,35 @@ def batiments_academy(request):
                 )
             messages.success(request, "✅ Stocks Truegold & Accélérateurs enregistrés !")
             return redirect(request.path)
+
+        elif action == "upgrade_batiment_step":
+            nom_bat = request.POST.get("batiment_nom", "").strip()
+            bat_obj = request.user.batiments.filter(nom=nom_bat).first()
+            if bat_obj:
+                if bat_obj.niveau_actuel < 30:
+                    bat_obj.niveau_actuel += 1
+                    bat_obj.save(update_fields=["niveau_actuel"])
+                    messages.success(request, f"🏰 {bat_obj.nom} passé au Niveau {bat_obj.niveau_actuel} !")
+                elif bat_obj.niveau_truegold < 8:
+                    cout_tg = max(0, int(request.POST.get("cout_tg") or 0))
+                    cout_ttg = max(0, int(request.POST.get("cout_ttg") or 0))
+                    inv_tg = request.user.inventaire_items.filter(item="Truegold (Or Pur)").first()
+                    inv_ttg = request.user.inventaire_items.filter(item="Tempered Truegold (TTG)").first()
+
+                    if (inv_tg.stock_actuel if inv_tg else 0) >= cout_tg and (inv_ttg.stock_actuel if inv_ttg else 0) >= cout_ttg:
+                        if inv_tg and cout_tg > 0:
+                            inv_tg.stock_actuel -= cout_tg
+                            inv_tg.save(update_fields=["stock_actuel"])
+                        if inv_ttg and cout_ttg > 0:
+                            inv_ttg.stock_actuel -= cout_ttg
+                            inv_ttg.save(update_fields=["stock_actuel"])
+                        bat_obj.niveau_truegold += 1
+                        bat_obj.save(update_fields=["niveau_truegold"])
+                        messages.success(request, f"✨ {bat_obj.nom} promu au palier TG {bat_obj.niveau_truegold} !")
+                    else:
+                        messages.error(request, "❌ Stock Truegold / Tempered Truegold insuffisant.")
+            return redirect(request.path)
+
 
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1

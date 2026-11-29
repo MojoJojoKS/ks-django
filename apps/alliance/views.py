@@ -5,11 +5,14 @@ import re
 import secrets
 import uuid
 import tempfile
+from pathlib import Path
 from datetime import timezone as dt_timezone
+
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, Http404, JsonResponse
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -57,10 +60,10 @@ from .models import (
     PriseSanctuaire,
     RelevePuissanceMembre,
     TypeRessourceSanctuaire,
+    AliasJoueurAlliance,
+    PlanBearTrap,
 )
 
-from pathlib import Path
-from django.http import FileResponse, Http404
 
 BEAR_OCR_TMP_DIR = Path(tempfile.gettempdir()) / "kingshot_bear_ocr"
 
@@ -1461,6 +1464,64 @@ def bear_trap_hub(request):
             messages.info(request, "🗑 Alias supprimé.")
             return redirect("alliance:bear_trap")
 
+        # 4. Modifier les métadonnées d'une session Bear Trap (Date / Piège 1 ou 2)
+        if action == "modifier_meta_session":
+            evt = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR")
+            nouvelle_date_str = request.POST.get("event_date") or evt.date_event.isoformat()
+            nouveau_trap = request.POST.get("trap_label", "Bear Trap 1")
+            nouvelle_date = date.fromisoformat(nouvelle_date_str)
+
+            evt.date_event = nouvelle_date
+            evt.titre = f"{nouveau_trap} — {nouvelle_date.strftime('%d/%m/%Y')}"
+            evt.save(update_fields=["date_event", "titre"])
+            messages.success(request, f"✏️ Session mise à jour : « {evt.titre} ».")
+            return redirect(f"/alliance/bear-trap/?edit_session={evt.id}")
+
+        # 5. Supprimer complètement une session Bear Trap
+        if action == "supprimer_session_bear":
+            evt = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR")
+            titre_suppr = evt.titre
+            evt.delete()
+            messages.info(request, f"🗑 Session « {titre_suppr} » supprimée.")
+            return redirect("alliance:bear_trap")
+
+        # 6. Enregistrer les scores modifiés d'une session existante (+ ajout d'un joueur)
+        if action == "sauvegarder_edition_session":
+            evt = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR")
+            nb_lignes = int(request.POST.get("nb_lignes_edit") or 0)
+
+            for i in range(nb_lignes):
+                part_id = request.POST.get(f"part_id_{i}")
+                if not part_id or not part_id.isdigit():
+                    continue
+                part = ParticipationMembre.objects.filter(id=int(part_id), evenement=evt).first()
+                if not part:
+                    continue
+
+                if request.POST.get(f"del_part_{i}") == "on":
+                    part.statut = "ABSENT"
+                    part.score_degats = 0
+                    part.save(update_fields=["statut", "score_degats"])
+                else:
+                    nouveau_score = number_to_int(request.POST.get(f"edit_dmg_{i}", "0"))
+                    part.score_degats = nouveau_score
+                    part.statut = "PRESENT" if nouveau_score > 0 else "ABSENT"
+                    part.save(update_fields=["statut", "score_degats"])
+
+            # Ajout optionnel d'un participant oublié sur cette session
+            ajout_j_id = request.POST.get("ajout_joueur_id", "").strip()
+            ajout_dmg = number_to_int(request.POST.get("ajout_damage", "0"))
+            if ajout_j_id.isdigit() and ajout_dmg > 0:
+                ParticipationMembre.objects.update_or_create(
+                    evenement=evt,
+                    joueur_id=int(ajout_j_id),
+                    defaults={"statut": "PRESENT", "score_degats": ajout_dmg},
+                )
+
+            messages.success(request, f"✅ Scores de la session « {evt.titre} » mis à jour !")
+            return redirect(f"/alliance/bear-trap/?edit_session={evt.id}")
+
+
     # --- CALCUL DES CLASSEMENTS (TRAP 1 & TRAP 2) ---
     fenetre = request.GET.get("window", "all")
     date_min = None
@@ -1503,6 +1564,36 @@ def bear_trap_hub(request):
     tot_t1, lb_trap1 = _construire_leaderboard("Bear Trap 1")
     tot_t2, lb_trap2 = _construire_leaderboard("Bear Trap 2")
 
+    # --- HISTORIQUE DES SESSIONS BEAR TRAP (POUR ÉDITION) ---
+    sessions_bear = list(
+        EvenementAlliance.objects.filter(type_event="BEAR")
+        .annotate(
+            total_degats=Sum("participations__score_degats"),
+            nb_participants=Count("participations", filter=Q(participations__score_degats__gt=0)),
+        )
+        .order_by("-date_event", "-id")
+    )
+
+    edit_session_id = request.GET.get("edit_session")
+    session_selectionnee = None
+    participations_edit = []
+    joueurs_non_presents = []
+
+    if edit_session_id and edit_session_id.isdigit():
+        session_selectionnee = next((s for s in sessions_bear if s.id == int(edit_session_id)), None)
+    elif sessions_bear:
+        session_selectionnee = sessions_bear[0]
+
+    if session_selectionnee:
+        participations_edit = list(
+            ParticipationMembre.objects.filter(evenement=session_selectionnee, score_degats__gt=0)
+            .select_related("joueur")
+            .order_by("-score_degats", "joueur__pseudo_jeu")
+        )
+        ids_deja_presents = {p.joueur_id for p in participations_edit}
+        joueurs_non_presents = [j for j in joueurs_actifs if j.id not in ids_deja_presents]
+
+
     return render(
         request,
         "alliance/bear_trap.html",
@@ -1516,6 +1607,11 @@ def bear_trap_hub(request):
             "tot_t2": tot_t2,
             "lb_trap2": lb_trap2,
             "aujourd_hui": timezone.localdate().isoformat(),
+            "sessions_bear": sessions_bear,
+            "session_selectionnee": session_selectionnee,
+            "participations_edit": participations_edit,
+            "joueurs_non_presents": joueurs_non_presents,
+
         },
     )
 
@@ -1535,3 +1631,139 @@ def bear_ocr_preview_image(request, img_token: str):
 
     return FileResponse(open(file_path, "rb"), content_type="image/jpeg")
 
+@login_required
+def bear_trap_planner(request):
+    """Planificateur visuel 2D de la ruche Bear Trap optimisé par participation et puissance."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
+
+    plan, _ = PlanBearTrap.objects.get_or_create(
+        id=1,
+        defaults={
+            "nom": "Plan Officiel Bear Trap",
+            "largeur_grille": 44,
+            "hauteur_grille": 44,
+            "origine_x": 500,
+            "origine_y": 500,
+            "layout_json": {
+                "items": [
+                    {"id": "trap1", "type": "trap1", "x": 16, "y": 20, "w": 3, "h": 3, "label": "Trap 1"},
+                    {"id": "trap2", "type": "trap2", "x": 25, "y": 20, "w": 3, "h": 3, "label": "Trap 2"},
+                    {"id": "hq", "type": "hq", "x": 20, "y": 13, "w": 3, "h": 3, "label": "QG Alliance"},
+                ]
+            },
+        },
+    )
+
+    # Sauvegarde AJAX du plan modifié sur le canvas
+    if request.method == "POST":
+        try:
+            payload = json.loads(request.body.decode("utf-8"))
+            plan.nom = str(payload.get("nom") or plan.nom)[:100]
+            plan.largeur_grille = max(20, min(100, int(payload.get("largeur_grille") or 44)))
+            plan.hauteur_grille = max(20, min(100, int(payload.get("hauteur_grille") or 44)))
+            plan.origine_x = int(payload.get("origine_x") or 500)
+            plan.origine_y = int(payload.get("origine_y") or 500)
+            plan.layout_json = {"items": payload.get("items", [])}
+            plan.save()
+            return JsonResponse({"ok": True, "message": "Plan sauvegardé avec succès."})
+        except Exception as exc:
+            return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+
+        # --- CALCUL DES STATISTIQUES DE PARTICIPATION & DÉGÂTS BEAR TRAP ---
+    from django.db.models import Max
+
+    events_t1 = EvenementAlliance.objects.filter(type_event="BEAR", titre__istartswith="Bear Trap 1")
+    events_t2 = EvenementAlliance.objects.filter(type_event="BEAR", titre__istartswith="Bear Trap 2")
+    tot_t1 = events_t1.count()
+    tot_t2 = events_t2.count()
+    tot_bear = tot_t1 + tot_t2
+
+    stats_t1 = {
+        r["joueur_id"]: r
+        for r in ParticipationMembre.objects.filter(evenement__in=events_t1, score_degats__gt=0)
+        .values("joueur_id")
+        .annotate(nb=Count("id"), dmg=Sum("score_degats"))
+    }
+    stats_t2 = {
+        r["joueur_id"]: r
+        for r in ParticipationMembre.objects.filter(evenement__in=events_t2, score_degats__gt=0)
+        .values("joueur_id")
+        .annotate(nb=Count("id"), dmg=Sum("score_degats"))
+    }
+    stats_globales = {
+        r["joueur_id"]: r
+        for r in ParticipationMembre.objects.filter(evenement__type_event="BEAR", score_degats__gt=0)
+        .values("joueur_id")
+        .annotate(moy=Avg("score_degats"), record=Max("score_degats"))
+    }
+
+    joueurs_actifs = list(
+        JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
+    )
+
+    roster_planner = []
+    for j in joueurs_actifs:
+        pwr, _ = _puissance_et_soldats_joueur(j)
+        s1 = stats_t1.get(j.id, {})
+        s2 = stats_t2.get(j.id, {})
+        sg = stats_globales.get(j.id, {})
+
+        nb1 = int(s1.get("nb") or 0)
+        nb2 = int(s2.get("nb") or 0)
+        dmg1 = int(s1.get("dmg") or 0)
+        dmg2 = int(s2.get("dmg") or 0)
+        nb_tot = nb1 + nb2
+
+        taux_presence = round((nb_tot / tot_bear) * 100, 1) if tot_bear > 0 else 0.0
+        moy_degats = int(sg.get("moy") or 0)
+        record_degats = int(sg.get("record") or 0)
+
+        # Piège préférentiel déterminé par le nombre de participations, puis par les dégâts cumulés
+        if nb1 > nb2 or (nb1 == nb2 and dmg1 > dmg2):
+            trap_pref = 1
+        elif nb2 > nb1 or (nb1 == nb2 and dmg2 > dmg1):
+            trap_pref = 2
+        else:
+            trap_pref = 0
+
+        roster_planner.append({
+            "id": j.id,
+            "pseudo": j.pseudo_jeu,
+            "grade": j.role_alliance,
+            "puissance": pwr,
+            "puissance_m": round(pwr / 1_000_000, 1),
+            "nb_t1": nb1,
+            "nb_t2": nb2,
+            "taux_presence": taux_presence,
+            "moy_degats": moy_degats,
+            "moy_degats_m": round(moy_degats / 1_000_000, 1),
+            "record_degats": record_degats,
+            "trap_pref": trap_pref,
+            "is_leader": False,
+        })
+
+    roster_planner.sort(key=lambda x: (-x["puissance"], -x["taux_presence"]))
+    seuil_top = max(6, int(len(roster_planner) * 0.15))
+    for idx, p in enumerate(roster_planner):
+        if p["grade"] in ("R5", "R4") or idx < seuil_top:
+            p["is_leader"] = True
+
+    # Tri par puissance pour désigner automatiquement les Rally Leaders (R4/R5 ou Top 15% puissance)
+    roster_planner.sort(key=lambda x: (-x["puissance"], -x["taux_presence"]))
+    seuil_top = max(6, int(len(roster_planner) * 0.15))
+    for idx, p in enumerate(roster_planner):
+        if p["grade"] in ("R5", "R4") or idx < seuil_top:
+            p["is_leader"] = True
+
+    return render(
+        request,
+        "alliance/bear_trap_planner.html",
+        {
+            "plan": plan,
+            "plan_items_json": json.dumps(plan.layout_json.get("items", [])),
+            "roster_json": json.dumps(roster_planner),
+            "tot_t1": tot_t1,
+            "tot_t2": tot_t2,
+        },
+    )

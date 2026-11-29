@@ -62,10 +62,27 @@
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/gear/' in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
                     🛡️ Équipement
                 </a>
-                <a href="/events/"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/events/' in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
-                    📅 Événements
-                </a>
+                      <!-- Pôle 3 : Menu Événements & Boutiques -->
+      <details class="relative">
+        <summary class="list-none cursor-pointer px-3 py-1.5 rounded-lg font-semibold text-slate-200 hover:bg-slate-800 select-none">
+          🎯 Événements ▾
+        </summary>
+        <div style="background-color: #0f172a; border: 1px solid #334155;"
+             class="absolute left-0 mt-1.5 w-56 rounded-xl shadow-xl py-1.5 z-50 flex flex-col">
+          <a href="{% url 'events:dashboard' %}" class="px-3 py-2 text-amber-300 font-semibold hover:bg-slate-800">🛒 Boutiques & Paniers</a>
+          <a href="{% url 'events:kvk_planner' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">⚔️ Planificateur KvK Prep</a>
+          {% if event_roulette_actif %}
+          <a href="{% url 'events:hero_roulette' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">🎡 Hero Roulette (Actif)</a>
+          {% endif %}
+          {% if event_mystic_actif %}
+          <a href="{% url 'events:mystic_divination' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">🔮 Mystic Divination (Actif)</a>
+          {% endif %}
+<a href="{% url 'events:synergies' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">
+  🔀 Matrice Multi-Événements
+</a>
+        </div>
+      </details>
+
                 <a href="/alliance/"
                    class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/alliance/' in request.path and '/commandement/' not in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
                     👥 Alliance

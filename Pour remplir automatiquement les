@@ -1,0 +1,137 @@
+Pour remplir automatiquement les 6 pourcentages de raffinage d'un familier à partir d'une capture d'écran du jeu (en français ou en anglais), voici l'ajout complet à intégrer dans core/pet_engine.py, apps/progression/views.py et templates/progression/pets.html.
+
+1. Ajouter le lecteur OCR dans core/pet_engine.py
+
+Ajoutez ces imports et la fonction extraire_raffinage_pet_ocr dans core/pet_engine.py (avec correction automatique des virgules/points oubliés par Tesseract) :
+python
+import io
+import re
+from PIL import Image, ImageOps
+import pytesseract
+
+
+def _normaliser_pct_ocr(raw_num: str, max_cap: float) -> float:
+    """Convertit une chaîne numérique OCR en pourcentage valide (corrige les points manquants)."""
+    cleaned = raw_num.replace(",", ".").replace(" ", "").strip()
+    try:
+        val = float(cleaned)
+    except ValueError:
+        return 0.0
+
+    # Si Tesseract rate le point décimal (ex: "1450" au lieu de "14.50")
+    if val > max_cap and (val / 100.0) <= max_cap:
+        val = val / 100.0
+    elif val > max_cap and (val / 10.0) <= max_cap:
+        val = val / 10.0
+
+    return round(max(0.0, min(max_cap, val)), 2)
+
+
+def extraire_raffinage_pet_ocr(image_bytes: bytes, max_cap: float = 100.0) -> dict[str, float]:
+    """
+    Extrait les 6 stats de raffinage (PV & Létalité pour Infanterie, Cavalerie, Archers)
+    depuis une capture d'écran de l'onglet Raffinage d'un familier.
+    """
+    img = Image.open(io.BytesIO(image_bytes))
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    gray = ImageOps.autocontrast(ImageOps.grayscale(img))
+    scaled = gray.resize((gray.width * 2, gray.height * 2), Image.Resampling.LANCZOS)
+
+    texte = pytesseract.image_to_string(scaled, config="--psm 6")
+    lignes = [l.strip() for l in texte.splitlines() if l.strip()]
+
+    resultats = {}
+    toutes_valeurs_ordonnees = []
+
+    for ligne in lignes:
+        low = ligne.lower()
+        # Extrait le premier pourcentage présent sur la ligne (ex: +14.53% ou 14,53 %)
+        match_pct = re.search(r"\+?\s*([0-9]{1,3}[.,][0-9]{1,2})\s*%", ligne)
+        if not match_pct:
+            match_pct = re.search(r"\+?\s*([0-9]{1,4})\s*%", ligne)
+        if not match_pct:
+            continue
+
+        val = _normaliser_pct_ocr(match_pct.group(1), max_cap)
+        toutes_valeurs_ordonnees.append(val)
+
+        # Identification de la classe
+        classe = None
+        if re.search(r"(infanterie|infantry|inf\b)", low):
+            classe = "inf"
+        elif re.search(r"(cavalerie|cavalry|cav\b)", low):
+            classe = "cav"
+        elif re.search(r"(archer|tireur|arc\b)", low):
+            classe = "arc"
+
+        # Identification de la statistique (PV/Santé vs Létalité)
+        stat = None
+        if re.search(r"(pv|sant[eé]|health|hp\b)", low):
+            stat = "hp"
+        elif re.search(r"(l[eé]talit[eé]|lethality|leth\b)", low):
+            stat = "leth"
+
+        if classe and stat:
+            cle = f"{classe}_{stat}"
+            if cle not in resultats:
+                resultats[cle] = val
+
+    # Repli si les libellés sont coupés mais que les 6 lignes sont lues dans l'ordre officiel du jeu
+    ordre_jeu = ("inf_hp", "inf_leth", "cav_hp", "cav_leth", "arc_hp", "arc_leth")
+    if len(resultats) < 4 and len(toutes_valeurs_ordonnees) >= 6:
+        for cle, val in zip(ordre_jeu, toutes_valeurs_ordonnees[:6]):
+            resultats.setdefault(cle, val)
+
+    return resultats
+Utilisez le code avec précaution.
+
+2. Ajouter l'action POST ocr_refinement dans apps/progression/views.py
+
+Dans la vue pets_academy(request) de apps/progression/views.py (juste après elif action == "save_refinement":), ajoutez ce bloc :
+python
+        elif action == "ocr_refinement":
+            pid = request.POST.get("pet_id", "").strip()
+            fichier = request.FILES.get("capture_raffinage")
+            pet_obj = PetJoueur.objects.filter(joueur=request.user, pet_id=pid, debloque=True).first()
+            meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
+
+            if not fichier:
+                messages.warning(request, "⚠️ Veuillez sélectionner une capture d'écran de raffinage.")
+            elif pet_obj and meta_p:
+                from core.pet_engine import extraire_raffinage_pet_ocr
+                max_leg = float(str(meta_p["caps_raffinage"]["legendary"]).replace("%", "").replace(",", "."))
+                stats_lues = extraire_raffinage_pet_ocr(fichier.read(), max_cap=max_leg)
+
+                if stats_lues:
+                    nouveau_raff = dict(pet_obj.raffinage_json or {})
+                    nouveau_raff.update(stats_lues)
+                    pet_obj.raffinage_json = nouveau_raff
+                    pet_obj.save(update_fields=["raffinage_json"])
+                    messages.success(
+                        request,
+                        f"📸 OCR Raffinage : {len(stats_lues)}/6 statistique(s) extraite(s) et enregistrée(s) pour {pet_obj.nom_fr} !",
+                    )
+                else:
+                    messages.error(request, "❌ Aucun pourcentage reconnu sur cette capture. Vérifiez que les 6 lignes sont visibles.")
+            return redirect(f"{request.path}?sel={pid}")
+Utilisez le code avec précaution.
+
+3. Ajouter le bouton d'import OCR dans templates/progression/pets.html
+
+Dans templates/progression/pets.html, à l'intérieur du bloc {% if pet_actif.capture and pet_actif.raffinage_detail %} (juste au-dessus du formulaire save_refinement), ajoutez ce mini-formulaire d'import :
+html
+        <!-- Import rapide par OCR depuis une capture d'écran du jeu -->
+        <form method="post" enctype="multipart/form-data" class="p-2 rounded bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="ocr_refinement">
+          <input type="hidden" name="pet_id" value="{{ pet_actif.id }}">
+          <input type="file" name="capture_raffinage" accept="image/png,image/jpeg" required
+                 class="text-[11px] text-slate-300 max-w-[185px] file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-[10px] file:font-semibold file:bg-slate-800 file:text-amber-300">
+          <button type="submit" style="background-color: #d97706; color: #ffffff;"
+                  class="px-2.5 py-1 rounded text-[11px] font-bold hover:opacity-90 whitespace-nowrap">
+            📸 Lire via OCR
+          </button>
+        </form>
+Utilisez le code avec précaution.
+(Profitez-en également pour ajouter style="background-color: #059669; color: #ffffff;" sur le bouton Enregistrer {{ pet_actif.nom_fr }} et style="background-color: #0284c7; color: #ffffff;" sur le bouton Sauvegarder les 6 stats de raffinage).
+Testez l'import OCR sur une capture de l'écran de raffinage de votre Lion ou de votre Élan : les 6 champs de pourcentage se rempliront automatiquement et l'Optimiseur Global recalculera vos totaux de compte dans la foulée. Dites-moi si la lecture fonctionne bien sur vos captures !

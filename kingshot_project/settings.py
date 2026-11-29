@@ -41,13 +41,16 @@ TEMPLATES = [
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
+                "django.template.context_processors.debug",
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.events.context_processors.evenements_actifs_context",
             ],
         },
     },
 ]
+
 
 WSGI_APPLICATION = "kingshot_project.wsgi.application"
 

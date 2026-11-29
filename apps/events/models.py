@@ -431,3 +431,104 @@ class ProgrammationEvenementAlliance(models.Model):
 
     def __str__(self):
         return f"{self.get_type_event_display()} ({self.date_debut:%d/%m} → {self.date_fin:%d/%m})"
+
+class BoutiqueEvenement(models.Model):
+    """Catalogue administrable des Boutiques & Monnaies (Arène, Mystère, Alliance, KvK, Événements)."""
+    nom = models.CharField(max_length=120, unique=True, help_text="Ex: Boutique d'Arène, Boutique Mystère...")
+    evenement_lie = models.ForeignKey(
+        EvenementBoutiqueModele,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="boutiques_admin",
+        verbose_name="Modèle d'événement JSON lié (optionnel)",
+    )
+    nom_monnaie = models.CharField(max_length=100, default="Jetons d'Arène", help_text="Nom exact de la monnaie dans l'Inventaire")
+    ICONES_CHOICES = [
+        ("🪙", "🪙 Pièce / Jeton"),
+        ("⚔️", "⚔️ Arène / Combat"),
+        ("🛡️", "🛡️ Alliance / Bouclier"),
+        ("🔮", "🔮 Mystère / Divination"),
+        ("👑", "👑 KvK / Royaume"),
+        ("🎟️", "🎟️ Ticket / Événement"),
+        ("💎", "💎 Gemmes / VIP"),
+        ("🏅", "🏅 Médaille / Championnat"),
+        ("⚙️", "⚙️ Fonderie / Engrenage"),
+        ("🧪", "🧪 Alchimie / Atelier"),
+        ("🏴‍☠️", "🏴‍☠️ Buccaneer / Trésor"),
+        ("⛵", "⛵ Voyage of Light"),
+        ("🐻", "🐻 Bear Trap"),
+        ("🏰", "🏰 Truegold / Château"),
+    ]
+
+    icone_monnaie = models.CharField(
+        max_length=15,
+        choices=ICONES_CHOICES,
+        default="🪙",
+        verbose_name="Icône",
+    )
+    ordre = models.PositiveIntegerField(default=1)
+    actif = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["ordre", "nom"]
+        verbose_name = "Boutique & Monnaie"
+        verbose_name_plural = "Gestionnaire des Boutiques & Monnaies"
+
+    def __str__(self):
+        return f"{self.nom} ({self.icone_monnaie} {self.nom_monnaie})"
+
+
+class RessourceBoutiqueEvenement(models.Model):
+    """Article / Ressource achetable dans une boutique avec liaison au calculateur de déficits."""
+    CLES_DEFICIT_CHOICES = [
+        ("", "Aucune (achat libre / événement)"),
+        ("mythic_gear", "mythic_gear — Coffres Équipement Mythique Héros"),
+        ("mithril", "mithril — Mithril (Ascension Red Gear)"),
+        ("hammers", "hammers — Forgehammer (Marteau de Forge)"),
+        ("vision", "vision — Visions d'Artisan (Artisan's Vision)"),
+        ("designs", "designs — Charm Design (Plan de Charme)"),
+        ("threads", "threads — Fils Dorés (Gilded Threads)"),
+        ("secrets", "secrets — Charm Secret (Joyau de Charme)"),
+        ("food", "food — Nourriture de Familier (Pet Food)"),
+        ("adv_marks", "adv_marks — Marques de Dressage Avancées"),
+        ("tp_avance", "tp_avance — Téléporteur Avancé"),
+        ("accel", "accel — Accélérateurs Universels (min)"),
+    ]
+
+    boutique = models.ForeignKey(
+        BoutiqueEvenement,
+        on_delete=models.CASCADE,
+        related_name="ressources",
+    )
+    ordre = models.PositiveIntegerField(default=1)
+    nom_ressource = models.CharField(max_length=150, help_text="Ex: Coffres Équipement Mythique Héros")
+    cle_deficit = models.CharField(
+        max_length=30,
+        choices=CLES_DEFICIT_CHOICES,
+        blank=True,
+        default="",
+        verbose_name="Clé déficit / Inventaire",
+    )
+    quantite_par_achat = models.PositiveIntegerField(
+        default=1,
+        verbose_name="Qté créditée / achat",
+        help_text="Ex: 1 (ou 480 pour un accélérateur 8h = 480 min)",
+    )
+    cout_monnaie = models.PositiveIntegerField(default=1000, verbose_name="Prix unitaire")
+    limite_achat_max = models.PositiveIntegerField(
+        default=1,
+        verbose_name="Limite hebdo / max",
+        help_text="0 = illimité",
+    )
+    score_base = models.PositiveIntegerField(default=80, verbose_name="Priorité (0-100)")
+    condition = models.CharField(max_length=255, blank=True, default="", verbose_name="Condition / Conseil d'achat")
+    disponible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["ordre", "-score_base", "cout_monnaie"]
+        verbose_name = "Ressource disponible"
+        verbose_name_plural = "Ressources disponibles en boutique"
+
+    def __str__(self):
+        return f"{self.nom_ressource} ({self.cout_monnaie} {self.boutique.nom_monnaie})"

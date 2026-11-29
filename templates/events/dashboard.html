@@ -10,11 +10,27 @@
       <h1 class="text-2xl font-bold text-slate-100">🎪 Gestionnaire d'Événements & Boutiques</h1>
       <p class="text-xs text-slate-400 mt-1">Planifiez vos paliers de consommation, vos bons de boutique et le rendement de vos packs.</p>
     </div>
-    <a href="{% url 'events:synergies' %}"
-    class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold transition"
-    style="background-color: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45);">
-    🔀 Matrice Multi-Événements (Où dépenser mes améliorations ?)
-    </a>
+    {% if event_mystic_actif %}
+<a href="{% url 'events:mystic_divination' %}"
+   style="background-color: #6d28d9; color: #ffffff;"
+   class="px-4 py-2 rounded-lg text-xs font-bold hover:opacity-90 border border-purple-400/50">
+  🔮 Simulateur Mystic Divination
+</a>
+{% endif %}
+
+{% if event_roulette_actif %}
+<a href="{% url 'events:hero_roulette' %}"
+   style="background-color: #b45309; color: #ffffff;"
+   class="px-4 py-2 rounded-lg text-xs font-bold hover:opacity-90 border border-amber-400/50">
+  🎡 Simulateur Hero Roulette
+</a>
+{% endif %}
+
+
+    <a href="{% url 'events:synergies' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">
+  🔀 Matrice Multi-Événements
+</a>
+
 
     {% if evenements %}
     <div class="flex flex-wrap gap-2">
@@ -41,6 +57,264 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
+  {% if achats_optimises %}
+      {% if paniers_boutiques %}
+  <div class="p-5 rounded-xl bg-slate-900 border border-emerald-500/40 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-emerald-300">🛒 Panier Optimal par Boutique (Meilleur Rendement)</h2>
+        <p class="text-xs text-slate-400">Ajustez librement les quantités souhaitées : le coût total et le solde restant se recalculent en direct.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {% for p in paniers_boutiques %}
+      <form method="post"
+            data-solde-initial="{{ p.solde_initial }}"
+            data-monnaie="{{ p.boutique.nom_monnaie }}"
+            onsubmit="return confirmerValidationPanier(this);"
+            class="form-panier-boutique p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="valider_panier_boutique">
+        <input type="hidden" name="boutique_id" value="{{ p.boutique.id }}">
+        <input type="hidden" name="nb_lignes" value="{{ p.lignes|length }}">
+
+        <!-- En-tête Boutique & Budget dynamique -->
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <div class="font-bold text-sm text-slate-100">
+            {{ p.boutique.icone_monnaie }} {{ p.boutique.nom }}
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 border border-slate-700 font-semibold">
+              Solde : {{ p.solde_initial|intcomma }}
+            </span>
+            <span class="lbl-reste-panier px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 font-semibold">
+              Reste : {{ p.solde_restant|intcomma }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Tableau des articles avec quantités éditables -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-1.5 px-1.5">Rendement</th>
+                <th class="py-1.5 px-1.5">Article</th>
+                <th class="py-1.5 px-1.5 text-center">Qté à acheter</th>
+                <th class="py-1.5 px-1.5 text-right">Sous-total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              {% for l in p.lignes %}
+              <tr class="ligne-panier {% if not l.achetable_maintenant %}opacity-70{% endif %}">
+                <td class="py-1.5 px-1.5 whitespace-nowrap">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-900 text-amber-200 border border-slate-700">
+                    {{ l.badge_roi }}
+                  </span>
+                </td>
+                <td class="py-1.5 px-1.5">
+                  <div class="font-semibold text-slate-100">
+                    {{ l.ressource.nom_ressource }}
+                    <span class="text-[10px] text-slate-400">({{ l.prix_unitaire|intcomma }}/u)</span>
+                  </div>
+                  <div class="text-[10px] text-slate-400">{{ l.raison }}</div>
+                </td>
+                <td class="py-1.5 px-1.5 text-center whitespace-nowrap">
+                  <input type="hidden" name="res_id_{{ forloop.counter0 }}" value="{{ l.ressource.id }}">
+                  <input type="number"
+                         name="qte_{{ forloop.counter0 }}"
+                         value="{{ l.qte_recommandee }}"
+                         min="0"
+                         {% if l.ressource.limite_achat_max > 0 %}max="{{ l.ressource.limite_achat_max }}"{% endif %}
+                         data-prix="{{ l.prix_unitaire }}"
+                         class="inp-qte-panier w-16 px-1.5 py-1 text-center rounded bg-slate-900 border border-slate-700 text-emerald-300 font-bold focus:border-amber-400 focus:outline-none">
+                  {% if l.ressource.limite_achat_max > 0 %}
+                    <div class="text-[9px] text-slate-500">max {{ l.ressource.limite_achat_max }}</div>
+                  {% endif %}
+                </td>
+                <td class="lbl-sous-total py-1.5 px-1.5 text-right font-semibold text-amber-300 whitespace-nowrap">
+                  {{ l.cout_total|intcomma }}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pied de carte avec total recalculé en temps réel -->
+        <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-400">
+            Total à dépenser :
+            <strong class="lbl-total-panier text-amber-300">{{ p.cout_panier_total|intcomma }}</strong>
+            {{ p.boutique.nom_monnaie }}
+          </span>
+          <button type="submit"
+                  style="background-color: #059669; color: #ffffff;"
+                  class="btn-valider-panier px-3 py-1.5 rounded-lg text-xs font-bold hover:opacity-90 whitespace-nowrap">
+            ✅ Valider ce panier
+          </button>
+        </div>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+
+  <script>
+  function recalculerPanierForm(form) {
+    const soldeInitial = parseInt(form.dataset.soldeInitial || "0", 10);
+    let total = 0;
+
+    form.querySelectorAll(".ligne-panier").forEach(tr => {
+      const inp = tr.querySelector(".inp-qte-panier");
+      const lblSousTotal = tr.querySelector(".lbl-sous-total");
+      if (!inp || !lblSousTotal) return;
+
+      const qte = Math.max(0, parseInt(inp.value || "0", 10));
+      const prix = parseInt(inp.dataset.prix || "0", 10);
+      const sousTotal = qte * prix;
+      total += sousTotal;
+
+      lblSousTotal.textContent = sousTotal.toLocaleString("fr-FR");
+      tr.style.opacity = qte > 0 ? "1" : "0.55";
+    });
+
+    const reste = soldeInitial - total;
+    const lblTotal = form.querySelector(".lbl-total-panier");
+    const lblReste = form.querySelector(".lbl-reste-panier");
+    const btnValider = form.querySelector(".btn-valider-panier");
+
+    if (lblTotal) lblTotal.textContent = total.toLocaleString("fr-FR");
+    if (lblReste) {
+      lblReste.textContent = "Reste : " + reste.toLocaleString("fr-FR");
+      if (reste < 0) {
+        lblReste.className = "lbl-reste-panier px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 font-bold";
+      } else {
+        lblReste.className = "lbl-reste-panier px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-800/60 font-semibold";
+      }
+    }
+
+    if (btnValider) {
+      if (total <= 0 || reste < 0) {
+        btnValider.disabled = true;
+        btnValider.style.opacity = "0.45";
+        btnValider.style.cursor = "not-allowed";
+      } else {
+        btnValider.disabled = false;
+        btnValider.style.opacity = "1";
+        btnValider.style.cursor = "pointer";
+      }
+    }
+  }
+
+  function confirmerValidationPanier(form) {
+    const totalTxt = form.querySelector(".lbl-total-panier")?.textContent || "0";
+    const monnaie = form.dataset.monnaie || "jetons";
+    return confirm(`Confirmer l'achat de ce panier pour ${totalTxt} ${monnaie} ? Votre inventaire sera mis à jour.`);
+  }
+
+  document.querySelectorAll(".form-panier-boutique").forEach(form => {
+    form.querySelectorAll(".inp-qte-panier").forEach(inp => {
+      inp.addEventListener("input", () => recalculerPanierForm(form));
+    });
+    recalculerPanierForm(form);
+  });
+  </script>
+  {% endif %}
+
+
+  <div class="p-5 rounded-xl bg-slate-900 border border-rose-500/40 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-amber-300">🔥 Plan d'Achat Urgent — Optimisation de Progression</h2>
+        <p class="text-xs text-slate-400">Affiche uniquement les ressources prioritaires manquantes, filtrables par boutique.</p>
+      </div>
+
+      <!-- Boutons de filtre par Boutique -->
+      <div class="flex flex-wrap gap-1.5 text-[11px]" id="filtreBoutiqueAchats">
+        <button type="button" data-boutique="ALL" style="background-color:#f59e0b;color:#0f172a;"
+                class="btn-boutique-achat px-2.5 py-1 rounded font-bold">
+          Toutes les boutiques ({{ achats_optimises|length }})
+        </button>
+        {% for b in boutiques_urgentes %}
+        <button type="button" data-boutique="{{ b.nom }}"
+                style="background-color:#1e293b;color:#cbd5e1;"
+                class="btn-boutique-achat px-2.5 py-1 rounded hover:opacity-90">
+          {{ b.icone_monnaie }} {{ b.nom }}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="overflow-x-auto max-h-96 overflow-y-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="sticky top-0 bg-slate-900">
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2 px-2">Statut</th>
+            <th class="py-2 px-2">Ressource à acheter</th>
+            <th class="py-2 px-2">Pilier</th>
+            <th class="py-2 px-2">Boutique</th>
+            <th class="py-2 px-2">Prix</th>
+            <th class="py-2 px-2">Solde → Achetable</th>
+            <th class="py-2 px-2">Conseil / Goulot</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/70">
+          {% for item in achats_optimises %}
+          <tr data-boutique="{{ item.boutique.nom }}" class="row-achat {% if item.achetables > 0 %}bg-emerald-950/15{% endif %}">
+            <td class="py-2 px-2 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800">
+                🔥 Urgent
+              </span>
+            </td>
+            <td class="py-2 px-2 font-bold text-slate-100">
+              {{ item.ressource.nom_ressource }}
+              {% if item.ressource.quantite_par_achat > 1 %}
+                <span class="text-[10px] text-slate-400">(×{{ item.ressource.quantite_par_achat }})</span>
+              {% endif %}
+            </td>
+            <td class="py-2 px-2 text-slate-300 whitespace-nowrap">{{ item.categorie_label }}</td>
+            <td class="py-2 px-2 text-slate-200 whitespace-nowrap">
+              {{ item.boutique.icone_monnaie }} {{ item.boutique.nom }}
+            </td>
+            <td class="py-2 px-2 text-amber-300 font-semibold whitespace-nowrap">
+              {{ item.ressource.cout_monnaie|intcomma }}
+            </td>
+            <td class="py-2 px-2 whitespace-nowrap">
+              <span class="text-slate-400">{{ item.solde_dispo|intcomma }}</span> →
+              <span class="font-bold {% if item.achetables > 0 %}text-emerald-300{% else %}text-slate-500{% endif %}">
+                {{ item.achetables }}
+              </span>
+            </td>
+            <td class="py-2 px-2 text-[11px] text-slate-400">{{ item.sous_titre }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+  document.querySelectorAll(".btn-boutique-achat").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const boutiqueCible = btn.dataset.boutique;
+      document.querySelectorAll(".btn-boutique-achat").forEach(b => {
+        b.style.backgroundColor = "#1e293b";
+        b.style.color = "#cbd5e1";
+        b.classList.remove("font-bold");
+      });
+      btn.style.backgroundColor = "#f59e0b";
+      btn.style.color = "#0f172a";
+      btn.classList.add("font-bold");
+
+      document.querySelectorAll(".row-achat").forEach(tr => {
+        const bNom = tr.dataset.boutique || "";
+        tr.style.display = (boutiqueCible === "ALL" || bNom === boutiqueCible) ? "" : "none";
+      });
+    });
+  });
+  </script>
   {% endif %}
 
   {% if not event_actif %}
@@ -239,6 +513,72 @@
   </form>
 
   {% endif %}
+
+    {% if boutiques_permanentes %}
+  <div class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-lg font-bold text-amber-300">🏪 Boutiques & Calculateur d'Achats</h2>
+        <p class="text-xs text-slate-400">Calculé automatiquement d'après vos soldes de monnaies enregistrés dans l'Inventaire.</p>
+      </div>
+      {% if est_officier %}
+      <a href="/admin/events/boutiqueevenement/" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+        ⚙️ Gérer les boutiques (Admin)
+      </a>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {% for entry in boutiques_permanentes %}
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <span class="font-bold text-sm text-slate-100">{{ entry.boutique.icone_monnaie }} {{ entry.boutique.nom }}</span>
+          <span class="px-2.5 py-1 rounded text-xs font-semibold bg-slate-950 text-amber-300 border border-slate-700">
+            Solde ({{ entry.boutique.nom_monnaie }}) : {{ entry.solde_joueur|intcomma }}
+          </span>
+        </div>
+
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="sticky top-0 bg-slate-900">
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-1.5 px-2">Ressource</th>
+                <th class="py-1.5 px-2">Prix</th>
+                <th class="py-1.5 px-2">Limite</th>
+                <th class="py-1.5 px-2 text-right">Achetable</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              {% for art in entry.articles %}
+              <tr>
+                <td class="py-1.5 px-2 font-medium text-slate-200">
+                  {{ art.obj.nom_ressource }}
+                  {% if art.obj.quantite_par_achat > 1 %}
+                    <span class="text-[10px] text-slate-400">(×{{ art.obj.quantite_par_achat }})</span>
+                  {% endif %}
+                </td>
+                <td class="py-1.5 px-2 text-amber-300 font-semibold">{{ art.obj.cout_monnaie|intcomma }}</td>
+                <td class="py-1.5 px-2 text-slate-400">
+                  {% if art.obj.limite_achat_max > 0 %}{{ art.obj.limite_achat_max }}{% else %}∞{% endif %}
+                </td>
+                <td class="py-1.5 px-2 text-right font-bold {% if art.achetables > 0 %}text-emerald-300{% else %}text-slate-500{% endif %}">
+                  {{ art.achetables }}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="py-3 text-center text-slate-500 italic">Aucune ressource configurée dans cette boutique.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
 </div>
 
 <!-- ============================================================ -->

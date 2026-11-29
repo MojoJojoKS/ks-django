@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Hero Roulette (Lucky Wheel) — KingTrack{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+  <!-- En-tête -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <p class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">
+        Événement Héros (3 jours) · Synchronisé KvK Jour 2 & Strongest Governor
+      </p>
+      <h1 class="text-2xl font-bold text-slate-100">🎡 Hero Roulette — Stratégie & Calculateur de Gemmes</h1>
+      <p class="text-xs text-slate-400 mt-0.5">
+        Héros vedette actuel (Gen {{ sim.gen_serveur }}) : <strong class="text-amber-300">{{ sim.hero_vedette }}</strong>
+      </p>
+    </div>
+    <a href="{% url 'events:dashboard' %}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+      ← Retour aux Événements
+    </a>
+  </div>
+
+  <!-- Verdict Stratégique -->
+  <div class="p-4 rounded-xl bg-slate-900 border border-amber-500/50 text-xs text-amber-200 font-medium">
+    {{ sim.verdict }}
+  </div>
+
+  <!-- Simulateur de Tirages & Coût en Gemmes -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+    <form method="post" class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3 text-xs">
+      {% csrf_token %}
+      <h2 class="text-sm font-bold text-slate-100 border-b border-slate-800 pb-2">⚙️ Paramètres de Simulation</h2>
+
+      <div>
+        <label class="block text-slate-400 mb-1">Gemmes disponibles (Inventaire : {{ sim.gemmes_dispo|intcomma }})</label>
+        <input type="number" name="gemmes_dispo" value="{{ sim.gemmes_dispo }}" min="0"
+               class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700 text-amber-300 font-bold">
+      </div>
+
+      <div>
+        <label class="block text-slate-400 mb-1">Objectif de tirages (Spins)</label>
+        <select name="nb_spins_cible" class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <option value="5" {% if sim.nb_spins_cible == 5 %}selected{% endif %}>5 tirages (Coffre 1)</option>
+          <option value="15" {% if sim.nb_spins_cible == 15 %}selected{% endif %}>15 tirages (Coffre 2)</option>
+          <option value="35" {% if sim.nb_spins_cible == 35 %}selected{% endif %}>35 tirages (Palier F2P standard)</option>
+          <option value="70" {% if sim.nb_spins_cible == 70 %}selected{% endif %}>70 tirages (Palier intermédiaire)</option>
+          <option value="120" {% if sim.nb_spins_cible == 120 %}selected{% endif %}>120 tirages (Palier Max · 115 éclats garantis)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-slate-400 mb-1">Tirages gratuits quotidiens utilisés (0 à 3)</label>
+        <input type="number" name="jours_gratuits" value="3" min="0" max="3"
+               class="w-full px-3 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100">
+      </div>
+
+      <button type="submit" style="background-color: #f59e0b; color: #0f172a;"
+              class="w-full py-2 rounded-lg font-bold hover:opacity-90">
+        🔄 Calculer mon budget Roue
+      </button>
+    </form>
+
+    <!-- Résultats détaillés -->
+    <div class="lg:col-span-2 space-y-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+          <div class="text-[11px] text-slate-400">Coût optimal (packs ×10)</div>
+          <div class="text-lg font-bold {% if sim.faisable_cible %}text-emerald-300{% else %}text-rose-400{% endif %}">
+            {{ sim.cout_cible|intcomma }} 💎
+          </div>
+          <div class="text-[10px] text-slate-500">Max possible : {{ sim.max_spins_financables }} spins</div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+          <div class="text-[11px] text-slate-400">Éclats Coffres Garantis</div>
+          <div class="text-lg font-bold text-amber-300">{{ sim.eclats_coffres_cible }}</div>
+          <div class="text-[10px] text-slate-500">100 % assurés</div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+          <div class="text-[11px] text-slate-400">Total Éclats Estimés</div>
+          <div class="text-lg font-bold text-sky-300">~{{ sim.total_eclats_gagnes }}</div>
+          <div class="text-[10px] text-slate-500">+~{{ sim.eclats_roue_estimes }} sur la roue</div>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-900 border border-slate-800">
+          <div class="text-[11px] text-slate-400">Points KvK Jour 2</div>
+          <div class="text-lg font-bold text-purple-300">+{{ sim.points_kvk_j2|intcomma }}</div>
+          <div class="text-[10px] text-slate-500">8 000 pts / tirage</div>
+        </div>
+      </div>
+
+      <!-- Tableau des 5 Paliers de Coffres -->
+      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+        <h3 class="text-sm font-bold text-slate-100">🎁 Paliers de Coffres Garantis (Lucky Wheel)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-2 px-2">Palier</th>
+                <th class="py-2 px-2">Tirages</th>
+                <th class="py-2 px-2">Éclats du coffre</th>
+                <th class="py-2 px-2">Coût minimal en gemmes</th>
+                <th class="py-2 px-2 text-right">Statut</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              {% for p in sim.paliers %}
+              <tr class="{% if p.selectionne %}bg-amber-950/20{% endif %}">
+                <td class="py-2 px-2 font-semibold text-slate-200">{{ p.label }}</td>
+                <td class="py-2 px-2 text-slate-300">{{ p.spins }} spins</td>
+                <td class="py-2 px-2 font-bold text-amber-300">+{{ p.eclats_garantis }} éclats</td>
+                <td class="py-2 px-2 text-sky-300">{{ p.cout_gemmes|intcomma }} 💎</td>
+                <td class="py-2 px-2 text-right font-bold">
+                  {% if p.faisable %}
+                    <span class="text-emerald-300">✅ Finançable</span>
+                  {% else %}
+                    <span class="text-rose-400">Manque {{ p.manque_gemmes|intcomma }} 💎</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Règles d'Or du Guide 2026 -->
+      <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5 text-xs text-slate-300">
+        <div class="font-bold text-amber-300">📌 Règles d'optimisation (Hero Roulette 2026) :</div>
+        <ul class="list-disc list-inside space-y-1 text-slate-400">
+          <li><strong>Toujours acheter par lots de 10 tirages (13 500 💎)</strong> après le tirage gratuit quotidien : vous économisez 1 500 gemmes par pack (-10 %).</li>
+          <li><strong>Synchronisez vos tirages avec le Jour 2 du KvK Prep</strong> (8 000 pts/tirage) ou le jour Héros du <em>Strongest Governor</em>.</li>
+          <li><strong>N'utilisez jamais de gemmes sur la Roue si vous n'atteignez pas au moins 35 tirages</strong> : gardez votre stock pour la prochaine rotation.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

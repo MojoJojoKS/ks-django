@@ -87,6 +87,62 @@
             <div class="text-[11px] text-slate-400">{{ stocks.accel_const|intcomma }} minutes</div>
         </div>
     </div>
+  {% if bilan.plan_pre30 and not bilan.plan_pre30.est_tc30 %}
+  <div class="p-4 rounded-xl bg-slate-900 border border-amber-500/50 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <span class="text-[11px] uppercase tracking-wider text-amber-400 font-semibold">👑 Règle d'Or : Town Center is King</span>
+        <h2 class="text-base font-bold text-slate-100">
+          Feuille de Route vers Centre-Ville Niv. {{ bilan.plan_pre30.tc_cible }} (Actuel : TC {{ bilan.plan_pre30.tc_actuel }})
+        </h2>
+      </div>
+      <span class="px-3 py-1 rounded-lg text-xs font-semibold bg-slate-950 border border-slate-800 text-sky-300">
+        💡 {{ bilan.plan_pre30.conseil_queue }}
+      </span>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="border-b border-slate-800 text-slate-400">
+            <th class="py-2 px-2">#</th>
+            <th class="py-2 px-2">Tier Guide</th>
+            <th class="py-2 px-2">Bâtiment</th>
+            <th class="py-2 px-2">Action</th>
+            <th class="py-2 px-2">Impact</th>
+            <th class="py-2 px-2 text-right">Statut</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800/70">
+          {% for step in bilan.plan_pre30.ordre_pre30 %}
+          <tr class="{% if 'Bloqueur' in step.tier %}bg-rose-950/15{% endif %}">
+            <td class="py-2 px-2 font-bold text-amber-300">{{ step.priorite }}</td>
+            <td class="py-2 px-2 font-semibold text-slate-200 whitespace-nowrap">{{ step.tier }}</td>
+            <td class="py-2 px-2 font-bold text-slate-100">{{ step.batiment }}</td>
+            <td class="py-2 px-2 text-emerald-300 font-medium">{{ step.action }}</td>
+            <td class="py-2 px-2 text-slate-300">{{ step.raison }}</td>
+            <td class="py-2 px-2 text-right font-semibold text-amber-300 whitespace-nowrap">
+                {{ step.statut }}
+                <form method="post" class="inline">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upgrade_batiment_step">
+                <input type="hidden" name="batiment_nom" value="{{ r.batiment }}">
+                <input type="hidden" name="cout_tg" value="{{ r.cout_tg|default:0 }}">
+                <input type="hidden" name="cout_ttg" value="{{ r.cout_ttg|default:0 }}">
+                <button type="submit" style="background-color: #0284c7; color: #ffffff;"
+                        class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold hover:opacity-90">
+                    ✅ Valider
+                </button>
+                </form>
+
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
 
     <!-- Mini-éditeur rapide des stocks en sac -->
     <details class="card-surface rounded-2xl p-4 text-xs border-slate-800">
@@ -100,7 +156,7 @@
             <div><label class="block text-slate-400 mb-1">Tempered TG</label><input type="number" name="tempered_tg" value="{{ stocks.tempered_tg }}" min="0" class="w-full"></div>
             <div><label class="block text-slate-400 mb-1">Truegold Dust</label><input type="number" name="truegold_dust" value="{{ stocks.truegold_dust }}" min="0" class="w-full"></div>
             <div><label class="block text-slate-400 mb-1">Accél. Const. (min)</label><input type="number" name="accel_const" value="{{ stocks.accel_const }}" min="0" class="w-full"></div>
-            <button type="submit" class="py-2 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold">💾 Enregistrer</button>
+            <button type="submit" style="background-color: #059669; color: #ffffff;" class="py-2 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold">💾 Enregistrer</button>
         </form>
     </details>
 
@@ -121,6 +177,26 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             {% for b in bilan.fiches %}
+            <div class="p-3.5 rounded-xl bg-slate-950 border {% if b.est_bloqueur_tc %}border-rose-500/70{% elif 'S-Tier' in b.tier_guide %}border-amber-500/40{% else %}border-slate-800{% endif %} space-y-2">
+  <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
+    <span class="px-2 py-0.5 rounded font-bold {% if 'S-Tier' in b.tier_guide %}bg-amber-950 text-amber-300 border border-amber-700/60{% elif 'A-Tier' in b.tier_guide %}bg-sky-950 text-sky-300 border border-sky-800/60{% else %}bg-slate-800 text-slate-300{% endif %}">
+      {{ b.tier_guide }}
+    </span>
+    <div class="flex items-center gap-1">
+      {% if b.est_bloqueur_tc %}
+        <span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 font-bold">🔥 Bloqueur TC</span>
+      {% endif %}
+      {% if b.est_phase_tg and b.tg > 0 %}
+        <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold">TG {{ b.tg }}</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="font-bold text-sm text-slate-100">{{ b.nom }}</div>
+  <p class="text-[11px] text-slate-400 leading-snug">{{ b.conseil_guide }}</p>
+  <!-- Gardez ici vos inputs Niveau (1-30) et Palier TG (0-8) existants -->
+</div>
+
             <div class="p-4 rounded-xl bg-[#141A27] border {% if b.tier_prio == 'S' %}border-amber-400/50{% else %}border-slate-800{% endif %} space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 font-extrabold text-[10px]">Tier {{ b.tier_prio }}</span>
@@ -191,7 +267,21 @@
                         <td class="py-3 pr-4 font-bold text-white">{{ r.batiment }} <span class="text-amber-400">(Tier {{ r.tier }})</span></td>
                         <td class="py-3 pr-4 text-slate-200">{{ r.action }}</td>
                         <td class="py-3 pr-4 font-bold text-amber-400">{{ r.cout }}</td>
-                        <td class="py-3 font-bold text-emerald-400">{{ r.statut }}</td>
+                        <td class="py-3 font-bold text-emerald-400">
+                            {{ r.statut }}
+                        <form method="post" class="inline">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="upgrade_batiment_step">
+                        <input type="hidden" name="batiment_nom" value="{{ r.batiment }}">
+                        <input type="hidden" name="cout_tg" value="{{ r.cout_tg|default:0 }}">
+                        <input type="hidden" name="cout_ttg" value="{{ r.cout_ttg|default:0 }}">
+                        <button type="submit" style="background-color: #0284c7; color: #ffffff;"
+                                class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold hover:opacity-90">
+                            ✅ Valider
+                        </button>
+                        </form>
+
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>

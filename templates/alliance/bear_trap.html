@@ -11,6 +11,10 @@
     <a href="{% url 'accounts:officier' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
       ← Retour QG Officiers
     </a>
+    <a href="{% url 'alliance:bear_trap_planner' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-purple-600 hover:bg-purple-500 text-white">
+  🗺️ Planificateur Ruche (Hive)
+</a>
+
   </div>
 
   {% if messages %}
@@ -247,6 +251,138 @@
       </div>
     </div>
   </div>
+
+  <!-- Section 3.5 : Historique & Modification d'une Session Bear Trap -->
+  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-base font-bold text-slate-100">✏️ Historique & Modification des Sessions Bear Trap</h2>
+        <p class="text-xs text-slate-400">Sélectionnez une session passée pour corriger sa date, le numéro de piège, les dégâts ou ajouter un joueur oublié.</p>
+      </div>
+    </div>
+
+    {% if sessions_bear %}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+
+      <!-- Liste des sessions enregistrées -->
+      <div class="space-y-1.5 max-h-[520px] overflow-y-auto pr-1">
+        {% for s in sessions_bear %}
+        <a href="?window={{ fenetre }}&edit_session={{ s.id }}"
+           class="block p-3 rounded-lg border transition text-xs {% if session_selectionnee and session_selectionnee.id == s.id %}bg-amber-950/30 border-amber-500 text-amber-200{% else %}bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600{% endif %}">
+          <div class="flex items-center justify-between font-bold">
+            <span>{{ s.titre }}</span>
+            <span class="text-[11px] text-slate-400">{{ s.nb_participants }} joueurs</span>
+          </div>
+          <div class="text-[11px] text-emerald-300 mt-0.5">
+            Total dégâts : {{ s.total_degats|default:0|floatformat:0 }}
+          </div>
+        </a>
+        {% endfor %}
+      </div>
+
+      <!-- Éditeur de la session sélectionnée -->
+      {% if session_selectionnee %}
+      <div class="lg:col-span-2 p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-4">
+
+        <!-- Formulaire 1 : Modifier Date / Piège ou Supprimer la session -->
+        <div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-slate-800">
+          <form method="post" class="flex flex-wrap items-end gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="modifier_meta_session">
+            <input type="hidden" name="event_id" value="{{ session_selectionnee.id }}">
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Date</label>
+              <input type="date" name="event_date" value="{{ session_selectionnee.date_event|date:'Y-m-d' }}"
+                     class="px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+            </div>
+            <div>
+              <label class="block text-[10px] text-slate-400 mb-1">Piège</label>
+              <select name="trap_label" class="px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
+                <option value="Bear Trap 1" {% if "Trap 1" in session_selectionnee.titre %}selected{% endif %}>Bear Trap 1</option>
+                <option value="Bear Trap 2" {% if "Trap 2" in session_selectionnee.titre %}selected{% endif %}>Bear Trap 2</option>
+              </select>
+            </div>
+            <button type="submit" class="px-3 py-1.5 rounded text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white">
+              Mettre à jour l'en-tête
+            </button>
+          </form>
+
+          <form method="post" onsubmit="return confirm('Supprimer définitivement cette session Bear Trap et tous ses scores ?');">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="supprimer_session_bear">
+            <input type="hidden" name="event_id" value="{{ session_selectionnee.id }}">
+            <button type="submit" class="px-3 py-1.5 rounded text-xs font-semibold bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800">
+              🗑 Supprimer la session
+            </button>
+          </form>
+        </div>
+
+        <!-- Formulaire 2 : Modifier les scores individuels & Ajouter un joueur -->
+        <form method="post" class="space-y-3">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="sauvegarder_edition_session">
+          <input type="hidden" name="event_id" value="{{ session_selectionnee.id }}">
+          <input type="hidden" name="nb_lignes_edit" value="{{ participations_edit|length }}">
+
+          <div class="overflow-x-auto max-h-96 overflow-y-auto border border-slate-800 rounded-lg">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 bg-slate-900">
+                <tr class="border-b border-slate-800 text-slate-400">
+                  <th class="py-1.5 px-2">#</th>
+                  <th class="py-1.5 px-2">Joueur</th>
+                  <th class="py-1.5 px-2">Dégâts enregistrés</th>
+                  <th class="py-1.5 px-2 text-center">Retirer</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                {% for p in participations_edit %}
+                <tr>
+                  <td class="py-1.5 px-2 text-slate-500">{{ forloop.counter }}</td>
+                  <td class="py-1.5 px-2 font-semibold text-slate-200">{{ p.joueur.pseudo_jeu }}</td>
+                  <td class="py-1.5 px-2">
+                    <input type="hidden" name="part_id_{{ forloop.counter0 }}" value="{{ p.id }}">
+                    <input type="number" name="edit_dmg_{{ forloop.counter0 }}" value="{{ p.score_degats }}"
+                           class="w-40 px-2 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-emerald-300 font-semibold">
+                  </td>
+                  <td class="py-1.5 px-2 text-center">
+                    <input type="checkbox" name="del_part_{{ forloop.counter0 }}" title="Marquer absent / retirer le score" class="rounded bg-slate-900 border-slate-700">
+                  </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="py-3 text-center text-slate-500 italic">Aucun score enregistré sur cette session.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Ajouter un participant oublié -->
+          <div class="p-2.5 rounded-lg bg-slate-900 border border-slate-800 flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-slate-400 font-semibold">➕ Ajouter un joueur :</span>
+            <select name="ajout_joueur_id" class="px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100">
+              <option value="">-- Sélectionner un membre --</option>
+              {% for j in joueurs_non_presents %}
+              <option value="{{ j.id }}">{{ j.pseudo_jeu }}</option>
+              {% endfor %}
+            </select>
+            <input type="number" name="ajout_damage" min="0" placeholder="Dégâts..." class="w-36 px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="px-4 py-2 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+              💾 Enregistrer les modifications
+            </button>
+          </div>
+        </form>
+
+      </div>
+      {% endif %}
+
+    </div>
+    {% else %}
+    <p class="text-xs text-slate-500 italic">Aucune session Bear Trap enregistrée pour le moment.</p>
+    {% endif %}
+  </div>
+
 
   <!-- Section 4 : Gestion des Alias OCR -->
   <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">

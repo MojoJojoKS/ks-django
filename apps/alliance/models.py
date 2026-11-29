@@ -238,3 +238,18 @@ class AliasJoueurAlliance(models.Model):
     def __str__(self):
         return f"{self.alias} → {self.joueur.pseudo_jeu}"
 
+class PlanBearTrap(models.Model):
+    nom = models.CharField(max_length=100, default="Plan Officiel Bear Trap")
+    largeur_grille = models.PositiveIntegerField(default=44)
+    hauteur_grille = models.PositiveIntegerField(default=44)
+    origine_x = models.IntegerField(default=500, help_text="Coordonnée X en jeu du bord gauche")
+    origine_y = models.IntegerField(default=500, help_text="Coordonnée Y en jeu du bord haut")
+    layout_json = models.JSONField(default=dict, blank=True)
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Plan de placement Bear Trap"
+        verbose_name_plural = "Plans de placement Bear Trap"
+
+    def __str__(self):
+        return f"{self.nom} ({self.largeur_grille}x{self.hauteur_grille})"

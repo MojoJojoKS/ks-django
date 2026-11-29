@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -20,20 +21,26 @@ from core.gear_engine import (
 )
 from core.mystic_divination_engine import analyser_plateau_mystic_divination
 from core.kvk_engine import JOURS_KVK_PREP, simuler_points_kvk_joueur
+from core.hero_engine import CATALOGUE_37_HEROS
+
 from core.mobilisation_engine import (
     INDEX_MISSIONS,
     MAPPING_DEDUCTION_INVENTAIRE,
     extraire_stocks_mobilisation,
     planifier_mobilisation,
 )
+
 from .models import (
+    BoutiqueEvenement,
     Evenement,
     EvenementAlliance,
     EvenementBoutiqueModele,
     ModeleEvenement,
     ProgressionEvenementJoueur,
+    RessourceBoutiqueEvenement,
     SuiviMobilisationAlliance,
 )
+
 
 
 def _est_officier(user):
@@ -128,6 +135,141 @@ def _extraire_plan_avancement_joueur(user, inv_dict: dict) -> tuple[dict, dict]:
 
     return besoins, details
 
+def _calculer_paniers_rendement_boutiques(user, inv_dict: dict, achats_urgents: list[dict]) -> list[dict]:
+    """
+    Calcule le panier d'achat optimal par boutique en allouant le solde réel du joueur
+    sur les articles offrant le meilleur rendement (remises, goulots prioritaires, coût/impact).
+    """
+    cles_urgentes = {item["cle"] for item in achats_urgents}
+    raisons_urgentes = {item["cle"]: item["sous_titre"] for item in achats_urgents}
+
+    paniers = []
+    boutiques = BoutiqueEvenement.objects.filter(actif=True).prefetch_related("ressources").order_by("ordre", "nom")
+
+    for b in boutiques:
+        solde_initial = int(inv_dict.get(b.nom_monnaie, 0))
+        solde_restant = solde_initial
+        offres_evaluees = []
+
+        for r in b.ressources.filter(disponible=True):
+            prix = max(1, int(r.cout_monnaie))
+            cle = _deduire_cle_ressource_boutique(r)
+            cond_low = (r.condition or "").lower()
+            nom_low = r.nom_ressource.lower()
+
+            # Détection des remises exceptionnelles (-87%, -70%, -50%, offre du jour)
+            est_promo = any(tag in cond_low or tag in nom_low for tag in ("-87", "-70", "-50", "offre du jour", "quotidienne"))
+            est_urgent = cle in cles_urgentes
+
+            # Indice de rendement : priorité aux promos, puis aux goulots urgents, puis au score de base
+            rendement_score = (
+                int(r.score_base)
+                + (40 if est_promo else 0)
+                + (25 if est_urgent else 0)
+            )
+
+            if est_promo:
+                badge_roi = "💎 Promo / Rendement Max"
+            elif est_urgent:
+                badge_roi = "🔥 Goulot Prioritaire"
+            elif r.score_base >= 85:
+                badge_roi = "⭐ Très Rentable"
+            else:
+                badge_roi = "👍 Standard"
+
+            offres_evaluees.append({
+                "ressource": r,
+                "cle": cle,
+                "prix": prix,
+                "limite": int(r.limite_achat_max or 0),
+                "rendement_score": rendement_score,
+                "badge_roi": badge_roi,
+                "raison": raisons_urgentes.get(cle) or r.condition or "Optimisation de stock",
+            })
+
+        # Tri par meilleur rendement décroissant, puis prix croissant
+        offres_evaluees.sort(key=lambda x: (-x["rendement_score"], x["prix"]))
+
+        lignes_panier = []
+        cout_panier_total = 0
+
+        for off in offres_evaluees:
+            # On n'achète dans le panier automatique que les offres rentables (promo, urgent ou score >= 80)
+            if off["rendement_score"] < 80:
+                continue
+
+            max_achetable_solde = solde_restant // off["prix"]
+            if off["limite"] > 0:
+                qte_achat = min(max_achetable_solde, off["limite"])
+            else:
+                # Si pas de limite fixe, on plafonne à 10 lots pour répartir le budget
+                qte_achat = min(max_achetable_solde, 10)
+
+            cout_ligne = qte_achat * off["prix"]
+            solde_restant -= cout_ligne
+            cout_panier_total += cout_ligne
+
+            lignes_panier.append({
+                "ressource": off["ressource"],
+                "badge_roi": off["badge_roi"],
+                "prix_unitaire": off["prix"],
+                "qte_recommandee": qte_achat,
+                "cout_total": cout_ligne,
+                "raison": off["raison"],
+                "achetable_maintenant": qte_achat > 0,
+            })
+
+        if lignes_panier:
+            paniers.append({
+                "boutique": b,
+                "solde_initial": solde_initial,
+                "cout_panier_total": cout_panier_total,
+                "solde_restant": solde_restant,
+                "lignes": lignes_panier,
+            })
+
+    return paniers
+
+MAP_CLE_VERS_INVENTAIRE = {
+    "mythic_gear": ("Coffres Équipement Mythique Héros", "Équipement"),
+    "mithril": ("Mithril (Ascension Red Gear)", "Équipement"),
+    "hammers": ("Forgehammer (Marteau de Forge)", "Équipement"),
+    "vision": ("Visions d'Artisan (Artisan's Vision)", "Équipement"),
+    "threads": ("Fils Dorés (Gilded Threads)", "Équipement"),
+    "satin": ("Satin (Matériau Équipement)", "Équipement"),
+    "designs": ("Charm Design (Plan de Charme)", "Équipement"),
+    "secrets": ("Charm Secret (Joyau de Charme)", "Équipement"),
+    "hero_shards": ("Éclats Héros Mythique (Or)", "Héros & Éclats"),
+    "truegold": ("Truegold (Or Pur)", "Bâtiments & Truegold"),
+    "masters": ("Emblèmes d'Affinité Génériques", "Experts / Maîtres"),
+    "food": ("Nourriture de Familier (Pet Food)", "Familiers (Pets)"),
+    "adv_marks": ("Marques de Dressage Avancées (Advanced Marks)", "Familiers (Pets)"),
+    "tp_avance": ("Téléporteur Avancé", "Tactique & Divers"),
+    "accel": ("Accélérateurs Universels (min)", "Accélérateurs"),
+}
+
+
+def _crediter_ressource_inventaire(user, ressource_obj, nb_achats: int):
+    """Crédite dans l'Inventaire du joueur la quantité achetée pour une ressource de boutique."""
+    if nb_achats <= 0:
+        return
+    qte_totale = nb_achats * max(1, int(ressource_obj.quantite_par_achat or 1))
+    cle = _deduire_cle_ressource_boutique(ressource_obj)
+
+    if cle in MAP_CLE_VERS_INVENTAIRE:
+        nom_inv, cat_inv = MAP_CLE_VERS_INVENTAIRE[cle]
+    else:
+        nom_inv = ressource_obj.nom_ressource.strip()
+        cat_inv = "Tactique & Divers"
+
+    inv_item, _ = InventaireItem.objects.get_or_create(
+        joueur=user,
+        item=nom_inv,
+        defaults={"categorie": cat_inv, "stock_actuel": 0},
+    )
+    inv_item.stock_actuel += qte_totale
+    inv_item.save(update_fields=["stock_actuel"])
+
 
 @login_required
 def dashboard_evenements(request):
@@ -155,6 +297,46 @@ def dashboard_evenements(request):
         it.item: it.stock_actuel
         for it in InventaireItem.objects.filter(joueur=request.user)
     }
+    
+    if request.method == "POST" and request.POST.get("action") == "valider_panier_boutique":
+        boutique_id = request.POST.get("boutique_id")
+        boutique = BoutiqueEvenement.objects.filter(id=boutique_id, actif=True).first()
+        if boutique:
+            inv_monnaie = InventaireItem.objects.filter(
+                joueur=request.user,
+                item=boutique.nom_monnaie,
+            ).first()
+            solde_actuel = int(inv_monnaie.stock_actuel) if inv_monnaie else 0
+
+            nb_lignes = int(request.POST.get("nb_lignes") or 0)
+            cout_total = 0
+            achats_a_crediter = []
+
+            for i in range(nb_lignes):
+                res_id = request.POST.get(f"res_id_{i}")
+                qte = max(0, int(request.POST.get(f"qte_{i}") or 0))
+                if not res_id or qte <= 0:
+                    continue
+                res_obj = RessourceBoutiqueEvenement.objects.filter(id=res_id, boutique=boutique).first()
+                if not res_obj:
+                    continue
+                cout_ligne = qte * max(1, int(res_obj.cout_monnaie))
+                if cout_total + cout_ligne <= solde_actuel:
+                    cout_total += cout_ligne
+                    achats_a_crediter.append((res_obj, qte))
+
+            if achats_a_crediter and inv_monnaie:
+                inv_monnaie.stock_actuel = max(0, solde_actuel - cout_total)
+                inv_monnaie.save(update_fields=["stock_actuel"])
+                for res_obj, qte in achats_a_crediter:
+                    _crediter_ressource_inventaire(request.user, res_obj, qte)
+                messages.success(
+                    request,
+                    f"✅ Panier {boutique.nom} validé : -{cout_total:,} {boutique.nom_monnaie} débités et ressources ajoutées à votre Inventaire !",
+                )
+            else:
+                messages.warning(request, f"⚠️ Solde de {boutique.nom_monnaie} insuffisant pour valider ce panier.")
+        return redirect("events:dashboard")
 
     contexte = {
         "est_officier": _est_officier(request.user),
@@ -245,7 +427,43 @@ def dashboard_evenements(request):
             "solde_monnaie_boutique": inv_monnaie.stock_actuel,
         })
 
+# 4. Boutiques permanentes & d'événements gérées dans l'Admin (Trial, Tidal, Swordland, Arène, etc.)
+    boutiques_permanentes = []
+    for b in BoutiqueEvenement.objects.filter(actif=True).prefetch_related("ressources").order_by("ordre", "nom"):
+        solde_joueur = inv_dict.get(b.nom_monnaie, 0)
+        articles = []
+        for r in b.ressources.filter(disponible=True).order_by("ordre", "-score_base"):
+            prix = max(1, r.cout_monnaie)
+            max_par_solde = solde_joueur // prix
+            achetables = min(max_par_solde, r.limite_achat_max) if r.limite_achat_max > 0 else max_par_solde
+            articles.append({
+                "obj": r,
+                "achetables": achetables,
+                "cout_max_limite": prix * r.limite_achat_max if r.limite_achat_max > 0 else None,
+            })
+        boutiques_permanentes.append({
+            "boutique": b,
+            "solde_joueur": solde_joueur,
+            "articles": articles,
+        })
+
+    achats_urgents = _calculer_achats_optimises_joueur(request.user, inv_dict)
+    boutiques_urgentes = []
+    boutiques_vues = set()
+    for item in achats_urgents:
+        b = item["boutique"]
+        if b.id not in boutiques_vues:
+            boutiques_vues.add(b.id)
+            boutiques_urgentes.append(b)
+
+    contexte["achats_optimises"] = achats_urgents
+    contexte["boutiques_urgentes"] = boutiques_urgentes
+    contexte["paniers_boutiques"] = _calculer_paniers_rendement_boutiques(
+        request.user, inv_dict, achats_urgents
+    )
+
     return render(request, "events/dashboard.html", contexte)
+
 
 
 @login_required
@@ -466,30 +684,430 @@ def instancier_modele_evenement(request, modele_id: int):
     messages.success(request, f"🎯 Événement « {evt.nom} » ajouté à votre suivi personnel !")
     return redirect("events:centre_evenements")
 
+def _formater_duree_heures(minutes: int) -> str:
+    heures = max(0, int(minutes)) // 60
+    jours = heures // 24
+    reste_h = heures % 24
+    if jours > 0:
+        return f"{jours}j {reste_h}h ({heures:,}h)"
+    return f"{heures:,}h"
+
+
+def _generer_ameliorations_kvk_par_jour(user, inv_map: dict) -> dict[int, list[dict]]:
+    from core.building_engine import construire_tableau_bord_batiments
+    from core.hero_engine import construire_tableau_bord_heros, evaluer_generation_serveur
+    from core.pet_engine import construire_tableau_bord_pets
+    from core.tech_engine import construire_optimiseur_academie
+    from core.troop_engine import construire_tableau_bord_troupes
+
+    ameliorations = {1: [], 2: [], 3: [], 4: [], 5: []}
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    radar_gen = evaluer_generation_serveur(age_srv)
+
+    ratios = {
+        "Infanterie": getattr(user, "ratio_infanterie", 34),
+        "Cavalerie": getattr(user, "ratio_cavalerie", 33),
+        "Archers": getattr(user, "ratio_archers", 33),
+    }
+
+    acc_const_min = inv_map.get("Accélérateurs Construction (min)", 0)
+    acc_train_min = inv_map.get("Accélérateurs Entraînement (min)", 0)
+    acc_rech_min = inv_map.get("Accélérateurs Recherche (min)", 0)
+    acc_univ_min = inv_map.get("Accélérateurs Universels (min)", 0)
+
+    # =========================================================================
+    # JOUR 1 : BÂTIMENTS / TRUEGOLD + SPEEDUPS CONSTRUCTION + GOVERNOR CHARMS
+    # =========================================================================
+    if hasattr(user, "batiments") and user.batiments.exists():
+        bilan_bat = construire_tableau_bord_batiments(
+            batiments_qs=user.batiments.all(),
+            stocks={
+                "truegold": inv_map.get("Truegold (Or Pur)", 0),
+                "tempered_tg": inv_map.get("Tempered Truegold (TTG)", 0),
+                "truegold_dust": inv_map.get("Truegold Dust (War Academy T11)", 0),
+                "accel_const": acc_const_min,
+            },
+        )
+        budget_const_min = acc_const_min + acc_univ_min
+        cumul_min_j1 = 0
+
+        for rm in bilan_bat.get("roadmap", [])[:4]:
+            statut = str(rm.get("statut", ""))
+            faisable_tg = "Prêt" in statut or "✅" in statut
+            duree_min = 5 * 18 * 60 if "5 sous-paliers" in rm.get("action", "") else 24 * 60
+            cumul_min_j1 += duree_min
+            speedup_ok = budget_const_min >= cumul_min_j1
+
+            ameliorations[1].append({
+                "titre": f"🏰 {rm.get('batiment', 'Bâtiment')} — {rm.get('action', '')}",
+                "cout": f"{rm.get('cout_txt') or statut} · ⏱️ ~{_formater_duree_heures(duree_min)}",
+                "faisable": faisable_tg and speedup_ok,
+                "url": "/batiments/",
+            })
+
+    if acc_const_min > 0:
+        ameliorations[1].append({
+            "titre": f"⚡ Vider vos Speedups Construction ({_formater_duree_heures(acc_const_min)}) après Aide d'Alliance + Ministre Intérieur",
+            "cout": f"+{(acc_const_min // 60) * 1800:,} pts KvK",
+            "faisable": True,
+            "url": "/batiments/",
+        })
+
+    if hasattr(user, "charmes") and user.charmes.exists():
+        rm_ch = simuler_roadmap_charmes(
+            list(user.charmes.values("piece", "classe", "slot_num", "niveau")),
+            {
+                "guides": inv_map.get("Charm Guide (Guide de Charme)", 0),
+                "designs": inv_map.get("Charm Design (Plan de Charme)", 0),
+                "secrets": inv_map.get("Charm Secret (Joyau de Charme)", 0),
+            },
+            ratios,
+        )
+        for r in [x for x in rm_ch if x.get("faisable")][:3]:
+            ameliorations[1].append({
+                "titre": f"💎 Charme (70 pts/pt) : {r.get('action', 'Amélioration charme')}",
+                "cout": f"{r.get('guides', 0)} Guides · {r.get('designs', 0)} Plans · {r.get('secrets', 0)} Secrets",
+                "faisable": True,
+                "url": "/gear/",
+            })
+
+    # =========================================================================
+    # JOUR 2 : HERO ROULETTE + HÉROS + MASTER ACADEMY + RECHERCHES
+    # =========================================================================
+    from core.roulette_engine import simuler_hero_roulette
+
+    gemmes_roulette = inv_map.get("Gemmes (Hero Roulette - 1500/tirage)", 0)
+    sim_roul = simuler_hero_roulette(
+        gemmes_dispo=gemmes_roulette,
+        gen_serveur=radar_gen["gen_actuelle"],
+    )
+    hero_vedette_court = sim_roul["hero_vedette"].split("(")[0].strip()
+
+    if sim_roul["max_spins_financables"] >= 35:
+        ameliorations[2].append({
+            "titre": f"🎡 Hero Roulette ({hero_vedette_court}) : viser le palier {sim_roul['nb_spins_cible']} tirages (packs ×10)",
+            "cout": f"+{sim_roul['points_kvk_j2']:,} pts KvK · ~{sim_roul['total_eclats_gagnes']} éclats ({sim_roul['cout_cible']:,} 💎)",
+            "faisable": True,
+            "url": "/events/roulette/",
+        })
+    else:
+        ameliorations[2].append({
+            "titre": f"🎡 Hero Roulette : garder vos {gemmes_roulette:,} 💎 (attendre le palier 35 tirages)",
+            "cout": f"Actuel : {sim_roul['max_spins_financables']} / 35 spins min.",
+            "faisable": False,
+            "url": "/events/roulette/",
+        })
+
+    if hasattr(user, "heros") and user.heros.exists():
+        bilan_h = construire_tableau_bord_heros(
+            heros_qs=user.heros.all(),
+            stocks={
+                "eclats_or": inv_map.get("Éclats Héros Mythique (Or)", 0),
+                "eclats_violet": inv_map.get("Éclats Héros Épique (Violet)", 0),
+                "eclats_bleu": inv_map.get("Éclats Héros Rare (Bleu)", 0),
+                "gemmes": inv_map.get("Gemmes (Hero Roulette - 1500/tirage)", 0),
+            },
+            gen_serveur_max=radar_gen["gen_actuelle"],
+        )
+        etapes_triees = sorted(bilan_h.get("etapes", []), key=lambda x: (not bool(x.get("faisable")), x.get("manque", 0)))
+        for et in etapes_triees[:3]:
+            cout_ec = et.get("cout") or et.get("cout_eclats") or et.get("eclats_req") or 0
+            manque_ec = et.get("manque", 0)
+            faisable_h = bool(et.get("faisable", False))
+            ameliorations[2].append({
+                "titre": f"👑 {et.get('hero', 'Héros')} : {et.get('de', '')}⭐ → {et.get('vers', '')}⭐",
+                "cout": f"Coût : {cout_ec} éclats" + ("" if faisable_h else f" (Manque {manque_ec})"),
+                "faisable": faisable_h,
+                "url": "/heros/",
+            })
+
+    emb_gen = inv_map.get("Emblèmes d'Affinité Génériques", 0) + inv_map.get("Emblèmes d'Affinité Expert", 0)
+    man_exp = inv_map.get("Manuscrits d'Expert (Manuscripts)", 0)
+    if emb_gen > 0 or man_exp > 0:
+        ameliorations[2].append({
+            "titre": f"🎓 Master Academy : dépenser {emb_gen} Emblèmes (6 000 pts/u) & {man_exp} Manuscrits (60 pts/u)",
+            "cout": f"+{(emb_gen * 6000) + (man_exp * 60):,} pts KvK",
+            "faisable": True,
+            "url": "/masters/",
+        })
+
+    etat_acad = getattr(user, "etat_academie", None)
+    total_acc_rech = acc_rech_min + acc_univ_min
+    if etat_acad:
+        bilan_tech = construire_optimiseur_academie(
+            niveaux_actuels=etat_acad.niveaux_tech_json or {},
+            niveau_academie=etat_acad.niveau_academie,
+            bonus_vitesse_pct=etat_acad.bonus_vitesse_pct,
+            angle_recherche=etat_acad.angle_recherche,
+            arbres_cibles=etat_acad.arbres_cibles_json or ["GROWTH", "ECONOMY", "BATTLE"],
+            budget_accel_secondes=total_acc_rech * 60,
+        )
+        etapes_tech = (
+            bilan_tech.get("etapes_optimales")
+            or bilan_tech.get("ordre_optimal")
+            or bilan_tech.get("etapes")
+            or []
+        )
+        for step in etapes_tech[:2]:
+            nom_t = step.get("nom_fr") or step.get("nom") or step.get("title") or "Technologie"
+            niv_t = step.get("vers_niveau") or step.get("step") or step.get("next_level") or ""
+            ameliorations[2].append({
+                "titre": f"🔬 Recherche : {nom_t}" + (f" (Niv. {niv_t})" if niv_t else ""),
+                "cout": f"⏱️ {step.get('duree_txt') or step.get('temps_txt') or 'Speedups'}",
+                "faisable": bool(step.get("faisable_budget", True)),
+                "url": "/recherches/",
+            })
+
+    if acc_rech_min > 0:
+        ameliorations[2].append({
+            "titre": f"⚡ Consommer vos Speedups Recherche ({_formater_duree_heures(acc_rech_min)}) avec Ministre Science",
+            "cout": f"+{(acc_rech_min // 60) * 1800:,} pts KvK",
+            "faisable": True,
+            "url": "/recherches/",
+        })
+
+    # =========================================================================
+    # JOUR 3 : FAMILIERS (TAMING MARKS & AVANCEMENTS)
+    # =========================================================================
+    if hasattr(user, "pets") and user.pets.exists() and age_srv >= 55:
+        common_m = inv_map.get("Marques de Dressage Communes (Common Marks)", 0)
+        adv_m = inv_map.get("Marques de Dressage Avancées (Advanced Marks)", 0)
+        bilan_pets = construire_tableau_bord_pets(
+            pets_qs=user.pets.all(),
+            stocks={
+                "food": inv_map.get("Nourriture de Familier (Pet Food)", 0),
+                "manuals": inv_map.get("Manuels de Croissance (Growth Manuals)", 0),
+                "potions": inv_map.get("Potions Nutritives (Nutrient Potions)", 0),
+                "medallions": inv_map.get("Médaillons de Promotion (Promotion Medallions)", 0),
+                "common_marks": common_m,
+                "adv_marks": adv_m,
+            },
+            age_serveur=age_srv,
+        )
+        for rm in bilan_pets.get("roadmap", [])[:2]:
+            ameliorations[3].append({
+                "titre": f"🐺 Avancement Familier : {rm.get('action', '')}",
+                "cout": rm.get("timing", ""),
+                "faisable": True,
+                "url": "/pets/",
+            })
+        if adv_m > 0:
+            ameliorations[3].append({
+                "titre": f"🎲 Raffiner Familiers Gen 3+ avec vos {adv_m} Advanced Taming Marks (15 000 pts/u)",
+                "cout": f"+{adv_m * 15000:,} pts KvK",
+                "faisable": True,
+                "url": "/pets/",
+            })
+        if common_m > 0:
+            ameliorations[3].append({
+                "titre": f"🎲 Raffiner avec vos {common_m} Common Taming Marks (1 150 pts/u)",
+                "cout": f"+{common_m * 1150:,} pts KvK",
+                "faisable": True,
+                "url": "/pets/",
+            })
+
+       # =========================================================================
+    # JOUR 4 : TROUPES (PROMOTIONS & ENTRAÎNEMENT MASSIF) + MITHRIL
+    # =========================================================================
+    if hasattr(user, "troupes") and user.troupes.exists():
+        bilan_trp = construire_tableau_bord_troupes(
+            troupes_qs=user.troupes.all(),
+            stocks={
+                "accel_entrainement": acc_train_min,
+                "accel_universel": acc_univ_min,
+            },
+            gen_serveur=radar_gen["gen_actuelle"],
+        )
+        for caserne in bilan_trp.get("casernes", []):
+            qte_p = int(caserne.get("qte_a_promouvoir") or 0)
+            if qte_p > 0:
+                ameliorations[4].append({
+                    "titre": f"⚔️ Promouvoir {qte_p:,} {caserne.get('classe', '')} ({caserne.get('tier_actuel', '')} → {caserne.get('tier_cible', 'T10')})",
+                    "cout": f"⏱️ {caserne.get('temps_promo_txt', 'Prêt')} (1,8× plus rentable)",
+                    "faisable": True,
+                    "url": "/troupes/",
+                })
+
+    if acc_train_min > 0:
+        ameliorations[4].append({
+            "titre": f"🪖 Entraînement massif : consommer {_formater_duree_heures(acc_train_min)} de Speedups Entraînement (Ministre Éducation +50%)",
+            "cout": f"+{(acc_train_min // 60) * 2100:,} pts KvK",
+            "faisable": True,
+            "url": "/troupes/",
+        })
+
+    mithril_stock = inv_map.get("Mithril (Ascension Red Gear)", 0)
+    if mithril_stock > 0:
+        ameliorations[4].append({
+            "titre": f"✨ Ascension Red Gear : consommer {mithril_stock} Mithril (40 000 pts/u)",
+            "cout": f"+{mithril_stock * 40000:,} pts KvK",
+            "faisable": True,
+            "url": "/gear/",
+        })
+
+    # =========================================================================
+    # JOUR 5 : SPRINT FINAL — GOVERNOR GEAR, HERO GEAR (HAMMERS/WIDGETS) & RELIQUATS
+    # =========================================================================
+    tc_obj = user.batiments.filter(nom__icontains="Centre-Ville").first() if hasattr(user, "batiments") else None
+    tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+
+    if hasattr(user, "gov_gear") and user.gov_gear.exists() and hasattr(user, "quotas_gov_gear"):
+        q = user.quotas_gov_gear
+        rm_gg = simuler_roadmap_gov_gear(
+            list(user.gov_gear.values("piece", "classe", "palier_actuel")),
+            {
+                "satin": inv_map.get("Satin (Matériau Équipement)", 0),
+                "threads": inv_map.get("Fils Dorés (Gilded Threads)", 0),
+                "vision": inv_map.get("Visions d'Artisan (Artisan's Vision)", 0),
+            },
+            {
+                "q100_sat_vis": q.q100_sat_vis,
+                "q100_fil_vis": q.q100_fil_vis,
+                "q100_sat_fil": q.q100_sat_fil,
+                "q50_sat_vis": q.q50_sat_vis,
+                "q50_fil_vis": q.q50_fil_vis,
+                "q50_sat_fil": q.q50_sat_fil,
+            },
+            ratios,
+            q.autoriser_echange_100,
+            q.autoriser_urgence_50,
+        )
+        for r in [x for x in rm_gg if x.get("faisable")][:3]:
+            ameliorations[5].append({
+                "titre": f"🛡️ Gov Gear (Jour unique · 36 pts/pt) : {r.get('action', 'Amélioration pièce')}",
+                "cout": f"{r.get('satin_req', 0)} Satin · {r.get('threads_req', 0)} Fils · {r.get('vision_req', 0)} Visions",
+                "faisable": True,
+                "url": "/gear/",
+            })
+
+    if hasattr(user, "hero_gear") and user.hero_gear.exists():
+        rm_hg = simuler_roadmap_hero_gear(
+            list(user.hero_gear.values()),
+            {
+                "xp_gear": inv_map.get("EXP d'Équipement Héros (Points)", 0),
+                "hammers": inv_map.get("Forgehammer (Marteau de Forge)", 0),
+                "mythic_gear": inv_map.get("Coffres Équipement Mythique Héros", 0),
+                "mithril": inv_map.get("Mithril (Ascension Red Gear)", 0),
+            },
+            ratios,
+            {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+            pas_xp=5,
+            tc_niveau=tc_niv,
+            age_serveur=age_srv,
+        )
+        for r in [x for x in rm_hg if x.get("faisable")][:3]:
+            lib = r.get("action") or f"{r.get('classe', '')} {r.get('piece', '')}"
+            ameliorations[5].append({
+                "titre": f"🗡️ Hero Gear (4 000 pts/Hammer) : {lib}",
+                "cout": f"{r.get('hammers_req', 0)} Forgehammers · {r.get('xp_req', 0):,} EXP",
+                "faisable": True,
+                "url": "/gear/",
+            })
+
+    if acc_univ_min > 0:
+        ameliorations[5].append({
+            "titre": f"⚡ Écouler vos Speedups Universels restants ({_formater_duree_heures(acc_univ_min)}) sur Recherche / Construction",
+            "cout": f"Jusqu'à +{(acc_univ_min // 60) * 1800:,} pts KvK",
+            "faisable": True,
+            "url": "/recherches/",
+        })
+
+    return ameliorations
+
+
 
 @login_required
 def kvk_planner(request):
-    stocks = {}
+    from core.hero_engine import evaluer_generation_serveur
+    from core.roulette_engine import simuler_hero_roulette
+
+    inv_map = {
+        it.item: int(it.stock_actuel)
+        for it in InventaireItem.objects.filter(joueur=request.user)
+    }
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    gen_srv = evaluer_generation_serveur(age_srv)["gen_actuelle"]
+
+    # Simulation précise de la Hero Roulette (3 tirages gratuits + packs x10 à 13 500 gemmes)
+    gemmes_dispo = inv_map.get("Gemmes (Hero Roulette - 1500/tirage)", 0)
+    sim_roulette = simuler_hero_roulette(gemmes_dispo=gemmes_dispo, gen_serveur=gen_srv)
+
+    # Détection automatique du niveau Oration d'Olander du joueur
+    olander_obj = (
+        request.user.experts.filter(expert_id="olander", debloque=True).first()
+        if hasattr(request.user, "experts")
+        else None
+    )
+    olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
+
+    troupes_a_prom = (
+        sum(int(t.qte_a_promouvoir or 0) for t in request.user.troupes.all())
+        if hasattr(request.user, "troupes")
+        else 0
+    )
+
+    stocks = {
+        "truegold": inv_map.get("Truegold (Or Pur)", 0),
+        "tempered_tg": inv_map.get("Tempered Truegold (TTG)", 0),
+        "speedup_construction_1h": inv_map.get("Accélérateurs Construction (min)", 0) // 60,
+        "speedup_general_1h": inv_map.get("Accélérateurs Universels (min)", 0) // 60,
+        "charm_design": inv_map.get("Charm Design (Plan de Charme)", 0),
+        "charm_guide": inv_map.get("Charm Guide (Guide de Charme)", 0),
+        "roulette_spin": sim_roulette["max_spins_financables"],
+        "mythic_hero_shard": inv_map.get("Éclats Héros Mythique (Or)", 0),
+        "epic_hero_shard": inv_map.get("Éclats Héros Épique (Violet)", 0),
+        "master_emblem": inv_map.get("Emblèmes d'Affinité Génériques", 0) + inv_map.get("Emblèmes d'Affinité Expert", 0),
+        "master_manuscript": inv_map.get("Manuscrits d'Expert (Manuscripts)", 0),
+        "speedup_research_1h": inv_map.get("Accélérateurs Recherche (min)", 0) // 60,
+        "truegold_dust": inv_map.get("Truegold Dust (War Academy T11)", 0),
+        "adv_taming_mark": inv_map.get("Marques de Dressage Avancées (Advanced Marks)", 0),
+        "common_taming_mark": inv_map.get("Marques de Dressage Communes (Common Marks)", 0),
+        "pet_adv_materials": inv_map.get("Manuels de Croissance (Growth Manuals)", 0) + inv_map.get("Potions Nutritives (Nutrient Potions)", 0),
+        "troops_to_promote": troupes_a_prom,
+        "speedup_training_1h": inv_map.get("Accélérateurs Entraînement (min)", 0) // 60,
+        "mithril": inv_map.get("Mithril (Ascension Red Gear)", 0),
+        "artisan_vision": inv_map.get("Visions d'Artisan (Artisan's Vision)", 0),
+        "gilded_threads": inv_map.get("Fils Dorés (Gilded Threads)", 0),
+        "forgehammer": inv_map.get("Forgehammer (Marteau de Forge)", 0),
+        "exclusive_widget": inv_map.get("Coffres Équipement Mythique Héros", 0),
+    }
+
+    objectifs_custom = {}
     if request.method == "POST":
+        if "olander_lvl" in request.POST:
+            olander_lvl = max(0, min(10, int(request.POST.get("olander_lvl") or 0)))
         for j in JOURS_KVK_PREP:
+            num_j = j["jour"]
+            if f"obj_j{num_j}" in request.POST:
+                objectifs_custom[num_j] = max(10_000, int(request.POST.get(f"obj_j{num_j}") or 200_000))
             for item in j["items_cibles"]:
                 slug = item["slug"]
-                stocks[slug] = max(0, int(request.POST.get(f"qte_{slug}") or 0))
-    else:
-        if hasattr(request.user, "inventaire_items"):
-            for inv in request.user.inventaire_items.all():
-                cle = getattr(inv, "slug", "") or getattr(inv, "item", "").lower().replace(" ", "_")
-                stocks[cle] = int(getattr(inv, "stock_actuel", 0))
+                if f"qte_{slug}" in request.POST:
+                    stocks[slug] = max(0, int(request.POST.get(f"qte_{slug}") or 0))
 
-    simulation = simuler_points_kvk_joueur(stocks)
+    simulation = simuler_points_kvk_joueur(
+        stocks,
+        olander_oration_lvl=olander_lvl,
+        objectifs_custom=objectifs_custom,
+    )
+    ameliorations_par_jour = _generer_ameliorations_kvk_par_jour(request.user, inv_map)
+    for j_dict in simulation["jours"]:
+        j_dict["ameliorations"] = ameliorations_par_jour.get(j_dict["jour"], [])
+
     return render(
         request,
         "events/kvk.html",
         {
             "simulation": simulation,
+            "sim_roulette": sim_roulette,
             "est_officier": _est_officier(request.user),
         },
     )
+
 
 @login_required
 def matrice_synergies_events(request):
@@ -584,6 +1202,334 @@ def simulateur_mystic_divination(request):
         {
             "params": params,
             "analyse": analyse,
+            "est_officier": _est_officier(request.user),
+        },
+    )
+
+LABELS_CATEGORIES_ACHATS = {
+    "mythic_gear": ("⚔️ Équipement Héros", "Ascension Mythique & Mastery"),
+    "mithril": ("⚔️ Équipement Héros", "Ascension Rouge (Red Gear)"),
+    "hammers": ("⚔️ Équipement Héros", "Forge / Maîtrise"),
+    "vision": ("🛡️ Équipement Gouverneur", "Paliers Mythiques Gov Gear"),
+    "threads": ("🛡️ Équipement Gouverneur", "Amélioration Gov Gear"),
+    "satin": ("🛡️ Équipement Gouverneur", "Matériau de base Gov Gear"),
+    "designs": ("💎 Charmes Gouverneur", "Plans & Guides de Charme"),
+    "secrets": ("💎 Charmes Gouverneur", "Charmes Niv. 12+"),
+    "hero_shards": ("👑 Héros & Widgets", "Étoiles & Compétences (Seuil 4⭐)"),
+    "truegold": ("🏰 Bâtiments Truegold", "Paliers TG1–TG8"),
+    "masters": ("🎓 Maîtres & Experts", "Portes d'Affinité & Manuscrits"),
+    "food": ("🐾 Familiers", "Paliers & Gatekeepers Familiers"),
+    "adv_marks": ("🐾 Familiers", "Raffinage Familiers"),
+    "tp_avance": ("🗺️ Tactique", "Stock de sécurité KvK / Bear"),
+    "accel": ("🔬 Recherche & Croissance", "Accélérateurs Académie / KvK"),
+}
+
+
+def _deduire_cle_ressource_boutique(ressource_obj) -> str:
+    """Identifie le pilier de progression associé à un article de boutique."""
+    if ressource_obj.cle_deficit:
+        return ressource_obj.cle_deficit
+    nom = ressource_obj.nom_ressource.lower()
+    if "mithril" in nom:
+        return "mithril"
+    if "forgehammer" in nom or "marteau" in nom:
+        return "hammers"
+    if "mythique" in nom or "mythic" in nom or "exclusif" in nom or "widget" in nom:
+        return "mythic_gear"
+    if "vision" in nom:
+        return "vision"
+    if "fils" in nom or "thread" in nom:
+        return "threads"
+    if "satin" in nom:
+        return "satin"
+    if "secret" in nom or "joyau" in nom:
+        return "secrets"
+    if "charme" in nom or "charm" in nom:
+        return "designs"
+    if "éclat" in nom or "eclat" in nom or "shard" in nom:
+        return "hero_shards"
+    if "truegold" in nom or "cristal de feu" in nom or "or pur" in nom:
+        return "truegold"
+    if "manuscrit" in nom or "emblème" in nom or "embleme" in nom:
+        return "masters"
+    if "marque" in nom or "mark" in nom:
+        return "adv_marks"
+    if "dressage" in nom or "pet" in nom or "familier" in nom or "sérum" in nom or "serum" in nom:
+        return "food"
+    if "téléporteur" in nom or "teleport" in nom:
+        return "tp_avance"
+    if "accélérateur" in nom or "accelerateur" in nom or "speedup" in nom:
+        return "accel"
+    return ""
+
+
+def _calculer_achats_optimises_joueur(user, inv_dict: dict) -> list[dict]:
+    from core.building_engine import construire_tableau_bord_batiments
+    from core.hero_engine import CATALOGUE_37_HEROS, construire_tableau_bord_heros, evaluer_generation_serveur
+    from core.pet_engine import construire_tableau_bord_pets
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    gen_info = evaluer_generation_serveur(age_srv)
+    gen_max = gen_info["gen_actuelle"]
+
+    tc_obj = user.batiments.filter(nom__icontains="Centre-Ville").first() if hasattr(user, "batiments") else None
+    tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+
+    ratios = {
+        "Infanterie": getattr(user, "ratio_infanterie", 34),
+        "Cavalerie": getattr(user, "ratio_cavalerie", 33),
+        "Archers": getattr(user, "ratio_archers", 33),
+    }
+
+    stock_vision = inv_dict.get("Visions d'Artisan (Artisan's Vision)", 0)
+    stock_threads = inv_dict.get("Fils Dorés (Gilded Threads)", 0)
+    stock_satin = inv_dict.get("Satin (Matériau Équipement)", 0)
+    stock_hammers = inv_dict.get("Forgehammer (Marteau de Forge)", 0)
+    stock_mythic_gear = inv_dict.get("Coffres Équipement Mythique Héros", 0)
+    stock_mithril = inv_dict.get("Mithril (Ascension Red Gear)", 0)
+    stock_designs = inv_dict.get("Charm Design (Plan de Charme)", 0)
+    stock_secrets = inv_dict.get("Charm Secret (Joyau de Charme)", 0)
+
+    manques = {
+        "mythic_gear": max(0, 2 - stock_mythic_gear),
+        "mithril": max(0, 10 - stock_mithril) if (tc_niv >= 30 and age_srv >= 40) else 0,
+        "hammers": max(0, 40 - stock_hammers),
+        "vision": 0,
+        "threads": 0,
+        "satin": 0,
+        "designs": max(0, 20 - stock_designs),
+        "secrets": max(0, 10 - stock_secrets),
+        "hero_shards": max(0, 150 - inv_dict.get("Éclats Héros Mythique (Or)", 0)),
+        "truegold": max(0, 300 - inv_dict.get("Truegold (Or Pur)", 0)) if (tc_niv >= 28 or age_srv >= 65) else 0,
+        "masters": max(0, 50 - inv_dict.get("Emblèmes d'Affinité Expert", 0)) if age_srv >= 95 else 0,
+        "food": max(0, 5000 - inv_dict.get("Nourriture de Familier (Pet Food)", 0)) if age_srv >= 55 else 0,
+        "adv_marks": max(0, 15 - inv_dict.get("Marques de Dressage Avancées (Advanced Marks)", 0)) if age_srv >= 55 else 0,
+        "tp_avance": max(0, 6 - inv_dict.get("Téléporteur Avancé", 0)),
+        "accel": max(0, 3000 - inv_dict.get("Accélérateurs Universels (min)", 0)),
+    }
+    raisons_specifiques = {}
+
+    heros_joueur_map = {}
+    rarete_par_nom = {h["nom"].strip().lower(): h.get("rarete", "Mythique") for h in CATALOGUE_37_HEROS}
+    etapes_mythiques = []
+    etapes_epiques = []
+
+
+    # 1. Analyse Roadmap Governor Gear (les 6 prochaines étapes cumulent les besoins réels)
+    if hasattr(user, "gov_gear") and user.gov_gear.exists() and hasattr(user, "quotas_gov_gear"):
+        q = user.quotas_gov_gear
+        rm_gg = simuler_roadmap_gov_gear(
+            list(user.gov_gear.values("piece", "classe", "palier_actuel")),
+            {"satin": stock_satin, "threads": stock_threads, "vision": stock_vision},
+            {
+                "q100_sat_vis": q.q100_sat_vis,
+                "q100_fil_vis": q.q100_fil_vis,
+                "q100_sat_fil": q.q100_sat_fil,
+                "q50_sat_vis": q.q50_sat_vis,
+                "q50_fil_vis": q.q50_fil_vis,
+                "q50_sat_fil": q.q50_sat_fil,
+            },
+            ratios,
+            q.autoriser_echange_100,
+            q.autoriser_urgence_50,
+        )
+        cumul_vis, cumul_thr, cumul_sat = 0, 0, 0
+        prochaine_piece = ""
+        for step in rm_gg[:6]:
+            cumul_vis += int(step.get("vision_req", 0))
+            cumul_thr += int(step.get("threads_req", 0))
+            cumul_sat += int(step.get("satin_req", 0))
+            if not prochaine_piece and not step.get("faisable"):
+                prochaine_piece = step.get("action", "Prochain palier Gov Gear")
+
+        if cumul_vis > stock_vision:
+            manques["vision"] = cumul_vis - stock_vision
+            raisons_specifiques["vision"] = f"Gov Gear : manque ~{manques['vision']} Visions ({prochaine_piece or 'paliers suivants'})"
+        if cumul_thr > stock_threads:
+            manques["threads"] = cumul_thr - stock_threads
+            raisons_specifiques["threads"] = f"Gov Gear : manque ~{manques['threads']} Fils Dorés ({prochaine_piece or 'paliers suivants'})"
+        if cumul_sat > stock_satin:
+            manques["satin"] = cumul_sat - stock_satin
+
+    # 2. Analyse Roadmap Hero Gear
+    if hasattr(user, "hero_gear") and user.hero_gear.exists():
+        rm_hg = simuler_roadmap_hero_gear(
+            list(user.hero_gear.values()),
+            {"xp_gear": inv_dict.get("EXP d'Équipement Héros (Points)", 0), "hammers": stock_hammers, "mythic_gear": stock_mythic_gear, "mithril": stock_mithril},
+            ratios,
+            {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+            pas_xp=5,
+            tc_niveau=tc_niv,
+            age_serveur=age_srv,
+        )
+        cumul_ham = sum(int(s.get("hammers_req", 0)) for s in rm_hg[:6])
+        if cumul_ham > stock_hammers:
+            manques["hammers"] = cumul_ham - stock_hammers
+            raisons_specifiques["hammers"] = f"Hero Gear : manque ~{manques['hammers']} Forgehammers sur les prochains paliers"
+
+    # 3. Analyse Héros (strictement séparée entre Mythiques et Épiques)
+    heros_joueur_map = {}
+    rarete_par_nom = {h["nom"].strip().lower(): h.get("rarete", "Mythique") for h in CATALOGUE_37_HEROS}
+    etapes_epiques = []
+
+    if hasattr(user, "heros") and user.heros.exists():
+        for h in user.heros.all():
+            heros_joueur_map[h.nom.strip().lower()] = h
+
+        bilan_h = construire_tableau_bord_heros(
+            user.heros.all(),
+            {
+                "eclats_or": inv_dict.get("Éclats Héros Mythique (Or)", 0),
+                "eclats_violet": inv_dict.get("Éclats Héros Épique (Violet)", 0),
+            },
+            gen_serveur_max=gen_max,
+        )
+
+        if etapes_mythiques:
+            top_m = etapes_mythiques[0]
+            raisons_specifiques["hero_shards"] = f"{top_m['hero']} → {top_m['vers']}⭐ (éclats mythiques)"
+
+        etapes_epiques = [
+            et for et in bilan_h["etapes"]
+            if "épique" in rarete_par_nom.get(str(et.get("hero", "")).strip().lower(), "").lower()
+        ]
+
+        if etapes_mythiques:
+            top_m = etapes_mythiques
+            raisons_specifiques["hero_shards"] = f"{top_m['hero']} → {top_m['vers']}⭐ (éclats mythiques)"
+
+    # 4. Analyse Bâtiments Truegold & Familiers
+    if hasattr(user, "batiments") and user.batiments.exists():
+        bilan_b = construire_tableau_bord_batiments(user.batiments.all(), {"truegold": inv_dict.get("Truegold (Or Pur)", 0)})
+        for rm in bilan_b["roadmap"][:2]:
+            if "Manque" in rm.get("statut", ""):
+                manques["truegold"] += 200
+                raisons_specifiques["truegold"] = f"{rm['batiment']} : {rm['action']}"
+
+        if hasattr(user, "pets") and user.pets.exists() and age_srv >= 55:
+            bilan_p = construire_tableau_bord_pets(user.pets.all(), {}, age_serveur=age_srv)
+            if bilan_p["alertes_gatekeepers"]:
+                manques["food"] += 5000
+                raisons_specifiques["food"] = bilan_p["alertes_gatekeepers"][0]
+
+
+    noms_heros_catalogue = [h["nom"] for h in CATALOGUE_37_HEROS]
+
+    def _detecter_hero_nominatif(nom_article: str) -> str | None:
+        nom_low = nom_article.lower()
+        if any(w in nom_low for w in ("mythique", "épique", "epique", "rare")):
+            return None
+        for nom_h in noms_heros_catalogue:
+            if re.search(rf"\b{re.escape(nom_h.lower())}\b", nom_low):
+                return nom_h
+        return None
+
+    # 5. Évaluation de toutes les offres de boutique
+    recommandations = []
+    qs_ressources = RessourceBoutiqueEvenement.objects.filter(disponible=True, boutique__actif=True).select_related("boutique")
+
+    for r in qs_ressources:
+        cle = _deduire_cle_ressource_boutique(r)
+        if not cle:
+            continue
+        if cle == "mithril" and (tc_niv < 30 or age_srv < 40):
+            continue
+        if cle == "truegold" and tc_niv < 28 and age_srv < 65:
+            continue
+
+        solde = inv_dict.get(r.boutique.nom_monnaie, 0)
+        prix = max(1, r.cout_monnaie)
+        max_solde = solde // prix
+        achetables = min(max_solde, r.limite_achat_max) if r.limite_achat_max > 0 else max_solde
+
+        cat_label, sous_titre = LABELS_CATEGORIES_ACHATS.get(cle, ("🎯 Progression", ""))
+        manque_val = manques.get(cle, 0)
+        raison_detail = raisons_specifiques.get(cle) or r.condition or sous_titre
+        score_item = r.score_base
+        nom_low = r.nom_ressource.lower()
+        
+
+        if cle == "hero_shards":
+            if "épique" in nom_low or "violet" in nom_low:
+                if etapes_epiques:
+                    top_e = etapes_epiques[0]
+                    manque_val = int(top_e.get("manque", 0))
+                    raison_detail = f"{top_e['hero']} → {top_e['vers']}⭐ (éclats épiques)"
+                else:
+                    manque_val = 0
+
+            elif "rare" in nom_low or "bleu" in nom_low:
+                manque_val = 0
+            else:
+                hero_cible = _detecter_hero_nominatif(r.nom_ressource)
+                if hero_cible:
+                    h_obj = heros_joueur_map.get(hero_cible.lower())
+                    if not h_obj or not h_obj.actif or float(h_obj.etoiles) >= 4.0:
+                        manque_val = 0
+                    else:
+                        manque_val = int((4.0 - float(h_obj.etoiles)) * 80)
+                        raison_detail = f"{hero_cible} : {h_obj.etoiles:.1f}⭐ → 4.0⭐ (nominatif)"
+
+        est_urgent = manque_val > 0
+        if not est_urgent:
+            continue
+
+        score = score_item + 25 + (15 if achetables > 0 else 0)
+        recommandations.append({
+            "ressource": r,
+            "boutique": r.boutique,
+                        "cle": cle,
+            "categorie_label": cat_label,
+            "sous_titre": raison_detail,
+            "solde_dispo": solde,
+            "achetables": achetables,
+            "manque_estime": manque_val,
+            "est_urgent": True,
+            "score": score,
+        })
+
+    recommandations.sort(key=lambda x: (-x["score"], -x["achetables"], x["ressource"].cout_monnaie))
+    return recommandations
+
+@login_required
+def hero_roulette_planner(request):
+    from core.hero_engine import evaluer_generation_serveur
+    from core.roulette_engine import simuler_hero_roulette
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    gen_srv = evaluer_generation_serveur(age_srv)["gen_actuelle"]
+
+    inv_gemmes = (
+        InventaireItem.objects.filter(joueur=request.user, item="Gemmes (Hero Roulette - 1500/tirage)")
+        .values_list("stock_actuel", flat=True)
+        .first()
+        or 0
+    )
+
+    gemmes = int(inv_gemmes)
+    jours_gratuits = 3
+    nb_spins_cible = None
+
+    if request.method == "POST":
+        gemmes = max(0, int(request.POST.get("gemmes_dispo") or gemmes))
+        jours_gratuits = max(0, min(3, int(request.POST.get("jours_gratuits") or 3)))
+        if request.POST.get("nb_spins_cible"):
+            nb_spins_cible = max(1, min(300, int(request.POST.get("nb_spins_cible"))))
+
+    sim = simuler_hero_roulette(
+        gemmes_dispo=gemmes,
+        gen_serveur=gen_srv,
+        jours_gratuits=jours_gratuits,
+        nb_spins_cible=nb_spins_cible,
+    )
+
+    return render(
+        request,
+        "events/roulette.html",
+        {
+            "sim": sim,
             "est_officier": _est_officier(request.user),
         },
     )

@@ -1,0 +1,1058 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-5 space-y-4">
+
+  <!-- En-tête -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-xl font-bold text-amber-300">🗺️ Bear Trap Planner — Placement Optimisé par Participation</h1>
+      <p class="text-xs text-slate-400">
+        Basé sur {{ tot_t1 }} session(s) Trap 1 et {{ tot_t2 }} session(s) Trap 2. Les joueurs les plus assidus et Rally Leaders sont placés au plus près des pièges.
+      </p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a href="{% url 'alliance:bear_trap' %}" class="px-3 py-1.5 rounded text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+        ← Retour OCR & Classements
+      </a>
+      <button type="button" id="btnSavePlan" class="px-4 py-1.5 rounded text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">
+        💾 Sauvegarder le Plan
+      </button>
+    </div>
+  </div>
+
+  <!-- Barre d'outils Canvas -->
+  <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+    <!-- Outils de placement -->
+    <div class="flex flex-wrap items-center gap-1.5" id="toolBar">
+      <button type="button" data-tool="move" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">✋ Déplacer / Sélectionner</button>
+      <button type="button" data-tool="slot" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">🏠 Emplacement (2×2)</button>
+      <button type="button" data-tool="trap1" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">🐻 Trap 1 (3×3)</button>
+      <button type="button" data-tool="trap2" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">🐻 Trap 2 (3×3)</button>
+      <button type="button" data-tool="hq" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">🏰 HQ (3×3)</button>
+      <button type="button" data-tool="banner" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">🚩 Bannière (1×1)</button>
+      <button type="button" data-tool="block" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border">🪨 Obstacle (1×1)</button>
+      <button type="button" data-tool="remove" class="tool-btn px-2.5 py-1.5 rounded text-xs font-semibold border text-rose-300">🗑 Supprimer</button>
+    </div>
+
+    <!-- Contrôles Zoom & Actions rapides -->
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <button type="button" id="btnZoomOut" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">−</button>
+      <span id="lblZoom" class="text-slate-300 font-mono">100%</span>
+      <button type="button" id="btnZoomIn" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">+</button>
+      <button type="button" id="btnClearCities" class="px-2.5 py-1 rounded bg-rose-950 hover:bg-rose-900 text-rose-300 border border-rose-800">
+        Vider les villes
+      </button>
+      <button type="button" id="btnCopyCoords" class="px-3 py-1 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold">
+        📋 Copier Coordonnées
+      </button>
+            <input type="file" id="inpImportJson" accept=".json" class="hidden">
+      <button type="button" id="btnImportJson" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-semibold">
+        📥 Importer JSON
+      </button>
+      <button type="button" id="btnExportJson" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-semibold">
+        📤 Exporter JSON
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Espace Principal : Panneau Optimisation (Gauche) + Grille Interactive (Droite) -->
+  <div class="flex flex-col lg:flex-row gap-4 items-start">
+
+    <!-- Panneau Gauche : Paramètres & Placement Automatique -->
+    <div style="flex: 0 0 340px; max-width: 100%;" class="w-full p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-4 text-xs">
+      <h2 class="text-sm font-bold text-amber-300">⚡ Placement Automatique Optimisé</h2>
+
+      <div class="space-y-2">
+        <label class="block text-[11px] text-slate-400">Critère de priorité autour des Pièges</label>
+        <select id="selStrategie" class="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <option value="participation_power" selected>🏆 Assiduité Bear Trap + Rally Leaders (Recommandé)</option>
+          <option value="participation_only">📊 Assiduité Bear Trap uniquement (% présence)</option>
+          <option value="power_only">⚔️ Puissance brute & Rally Leaders</option>
+        </select>
+      </div>
+
+      <div class="space-y-2">
+        <label class="block text-[11px] text-slate-400">Répartition Trap 1 / Trap 2</label>
+        <select id="selRepartitionTrap" class="w-full px-2.5 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <option value="history_balanced" selected>🎯 Selon historique Trap 1 / Trap 2 (puis équilibrage)</option>
+          <option value="balanced_power">⚖️ Équilibrer strictement par puissance</option>
+          <option value="nearest">📍 Piège le plus proche disponible</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Espacement villes</label>
+          <select id="selSpacing" class="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100">
+            <option value="0" selected>Serré (0 case)</option>
+            <option value="1">Aéré (1 case)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Assiduité min. (%)</label>
+          <input type="number" id="inpMinAttendance" min="0" max="100" value="0" class="w-full px-2 py-1.5 rounded bg-slate-950 border border-slate-700 text-slate-100">
+        </div>
+      </div>
+
+      <button type="button" id="btnGenerateSlots" class="w-full py-2 rounded-lg font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-700/60">
+        🏗️ Prédisposer les emplacements vides
+      </button>
+
+      <button type="button" id="btnAutoPlace"
+              style="background-color: #f59e0b; color: #0f172a;"
+              class="w-full py-2.5 rounded-lg font-bold hover:opacity-90 shadow">
+        🚀 Placer automatiquement l'Alliance
+      </button>
+
+
+            <!-- Audit d'optimisation & Suggestions d'échanges (Swaps) -->
+      <div class="p-3 rounded-lg bg-slate-950 border border-sky-700/50 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-bold text-sky-300">🔍 Audit Résultats BT & Échanges</span>
+          <button type="button" id="btnAuditSwaps"
+                  style="background-color: #0284c7; color: #ffffff;"
+                  class="px-2.5 py-1 rounded text-[11px] font-bold hover:opacity-90">
+            Analyser le plan
+          </button>
+
+        </div>
+        <p class="text-[11px] text-slate-400">
+          Compare les positions actuelles avec les dégâts moyens et l'assiduité réelle aux Bear Traps.
+        </p>
+        <div id="swapResultsContainer" class="hidden space-y-2">
+          <div class="flex items-center justify-between text-[11px]">
+            <span id="lblSwapSummary" class="font-semibold text-amber-300">0 échange(s) conseillé(s)</span>
+            <button type="button" id="btnApplyAllSwaps" class="hidden px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
+              ✨ Tout appliquer
+            </button>
+          </div>
+          <div id="listSwapSuggestions" class="max-h-60 overflow-y-auto space-y-1.5 pr-1"></div>
+        </div>
+      </div>
+
+
+      <hr class="border-slate-800">
+
+      <!-- Coordonnées réelles de la carte -->
+      <div class="space-y-2">
+        <h3 class="font-bold text-slate-200">🧭 Calibration Coordonnées Jeu</h3>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] text-slate-400">X bord gauche</label>
+            <input type="number" id="inpOrigX" value="{{ plan.origine_x }}" class="w-full px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400">Y bord haut</label>
+            <input type="number" id="inpOrigY" value="{{ plan.origine_y }}" class="w-full px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400">Largeur grille</label>
+            <input type="number" id="inpGridW" min="20" max="80" value="{{ plan.largeur_grille }}" class="w-full px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          </div>
+          <div>
+            <label class="block text-[10px] text-slate-400">Hauteur grille</label>
+            <input type="number" id="inpGridH" min="20" max="80" value="{{ plan.hauteur_grille }}" class="w-full px-2 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100">
+          </div>
+        </div>
+      </div>
+
+      <hr class="border-slate-800">
+
+      <!-- Liste des membres non encore placés (clic pour placer) -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center">
+          <span class="font-bold text-slate-200">👥 Membres non placés (<span id="lblUnplacedCount">0</span>)</span>
+          <span class="text-[10px] text-slate-400">Cliquez puis posez</span>
+        </div>
+        <div id="listUnplaced" class="max-h-56 overflow-y-auto space-y-1 pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Panneau Droit : Canvas Grille Interactive -->
+    <div style="flex: 1 1 auto; min-width: 0;" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+      <div class="flex flex-wrap items-center justify-between text-[11px] text-slate-400 px-1">
+        <span id="lblHoverCoords">Survolez la carte pour voir les coordonnées (X, Y)</span>
+        <div class="flex items-center gap-3">
+          <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-amber-500 mr-1"></span>Trap 1</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-sky-500 mr-1"></span>Trap 2</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-purple-500 mr-1"></span>HQ</span>
+          <span><span class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500 mr-1"></span>Leader / Assidu</span>
+        </div>
+      </div>
+      <!-- Bandeau d'affectation d'un joueur sur l'emplacement sélectionné -->
+      <div id="slotAssignPanel" class="hidden p-2.5 rounded-lg bg-slate-900 border border-amber-500/60 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-amber-300" id="lblSelectedSlotInfo">Emplacement (X:500, Y:500)</span>
+          <span class="text-slate-400" id="lblSelectedSlotStatus">— Libre</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="selSlotPlayer" class="px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-slate-100 max-w-xs">
+            <option value="">-- Choisir un joueur à installer --</option>
+          </select>
+          <button type="button" id="btnAssignSlotPlayer" class="px-3 py-1 rounded font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">
+            ✅ Installer
+          </button>
+          <button type="button" id="btnFreeSlot" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-rose-300 border border-slate-700">
+            🧹 Libérer
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-auto border border-slate-800 rounded-lg bg-[#090d16] max-h-[700px]">
+        <canvas id="plannerCanvas"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+  const ROSTER = {{ roster_json|default:"[]"|safe }};
+  let items = {{ plan_items_json|default:"[]"|safe }};
+  const SAVE_URL = "{% url 'alliance:bear_trap_planner' %}";
+  const CSRF_TOKEN = "{{ csrf_token }}";
+
+  const canvas = document.getElementById("plannerCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let cellSize = 22;
+  let currentTool = "move";
+  let selectedPlayerToPlace = null;
+  let selectedSlotId = null;
+  let draggingItem = null;
+  let dragOffset = { x: 0, y: 0 };
+  let currentSwaps = Array.of();
+  let highlightedBadCityIds = new Set();
+
+  const inpOrigX = document.getElementById("inpOrigX");
+  const inpOrigY = document.getElementById("inpOrigY");
+  const inpGridW = document.getElementById("inpGridW");
+  const inpGridH = document.getElementById("inpGridH");
+  const slotAssignPanel = document.getElementById("slotAssignPanel");
+  const selSlotPlayer = document.getElementById("selSlotPlayer");
+
+  function getGridSize() {
+    return {
+      w: Math.max(20, Math.min(80, parseInt(inpGridW.value) || 44)),
+      h: Math.max(20, Math.min(80, parseInt(inpGridH.value) || 44)),
+      ox: parseInt(inpOrigX.value) || 500,
+      oy: parseInt(inpOrigY.value) || 500
+    };
+  }
+
+  function setTool(tool) {
+    currentTool = tool;
+    if (tool !== "city") selectedPlayerToPlace = null;
+    document.querySelectorAll(".tool-btn").forEach(btn => {
+      const active = btn.dataset.tool === tool;
+      btn.style.backgroundColor = active ? "#f59e0b" : "#020617";
+      btn.style.color = active ? "#0f172a" : "#cbd5e1";
+      btn.style.borderColor = active ? "#fbbf24" : "#1e293b";
+    });
+    renderUnplacedList();
+  }
+
+  document.querySelectorAll(".tool-btn").forEach(btn => {
+    btn.addEventListener("click", () => setTool(btn.dataset.tool));
+  });
+
+  function isAreaFree(x, y, w, h, ignoreId = null, margin = 0) {
+    const { w: gw, h: gh } = getGridSize();
+    if (x < 0 || y < 0 || x + w > gw || y + h > gh) return false;
+    for (const it of items) {
+      if (ignoreId && it.id === ignoreId) continue;
+      const m = (it.type === "city") ? margin : 0;
+      if (
+        x < it.x + it.w + m &&
+        x + w + m > it.x &&
+        y < it.y + it.h + m &&
+        y + h + m > it.y
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function draw() {
+    const { w: gw, h: gh, ox, oy } = getGridSize();
+    canvas.width = gw * cellSize;
+    canvas.height = gh * cellSize;
+
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Grille
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= gw; x++) {
+      ctx.beginPath();
+      ctx.moveTo(x * cellSize, 0);
+      ctx.lineTo(x * cellSize, canvas.height);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= gh; y++) {
+      ctx.beginPath();
+      ctx.moveTo(0, y * cellSize);
+      ctx.lineTo(canvas.width, y * cellSize);
+      ctx.stroke();
+    }
+
+    // Anneaux de distance autour des Traps
+    const ringRadii = Array.of(4, 7, 10, 14);
+    items.filter(i => i.type === "trap1" || i.type === "trap2").forEach(trap => {
+      const cx = (trap.x + trap.w / 2) * cellSize;
+      const cy = (trap.y + trap.h / 2) * cellSize;
+      ctx.strokeStyle = trap.type === "trap1" ? "rgba(245, 158, 11, 0.25)" : "rgba(14, 165, 233, 0.25)";
+      ctx.setLineDash(Array.of(4, 4));
+      ringRadii.forEach(r => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * cellSize, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.setLineDash(Array.of());
+    });
+
+    // Éléments placés
+    for (const it of items) {
+      const px = it.x * cellSize;
+      const py = it.y * cellSize;
+      const pw = it.w * cellSize;
+      const ph = it.h * cellSize;
+
+      let fill = "#334155";
+      let stroke = "#64748b";
+      if (it.type === "trap1") { fill = "#b45309"; stroke = "#fbbf24"; }
+      else if (it.type === "trap2") { fill = "#0369a1"; stroke = "#38bdf8"; }
+      else if (it.type === "hq") { fill = "#6d28d9"; stroke = "#c084fc"; }
+      else if (it.type === "banner") { fill = "#1d4ed8"; stroke = "#60a5fa"; }
+      else if (it.type === "block") { fill = "#475569"; stroke = "#94a3b8"; }
+      else if (it.type === "city") {
+        if (!it.player_id) {
+          fill = "rgba(30, 41, 59, 0.55)";
+          stroke = "#64748b";
+        } else if (it.is_leader) {
+          fill = "#065f46";
+          stroke = "#34d399";
+        } else if ((it.taux_presence || 0) >= 60) {
+          fill = "#1e3a8a";
+          stroke = "#60a5fa";
+        } else {
+          fill = "#1e293b";
+          stroke = "#94a3b8";
+        }
+        if (highlightedBadCityIds.has(it.id)) {
+          stroke = "#f97316";
+        }
+        if (it.id === selectedSlotId) {
+          stroke = "#fbbf24";
+        }
+      }
+
+      ctx.fillStyle = fill;
+      ctx.fillRect(px + 1, py + 1, pw - 2, ph - 2);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = (it.id === selectedSlotId || highlightedBadCityIds.has(it.id)) ? 2.5 : 1.5;
+      ctx.strokeRect(px + 1, py + 1, pw - 2, ph - 2);
+
+      ctx.fillStyle = it.type === "city" && !it.player_id ? "#94a3b8" : "#f8fafc";
+      ctx.font = `bold ${Math.max(9, Math.floor(cellSize * 0.45))}px sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = (it.label || "").slice(0, 10);
+      ctx.fillText(label, px + pw / 2, py + ph / 2 - (it.type === "city" ? 4 : 0));
+
+      if (it.type === "city" && cellSize >= 18) {
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = `${Math.max(8, Math.floor(cellSize * 0.34))}px monospace`;
+        ctx.fillText(`${ox + it.x}:${oy + it.y}`, px + pw / 2, py + ph / 2 + 6);
+      }
+    }
+  }
+
+  function renderUnplacedList() {
+    const placedIds = new Set(items.filter(i => i.type === "city" && i.player_id).map(i => i.player_id));
+    const unplaced = ROSTER.filter(p => !placedIds.has(p.id));
+    const lblCount = document.getElementById("lblUnplacedCount");
+    if (lblCount) lblCount.textContent = unplaced.length;
+
+    const container = document.getElementById("listUnplaced");
+    if (!container) return;
+    container.innerHTML = "";
+    unplaced.forEach(p => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const isSel = selectedPlayerToPlace && selectedPlayerToPlace.id === p.id;
+      btn.className = "w-full text-left px-2 py-1.5 rounded border flex items-center justify-between text-[11px] " + (
+        isSel ? "bg-emerald-950 border-emerald-400 text-emerald-200" : "bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600"
+      );
+      btn.innerHTML = `
+        <span class="truncate"><strong>[${p.grade}]</strong> ${p.pseudo} ${p.is_leader ? "👑" : ""}</span>
+        <span class="text-[10px] text-slate-400 ml-1">${p.taux_presence}% · ${p.puissance_m}M</span>
+      `;
+      btn.addEventListener("click", () => {
+        selectedPlayerToPlace = p;
+        currentTool = "city";
+        renderUnplacedList();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function ouvrirPanneauEmplacement(slotItem) {
+    if (!slotItem || slotItem.type !== "city") {
+      selectedSlotId = null;
+      if (slotAssignPanel) slotAssignPanel.classList.add("hidden");
+      draw();
+      return;
+    }
+
+    selectedSlotId = slotItem.id;
+    const { ox, oy } = getGridSize();
+    document.getElementById("lblSelectedSlotInfo").textContent =
+      `📍 Emplacement (X:${ox + slotItem.x}, Y:${oy + slotItem.y})`;
+    document.getElementById("lblSelectedSlotStatus").textContent =
+      slotItem.player_id ? `— Occupé par ${slotItem.label}` : "— Emplacement libre";
+
+    const placedIds = new Set(
+      items.filter(i => i.type === "city" && i.player_id && i.id !== slotItem.id).map(i => i.player_id)
+    );
+    const candidats = ROSTER.filter(p => !placedIds.has(p.id));
+    candidats.sort((a, b) => (b.taux_presence - a.taux_presence) || (b.puissance - a.puissance));
+
+    selSlotPlayer.innerHTML = '<option value="">-- Choisir un joueur à installer --</option>';
+    candidats.forEach(p => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = `[${p.grade}] ${p.pseudo} (${p.taux_presence}% · ${p.puissance_m}M)`;
+      if (slotItem.player_id === p.id) opt.selected = true;
+      selSlotPlayer.appendChild(opt);
+    });
+
+    if (slotAssignPanel) slotAssignPanel.classList.remove("hidden");
+    draw();
+  }
+
+  document.getElementById("btnAssignSlotPlayer").addEventListener("click", () => {
+    const slotItem = items.find(i => i.id === selectedSlotId);
+    const pId = parseInt(selSlotPlayer.value);
+    if (!slotItem || !pId) return;
+
+    const joueur = ROSTER.find(p => p.id === pId);
+    if (joueur) {
+      slotItem.player_id = joueur.id;
+      slotItem.label = joueur.pseudo;
+      slotItem.is_leader = joueur.is_leader;
+      slotItem.taux_presence = joueur.taux_presence;
+      renderUnplacedList();
+      ouvrirPanneauEmplacement(slotItem);
+    }
+  });
+
+  document.getElementById("btnFreeSlot").addEventListener("click", () => {
+    const slotItem = items.find(i => i.id === selectedSlotId);
+    if (!slotItem) return;
+    slotItem.player_id = null;
+    slotItem.label = "Libre";
+    slotItem.is_leader = false;
+    slotItem.taux_presence = 0;
+    renderUnplacedList();
+    ouvrirPanneauEmplacement(slotItem);
+  });
+
+  document.getElementById("btnGenerateSlots").addEventListener("click", () => {
+    const trap1 = items.find(i => i.type === "trap1");
+    const trap2 = items.find(i => i.type === "trap2");
+    const traps = Array.of(trap1, trap2).filter(Boolean);
+    if (!traps.length) {
+      alert("Placez au moins Trap 1 ou Trap 2 sur la carte avant de générer les emplacements.");
+      return;
+    }
+
+        const spacing = parseInt(document.getElementById("selSpacing").value) || 0;
+    const { w: gw, h: gh } = getGridSize();
+    const nbDejaPlaces = items.filter(i => i.type === "city").length;
+    const nbACreer = Math.max(0, ROSTER.length - nbDejaPlaces);
+
+    const slots = Array.of();
+    for (let y = 0; y <= gh - 2; y++) {
+      for (let x = 0; x <= gw - 2; x++) {
+        const dist = Math.min(...traps.map(t => Math.hypot((x + 1) - (t.x + t.w / 2), (y + 1) - (t.y + t.h / 2))));
+        slots.push({ x, y, dist });
+      }
+    }
+    slots.sort((a, b) => a.dist - b.dist);
+
+    let crees = 0;
+    for (const s of slots) {
+      if (crees >= nbACreer) break;
+      if (isAreaFree(s.x, s.y, 2, 2, null, spacing)) {
+        items.push({
+          id: `slot_${Date.now()}_${crees}`,
+          type: "city",
+          player_id: null,
+          x: s.x,
+          y: s.y,
+          w: 2,
+          h: 2,
+          label: "Libre",
+          is_leader: false,
+          taux_presence: 0
+        });
+        crees += 1;
+      }
+    }
+    draw();
+  });
+
+  document.getElementById("btnAutoPlace").addEventListener("click", () => {
+    const trap1 = items.find(i => i.type === "trap1");
+    const trap2 = items.find(i => i.type === "trap2");
+    if (!trap1 && !trap2) {
+      alert("Placez au moins Trap 1 ou Trap 2 sur la carte avant le placement automatique.");
+      return;
+    }
+
+    const strategie = document.getElementById("selStrategie").value;
+    const repTrap = document.getElementById("selRepartitionTrap").value;
+    const spacing = parseInt(document.getElementById("selSpacing").value) || 0;
+    const minAtt = parseFloat(document.getElementById("inpMinAttendance").value) || 0;
+
+    items = items.filter(i => i.type !== "city");
+    ouvrirPanneauEmplacement(null);
+
+    const candidats = ROSTER.filter(p => p.taux_presence >= minAtt).map(p => {
+      let score = 0;
+      if (strategie === "participation_power") {
+        score = (p.is_leader ? 5000 : 0) + (p.taux_presence * 30) + p.puissance_m;
+      } else if (strategie === "participation_only") {
+        score = (p.taux_presence * 100) + p.puissance_m;
+      } else {
+        score = (p.is_leader ? 5000 : 0) + p.puissance_m;
+      }
+      return { ...p, score_placement: score };
+    });
+    candidats.sort((a, b) => b.score_placement - a.score_placement);
+
+    const groupe1 = Array.of();
+    const groupe2 = Array.of();
+    let pwr1 = 0, pwr2 = 0;
+
+    for (const p of candidats) {
+      if (!trap2) { groupe1.push(p); continue; }
+      if (!trap1) { groupe2.push(p); continue; }
+
+      if (repTrap === "history_balanced") {
+        if (p.trap_pref === 1) { groupe1.push(p); pwr1 += p.puissance; }
+        else if (p.trap_pref === 2) { groupe2.push(p); pwr2 += p.puissance; }
+        else if (pwr1 <= pwr2) { groupe1.push(p); pwr1 += p.puissance; }
+        else { groupe2.push(p); pwr2 += p.puissance; }
+      } else if (repTrap === "balanced_power") {
+        if (pwr1 <= pwr2) { groupe1.push(p); pwr1 += p.puissance; }
+        else { groupe2.push(p); pwr2 += p.puissance; }
+      } else {
+        groupe1.push(p);
+      }
+    }
+
+    const { w: gw, h: gh } = getGridSize();
+
+    function placerGroupeAutourPiege(groupe, trapObj) {
+      if (!trapObj || !groupe.length) return;
+      const cx = trapObj.x + trapObj.w / 2;
+      const cy = trapObj.y + trapObj.h / 2;
+
+      const slotsGroupe = Array.of();
+      for (let y = 0; y <= gh - 2; y++) {
+        for (let x = 0; x <= gw - 2; x++) {
+          const dist = Math.hypot((x + 1) - cx, (y + 1) - cy);
+          slotsGroupe.push({ x, y, dist });
+        }
+      }
+      slotsGroupe.sort((a, b) => a.dist - b.dist);
+
+      for (const joueur of groupe) {
+        for (const s of slotsGroupe) {
+          if (isAreaFree(s.x, s.y, 2, 2, null, spacing)) {
+            items.push({
+              id: `city_${joueur.id}`,
+              type: "city",
+              player_id: joueur.id,
+              x: s.x,
+              y: s.y,
+              w: 2,
+              h: 2,
+              label: joueur.pseudo,
+              is_leader: joueur.is_leader,
+              taux_presence: joueur.taux_presence
+            });
+            break;
+          }
+        }
+      }
+    }
+
+    if (repTrap === "nearest") {
+      const traps = Array.of(trap1, trap2).filter(Boolean);
+      const slotsNearest = Array.of();
+      for (let y = 0; y <= gh - 2; y++) {
+        for (let x = 0; x <= gw - 2; x++) {
+          const dist = Math.min(...traps.map(t => Math.hypot((x + 1) - (t.x + t.w / 2), (y + 1) - (t.y + t.h / 2))));
+          slotsNearest.push({ x, y, dist });
+        }
+      }
+      slotsNearest.sort((a, b) => a.dist - b.dist);
+      for (const joueur of candidats) {
+        for (const s of slotsNearest) {
+          if (isAreaFree(s.x, s.y, 2, 2, null, spacing)) {
+            items.push({
+              id: `city_${joueur.id}`,
+              type: "city",
+              player_id: joueur.id,
+              x: s.x,
+              y: s.y,
+              w: 2,
+              h: 2,
+              label: joueur.pseudo,
+              is_leader: joueur.is_leader,
+              taux_presence: joueur.taux_presence
+            });
+            break;
+          }
+        }
+      }
+    } else {
+      placerGroupeAutourPiege(groupe1, trap1);
+      placerGroupeAutourPiege(groupe2, trap2);
+    }
+
+    draw();
+    renderUnplacedList();
+  });
+
+  // Audit & Swaps
+  function calculerScorePerformanceBT(playerObj) {
+    if (!playerObj) return -1;
+    const scorePresence = (playerObj.taux_presence || 0) * 10;
+    const scoreDegats = Math.min(1000, (playerObj.moy_degats_m || 0) * 2.5);
+    const bonusLeader = playerObj.is_leader ? 300 : 0;
+    const bonusPwr = Math.min(200, (playerObj.puissance_m || 0) * 0.5);
+    return scorePresence + scoreDegats + bonusLeader + bonusPwr;
+  }
+
+  function analyserOptimisationPositions() {
+    const trap1 = items.find(i => i.type === "trap1");
+    const trap2 = items.find(i => i.type === "trap2");
+    if (!trap1 && !trap2) {
+      alert("Placez au moins Trap 1 ou Trap 2 sur la carte avant de lancer l'audit.");
+      return;
+    }
+
+    const rosterMap = new Map();
+    ROSTER.forEach(p => rosterMap.set(p.id, p));
+
+    const slotsAnalyses = items.filter(i => i.type === "city").map(city => {
+      const cx = city.x + 1;
+      const cy = city.y + 1;
+      const d1 = trap1 ? Math.hypot(cx - (trap1.x + trap1.w / 2), cy - (trap1.y + trap1.h / 2)) : 999;
+      const d2 = trap2 ? Math.hypot(cx - (trap2.x + trap2.w / 2), cy - (trap2.y + trap2.h / 2)) : 999;
+      const assignedTrap = d1 <= d2 ? 1 : 2;
+      const dist = Math.min(d1, d2);
+      const player = city.player_id ? rosterMap.get(city.player_id) : null;
+      return { city, player, assignedTrap, dist, perf: calculerScorePerformanceBT(player) };
+    });
+
+    const suggestions = Array.of();
+    const dejaUtilises = new Set();
+
+    if (trap1 && trap2) {
+      const mauvaisTrap1 = slotsAnalyses.filter(s => s.player && s.assignedTrap === 1 && s.player.trap_pref === 2);
+      const mauvaisTrap2 = slotsAnalyses.filter(s => s.player && s.assignedTrap === 2 && s.player.trap_pref === 1);
+
+      for (const a of mauvaisTrap1) {
+        if (dejaUtilises.has(a.city.id)) continue;
+        let meilleurB = mauvaisTrap2.find(b => !dejaUtilises.has(b.city.id));
+        if (!meilleurB) {
+          meilleurB = slotsAnalyses
+            .filter(s => !dejaUtilises.has(s.city.id) && s.assignedTrap === 2 && (!s.player || s.player.trap_pref !== 2))
+            .sort((x, y) => Math.abs(x.dist - a.dist) - Math.abs(y.dist - a.dist))
+            .at(0);
+        }
+        if (meilleurB) {
+          dejaUtilises.add(a.city.id);
+          dejaUtilises.add(meilleurB.city.id);
+          suggestions.push({
+            cityA: a.city,
+            cityB: meilleurB.city,
+            labelA: a.player.pseudo,
+            labelB: meilleurB.player ? meilleurB.player.pseudo : "Case Libre",
+            raison: `${a.player.pseudo} joue Trap 2 (${a.player.nb_t2} BT) mais est placé près de Trap 1.`
+          });
+        }
+      }
+
+      for (const b of mauvaisTrap2) {
+        if (dejaUtilises.has(b.city.id)) continue;
+        const cibleA = slotsAnalyses
+          .filter(s => !dejaUtilises.has(s.city.id) && s.assignedTrap === 1 && (!s.player || s.player.trap_pref !== 1))
+          .sort((x, y) => Math.abs(x.dist - b.dist) - Math.abs(y.dist - b.dist))
+          .at(0);
+        if (cibleA) {
+          dejaUtilises.add(b.city.id);
+          dejaUtilises.add(cibleA.city.id);
+          suggestions.push({
+            cityA: b.city,
+            cityB: cibleA.city,
+            labelA: b.player.pseudo,
+            labelB: cibleA.player ? cibleA.player.pseudo : "Case Libre",
+            raison: `${b.player.pseudo} joue Trap 1 (${b.player.nb_t1} BT) mais est placé près de Trap 2.`
+          });
+        }
+      }
+    }
+
+    for (const trapNum of Array.of(1, 2)) {
+      const groupe = slotsAnalyses
+        .filter(s => s.assignedTrap === trapNum && !dejaUtilises.has(s.city.id))
+        .sort((a, b) => a.dist - b.dist);
+
+      for (let i = 0; i < groupe.length; i++) {
+        const proche = groupe.at(i);
+        if (dejaUtilises.has(proche.city.id)) continue;
+        let meilleurLoin = null;
+        let meilleurGain = 0;
+
+        for (let j = groupe.length - 1; j > i; j--) {
+          const loin = groupe.at(j);
+          if (dejaUtilises.has(loin.city.id) || !loin.player || loin.dist - proche.dist < 1.5) continue;
+          const gain = loin.perf - proche.perf;
+          if (gain > 220 && gain > meilleurGain) {
+            meilleurGain = gain;
+            meilleurLoin = loin;
+          }
+        }
+
+                if (meilleurLoin) {
+          dejaUtilises.add(proche.city.id);
+          dejaUtilises.add(meilleurLoin.city.id);
+          suggestions.push({
+            cityA: meilleurLoin.city,
+            cityB: proche.city,
+            labelA: meilleurLoin.player.pseudo,
+            labelB: proche.player ? proche.player.pseudo : "Case Libre",
+            raison: `${meilleurLoin.player.pseudo} (${meilleurLoin.player.taux_presence}% prés., ${meilleurLoin.player.moy_degats_m || 0}M moy.) gagne ${(meilleurLoin.dist - proche.dist).toFixed(1)} cases.`
+          });
+        }
+      }
+    }
+
+    currentSwaps = suggestions;
+    highlightedBadCityIds = new Set(suggestions.map(s => s.cityA.id));
+    afficherSuggestionsSwaps();
+    draw();
+  }
+
+  function executerSwap(swapObj) {
+    const tmpX = swapObj.cityA.x;
+    const tmpY = swapObj.cityA.y;
+    swapObj.cityA.x = swapObj.cityB.x;
+    swapObj.cityA.y = swapObj.cityB.y;
+    swapObj.cityB.x = tmpX;
+    swapObj.cityB.y = tmpY;
+  }
+
+  function afficherSuggestionsSwaps() {
+    const container = document.getElementById("swapResultsContainer");
+    const list = document.getElementById("listSwapSuggestions");
+    const summary = document.getElementById("lblSwapSummary");
+    const btnAll = document.getElementById("btnApplyAllSwaps");
+
+    container.classList.remove("hidden");
+    list.innerHTML = "";
+
+    if (!currentSwaps.length) {
+      summary.textContent = "✅ Aucun mauvais placement détecté !";
+      summary.className = "font-semibold text-emerald-300";
+      btnAll.classList.add("hidden");
+      return;
+    }
+
+    summary.textContent = `⚠️ ${currentSwaps.length} échange(s) conseillé(s)`;
+    summary.className = "font-semibold text-amber-300";
+    btnAll.classList.remove("hidden");
+
+    currentSwaps.forEach((sw, idx) => {
+      const card = document.createElement("div");
+      card.className = "p-2 rounded bg-slate-900 border border-slate-800 space-y-1.5 text-[11px]";
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-1">
+          <span class="font-bold text-slate-100 truncate">🔄 ${sw.labelA} ↔ ${sw.labelB}</span>
+          <button type="button" data-swap-idx="${idx}" style="background-color:#059669;color:#fff;" class="btn-apply-swap px-2 py-0.5 rounded font-semibold whitespace-nowrap">
+            Échanger
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-400 leading-snug">${sw.raison}</p>
+      `;
+      list.appendChild(card);
+    });
+
+    document.querySelectorAll(".btn-apply-swap").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.swapIdx);
+        const sw = currentSwaps.at(idx);
+        if (sw) {
+          executerSwap(sw);
+          analyserOptimisationPositions();
+        }
+      });
+    });
+  }
+
+  document.getElementById("btnAuditSwaps").addEventListener("click", analyserOptimisationPositions);
+  document.getElementById("btnApplyAllSwaps").addEventListener("click", () => {
+    currentSwaps.forEach(sw => executerSwap(sw));
+    analyserOptimisationPositions();
+  });
+
+  // Souris Canvas
+  function getCellFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      gx: Math.floor((e.clientX - rect.left) / cellSize),
+      gy: Math.floor((e.clientY - rect.top) / cellSize)
+    };
+  }
+
+  function findItemAt(gx, gy) {
+    return items.find(it => gx >= it.x && gx < it.x + it.w && gy >= it.y && gy < it.y + it.h);
+  }
+
+  canvas.addEventListener("mousemove", e => {
+    const { gx, gy } = getCellFromEvent(e);
+    const { ox, oy } = getGridSize();
+    const hovered = findItemAt(gx, gy);
+    document.getElementById("lblHoverCoords").textContent =
+      `Position jeu : (X: ${ox + gx}, Y: ${oy + gy})` + (hovered ? ` — ${hovered.label}` : "");
+
+    if (draggingItem) {
+      const nx = gx - dragOffset.x;
+      const ny = gy - dragOffset.y;
+      if (isAreaFree(nx, ny, draggingItem.w, draggingItem.h, draggingItem.id, 0)) {
+        draggingItem.x = nx;
+        draggingItem.y = ny;
+        draw();
+      }
+    }
+  });
+
+  canvas.addEventListener("mousedown", e => {
+    const { gx, gy } = getCellFromEvent(e);
+    const hit = findItemAt(gx, gy);
+
+    if (currentTool === "move") {
+      if (hit) {
+        draggingItem = hit;
+        dragOffset = { x: gx - hit.x, y: gy - hit.y };
+        ouvrirPanneauEmplacement(hit.type === "city" ? hit : null);
+      } else {
+        ouvrirPanneauEmplacement(null);
+      }
+    } else if (currentTool === "slot") {
+      if (isAreaFree(gx, gy, 2, 2, null, 0)) {
+        const newSlot = {
+          id: `slot_${Date.now()}`,
+          type: "city",
+          player_id: null,
+          x: gx,
+          y: gy,
+          w: 2,
+          h: 2,
+          label: "Libre",
+          is_leader: false,
+          taux_presence: 0
+        };
+        items.push(newSlot);
+        ouvrirPanneauEmplacement(newSlot);
+      }
+    } else if (currentTool === "remove") {
+      if (hit) {
+        if (hit.id === selectedSlotId) ouvrirPanneauEmplacement(null);
+        items = items.filter(i => i.id !== hit.id);
+        draw();
+        renderUnplacedList();
+      }
+    } else if (currentTool === "city" && selectedPlayerToPlace) {
+      if (hit && hit.type === "city" && !hit.player_id) {
+        hit.player_id = selectedPlayerToPlace.id;
+        hit.label = selectedPlayerToPlace.pseudo;
+        hit.is_leader = selectedPlayerToPlace.is_leader;
+        hit.taux_presence = selectedPlayerToPlace.taux_presence;
+        selectedPlayerToPlace = null;
+        setTool("move");
+        ouvrirPanneauEmplacement(hit);
+      } else if (isAreaFree(gx, gy, 2, 2, null, 0)) {
+        const placed = {
+          id: `city_${selectedPlayerToPlace.id}`,
+          type: "city",
+          player_id: selectedPlayerToPlace.id,
+          x: gx,
+          y: gy,
+          w: 2,
+          h: 2,
+          label: selectedPlayerToPlace.pseudo,
+          is_leader: selectedPlayerToPlace.is_leader,
+          taux_presence: selectedPlayerToPlace.taux_presence
+        };
+        items.push(placed);
+        selectedPlayerToPlace = null;
+        setTool("move");
+        ouvrirPanneauEmplacement(placed);
+      }
+    } else if (Array.of("trap1", "trap2", "hq", "banner", "block").includes(currentTool)) {
+      const size = Array.of("trap1", "trap2", "hq").includes(currentTool) ? 3 : 1;
+      if (isAreaFree(gx, gy, size, size, null, 0)) {
+        if (Array.of("trap1", "trap2", "hq").includes(currentTool)) {
+          items = items.filter(i => i.type !== currentTool);
+        }
+        const labels = { trap1: "Trap 1", trap2: "Trap 2", hq: "QG", banner: "Bannière", block: "Bloc" };
+        items.push({
+          id: `${currentTool}_${Date.now()}`,
+          type: currentTool,
+          x: gx,
+          y: gy,
+          w: size,
+          h: size,
+          label: labels[currentTool]
+        });
+        draw();
+      }
+    }
+  });
+
+  window.addEventListener("mouseup", () => { draggingItem = null; });
+
+  // Zoom, Export, Import, Save
+  document.getElementById("btnZoomIn").addEventListener("click", () => {
+    cellSize = Math.min(36, cellSize + 3);
+    document.getElementById("lblZoom").textContent = Math.round((cellSize / 22) * 100) + "%";
+    draw();
+  });
+  document.getElementById("btnZoomOut").addEventListener("click", () => {
+    cellSize = Math.max(12, cellSize - 3);
+    document.getElementById("lblZoom").textContent = Math.round((cellSize / 22) * 100) + "%";
+    draw();
+  });
+  Array.of(inpOrigX, inpOrigY, inpGridW, inpGridH).forEach(el => el.addEventListener("change", draw));
+
+  document.getElementById("btnClearCities").addEventListener("click", () => {
+    items = items.filter(i => i.type !== "city");
+    ouvrirPanneauEmplacement(null);
+    draw();
+    renderUnplacedList();
+  });
+
+  document.getElementById("btnCopyCoords").addEventListener("click", () => {
+    const { ox, oy } = getGridSize();
+    const cities = items.filter(i => i.type === "city" && i.player_id);
+    if (!cities.length) {
+      alert("Aucun joueur installé sur le plan.");
+      return;
+    }
+    const lignes = Array.of("🐻 BEAR TRAP HIVE POSITIONS:");
+    cities.forEach(c => lignes.push(`• ${c.label} → X:${ox + c.x}, Y:${oy + c.y}`));
+    navigator.clipboard.writeText(lignes.join("\n"));
+    alert(`📋 ${cities.length} positions copiées !`);
+  });
+
+  const btnExportJson = document.getElementById("btnExportJson");
+  if (btnExportJson) {
+    btnExportJson.addEventListener("click", () => {
+      const { w, h, ox, oy } = getGridSize();
+      const blob = new Blob([JSON.stringify({ largeur_grille: w, hauteur_grille: h, origine_x: ox, origine_y: oy, items }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bear_trap_plan_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+  const inpImportJson = document.getElementById("inpImportJson");
+  const btnImportJson = document.getElementById("btnImportJson");
+  if (btnImportJson && inpImportJson) {
+    btnImportJson.addEventListener("click", () => inpImportJson.click());
+    inpImportJson.addEventListener("change", (e) => {
+      const file = e.target.files.item(0);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const data = JSON.parse(evt.target.result);
+          const rawItems = Array.isArray(data) ? data : (data.items || data.objects || data.elements || Array.of());
+          if (data.largeur_grille || data.width) inpGridW.value = data.largeur_grille || data.width;
+          if (data.hauteur_grille || data.height) inpGridH.value = data.hauteur_grille || data.height;
+          if (data.origine_x !== undefined) inpOrigX.value = data.origine_x;
+          if (data.origine_y !== undefined) inpOrigY.value = data.origine_y;
+
+                    const rosterByName = new Map();
+          ROSTER.forEach(p => rosterByName.set(p.pseudo.trim().toLowerCase(), p));
+          let trapCounter = 0;
+
+          items = rawItems.map((raw, idx) => {
+            const rawType = String(raw.type || raw.kind || "").toLowerCase();
+            const label = String(raw.label || raw.name || raw.pseudo || "").trim();
+            let type = "block";
+            let w = parseInt(raw.w || raw.width) || 1;
+            let h = parseInt(raw.h || raw.height) || 1;
+
+            if (rawType.includes("trap1") || (rawType.includes("trap") && label.includes("1"))) { type = "trap1"; w = 3; h = 3; }
+            else if (rawType.includes("trap2") || (rawType.includes("trap") && label.includes("2"))) { type = "trap2"; w = 3; h = 3; }
+            else if (rawType.includes("trap") || rawType.includes("bear")) { trapCounter++; type = trapCounter === 1 ? "trap1" : "trap2"; w = 3; h = 3; }
+            else if (rawType.includes("hq") || rawType.includes("qg")) { type = "hq"; w = 3; h = 3; }
+            else if (rawType.includes("banner") || rawType.includes("flag")) { type = "banner"; w = 1; h = 1; }
+            else if (rawType.includes("city") || rawType.includes("player") || (w === 2 && h === 2)) { type = "city"; w = 2; h = 2; }
+
+            const obj = { id: raw.id || `${type}_${idx}_${Date.now()}`, type, x: parseInt(raw.x) || 0, y: parseInt(raw.y) || 0, w, h, label: label || type.toUpperCase() };
+            if (type === "city") {
+              const mp = rosterByName.get(label.toLowerCase()) || ROSTER.find(p => p.id === raw.player_id);
+              obj.player_id = mp ? mp.id : null;
+              obj.label = mp ? mp.pseudo : (label || "Libre");
+              obj.is_leader = mp ? mp.is_leader : false;
+              obj.taux_presence = mp ? mp.taux_presence : 0;
+            }
+            return obj;
+          });
+
+          ouvrirPanneauEmplacement(null);
+          draw();
+          renderUnplacedList();
+          alert(`✅ ${items.length} élément(s) importé(s) !`);
+        } catch (err) {
+          alert("❌ Erreur import JSON : " + err.message);
+        } finally {
+          inpImportJson.value = "";
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  document.getElementById("btnSavePlan").addEventListener("click", async () => {
+    const { w, h, ox, oy } = getGridSize();
+    const res = await fetch(SAVE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF_TOKEN },
+      body: JSON.stringify({ largeur_grille: w, hauteur_grille: h, origine_x: ox, origine_y: oy, items })
+    });
+    const data = await res.json();
+    alert(data.ok ? "✅ " + data.message : "❌ Erreur : " + (data.error || "Sauvegarde impossible"));
+  });
+
+  setTool("move");
+  draw();
+})();
+</script>
+{% endblock %}

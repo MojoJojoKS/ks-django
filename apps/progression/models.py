@@ -76,6 +76,7 @@ class PetJoueur(models.Model):
     debloque = models.BooleanField(default=True)
     niveau_actuel = models.PositiveIntegerField(default=1)
     palier_avancement = models.PositiveIntegerField(default=0)
+    raffinage_json = models.JSONField(default=dict, blank=True)
 
     class Meta:
         unique_together = ("joueur", "pet_id")
