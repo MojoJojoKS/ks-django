@@ -34,7 +34,7 @@ DETAILS_OBJECTIFS_PILIERS = {
         "icone": "🔬",
         "jour_optimal": "Strongest Governor Jour 1 · KvK Prep Jour 5",
         "lien_outil": "/recherches/",
-        "nom_outil":  "🔬 Gérer mes Recherches Académie",
+        "nom_outil": "🔬 Gérer mes Recherches Académie",
         "objectifs_rang_s": (
             "Maximiser Tool Enhancement (arbre Growth) en priorité pour réduire le temps de toutes les recherches.",
             "Débloquer Command Tactics (files de marche) et Regimental Expansion (taille des marches).",
@@ -120,7 +120,7 @@ DETAILS_OBJECTIFS_PILIERS = {
         ),
         "astuce_r4": "Les compétences actives de familiers (dégâts et buffs de marche) s'appliquent aussi en Alliance Championship.",
     },
-        "master_power": {
+    "master_power": {
         "titre": "Master Power (Experts)",
         "icone": "📜",
         "jour_optimal": "Strongest Governor · KvK Prep Jour 5",
@@ -133,9 +133,7 @@ DETAILS_OBJECTIFS_PILIERS = {
         ),
         "astuce_r4": "Ce pilier est souvent le plus gros levier de rattrapage rapide pour passer du rang C/B au rang S.",
     },
-
 }
-
 
 
 def extraire_puissances_bilan_ocr(liste_images_bytes: list[bytes]) -> dict:
@@ -181,8 +179,6 @@ def extraire_puissances_bilan_ocr(liste_images_bytes: list[bytes]) -> dict:
     return {"joueur": valeurs_joueur, "serveur": valeurs_serveur}
 
 
-
-
 # ==============================================================================
 # RÉFÉRENTIEL OFFICIEL DES 9 PILIERS & SEUILS DE RANGS SERVEUR
 # ==============================================================================
@@ -191,55 +187,109 @@ SEUILS_PILIERS_SERVEUR = (
         "cle": "batiments",
         "nom": "Bâtiments",
         "icone": "🏛️",
-        "seuils": {"C": 2_500_000, "B": 3_800_000, "A": 4_500_000, "S": 5_079_408, "SS": 6_200_000},
+        "seuils": {
+            "C": 2_500_000,
+            "B": 3_800_000,
+            "A": 4_500_000,
+            "S": 5_079_408,
+            "SS": 6_200_000,
+        },
     },
     {
         "cle": "tech",
         "nom": "Recherche",
         "icone": "🔬",
-        "seuils": {"C": 1_800_000, "B": 2_600_000, "A": 3_300_000, "S": 3_879_251, "SS": 4_800_000},
+        "seuils": {
+            "C": 1_800_000,
+            "B": 2_600_000,
+            "A": 3_300_000,
+            "S": 3_879_251,
+            "SS": 4_800_000,
+        },
     },
     {
         "cle": "troupes",
         "nom": "Troupes",
         "icone": "⚔️",
-        "seuils": {"C": 15_000_000, "B": 22_000_000, "A": 28_000_000, "S": 34_487_644, "SS": 45_000_000},
+        "seuils": {
+            "C": 15_000_000,
+            "B": 22_000_000,
+            "A": 28_000_000,
+            "S": 34_487_644,
+            "SS": 45_000_000,
+        },
     },
     {
         "cle": "heros",
         "nom": "Héros",
         "icone": "👑",
-        "seuils": {"C": 6_000_000, "B": 8_500_000, "A": 10_500_000, "S": 12_161_306, "SS": 15_000_000},
+        "seuils": {
+            "C": 6_000_000,
+            "B": 8_500_000,
+            "A": 10_500_000,
+            "S": 12_161_306,
+            "SS": 15_000_000,
+        },
     },
     {
         "cle": "hero_gear",
         "nom": "Équipement de Héros",
         "icone": "🗡️",
-        "seuils": {"C": 2_000_000, "B": 3_100_000, "A": 4_000_000, "S": 5_060_000, "SS": 6_800_000},
+        "seuils": {
+            "C": 2_000_000,
+            "B": 3_100_000,
+            "A": 4_000_000,
+            "S": 5_060_000,
+            "SS": 6_800_000,
+        },
     },
     {
         "cle": "gov_gear",
         "nom": "Équipement Gouverneur",
         "icone": "🛡️",
-        "seuils": {"C": 2_200_000, "B": 3_400_000, "A": 4_400_000, "S": 5_400_000, "SS": 7_200_000},
+        "seuils": {
+            "C": 2_200_000,
+            "B": 3_400_000,
+            "A": 4_400_000,
+            "S": 5_400_000,
+            "SS": 7_200_000,
+        },
     },
     {
         "cle": "gov_charms",
         "nom": "Charmes Gouverneur",
         "icone": "💎",
-        "seuils": {"C": 1_500_000, "B": 2_400_000, "A": 3_200_000, "S": 4_100_000, "SS": 5_500_000},
+        "seuils": {
+            "C": 1_500_000,
+            "B": 2_400_000,
+            "A": 3_200_000,
+            "S": 4_100_000,
+            "SS": 5_500_000,
+        },
     },
     {
         "cle": "pets",
         "nom": "Familiers (Pet Power)",
         "icone": "🐺",
-        "seuils": {"C": 2_500_000, "B": 4_000_000, "A": 5_200_000, "S": 6_644_160, "SS": 8_500_000},
+        "seuils": {
+            "C": 2_500_000,
+            "B": 4_000_000,
+            "A": 5_200_000,
+            "S": 6_644_160,
+            "SS": 8_500_000,
+        },
     },
     {
         "cle": "experts",
         "nom": "Experts (Master Power)",
         "icone": "🎓",
-        "seuils": {"C": 2_800_000, "B": 4_200_000, "A": 5_800_000, "S": 7_500_000, "SS": 9_800_000},
+        "seuils": {
+            "C": 2_800_000,
+            "B": 4_200_000,
+            "A": 5_800_000,
+            "S": 7_500_000,
+            "SS": 9_800_000,
+        },
     },
 )
 
@@ -310,7 +360,9 @@ PILIERS_CONFIG = (
 )
 
 
-def analyser_piliers_synergie(valeurs_joueur: dict[str, int], seuils_serveur: dict[str, int] | None = None) -> dict:
+def analyser_piliers_synergie(
+    valeurs_joueur: dict[str, int], seuils_serveur: dict[str, int] | None = None
+) -> dict:
     """
     Analyse les 9 piliers de puissance à partir des seuils dynamiques de la base (SeuilServeurPilier).
     """
@@ -328,16 +380,18 @@ def analyser_piliers_synergie(valeurs_joueur: dict[str, int], seuils_serveur: di
         total_joueur += val_j
 
         if val_s <= 0:
-            non_calibres.append({
-                **cfg,
-                "actuel": val_j,
-                "seuil_s": 0,
-                "pct": 0.0,
-                "pct_barre": 0,
-                "ecart": 0,
-                "est_rang_s": False,
-                "calibre": False,
-            })
+            non_calibres.append(
+                {
+                    **cfg,
+                    "actuel": val_j,
+                    "seuil_s": 0,
+                    "pct": 0.0,
+                    "pct_barre": 0,
+                    "ecart": 0,
+                    "est_rang_s": False,
+                    "calibre": False,
+                }
+            )
             continue
 
         total_seuil += val_s
@@ -397,7 +451,9 @@ PILIERS_METADATA = (
 )
 
 
-def evaluer_9_piliers(bilan: dict, seuils_serveur: dict[str, int] | None = None) -> list[dict]:
+def evaluer_9_piliers(
+    bilan: dict, seuils_serveur: dict[str, int] | None = None
+) -> list[dict]:
     """Formate les 9 cartes de puissance en lisant uniquement les seuils dynamiques de la base."""
     seuils = seuils_serveur or {}
     cartes = []
@@ -415,21 +471,26 @@ def evaluer_9_piliers(bilan: dict, seuils_serveur: dict[str, int] | None = None)
             pct_barre = 0
             est_rang_s = False
 
-        cartes.append({
-            "cle": k_seuil,
-            "icone": icone,
-            "label": label,
-            "valeur": val,
-            "seuil_s": seuil_s,
-            "calibre": seuil_s > 0,
-            "pct": pct,
-            "pct_barre": pct_barre,
-            "est_rang_s": est_rang_s,
-        })
+        cartes.append(
+            {
+                "cle": k_seuil,
+                "icone": icone,
+                "label": label,
+                "valeur": val,
+                "seuil_s": seuil_s,
+                "calibre": seuil_s > 0,
+                "pct": pct,
+                "pct_barre": pct_barre,
+                "est_rang_s": est_rang_s,
+            }
+        )
 
     return cartes
 
-def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str, int], base_dir: str) -> dict:
+
+def generer_diagnostic_pilier_complet(
+    pilier_slug: str, user, inv_map: dict[str, int], base_dir: str
+) -> dict:
     """
     Exécute le moteur d'optimisation spécifique au pilier demandé à partir des données
     réelles de l'utilisateur et de son inventaire.
@@ -437,8 +498,15 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
     import os
     from core.hero_engine import simuler_plan_heros
     from core.island_engine import simuler_plan_ile
-    from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
-    from core.research_engine import charger_referentiel_recherches, simuler_roadmap_recherches
+    from core.pet_master_engine import (
+        charger_json_safe,
+        simuler_plan_experts,
+        simuler_plan_pets,
+    )
+    from core.research_engine import (
+        charger_referentiel_recherches,
+        simuler_roadmap_recherches,
+    )
 
     etapes = []
     indicateurs = []
@@ -449,22 +517,37 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
         acc_c = inv_map.get("Accélérateurs Construction (min)", 0)
         indicateurs = [
             {"label": "Truegold en sac", "valeur": f"{tg:,}"},
-            {"label": "Accél. Construction", "valeur": f"{acc_c // 60:,} h ({acc_c // 1440:.1f} j)"},
+            {
+                "label": "Accél. Construction",
+                "valeur": f"{acc_c // 60:,} h ({acc_c // 1440:.1f} j)",
+            },
         ]
         for b in user.batiments.all():
-            etapes.append({
-                "titre": f"{b.nom} (Niv. {b.niveau_actuel} · TG {b.niveau_truegold})",
-                "detail": f"Objectif conseillé : Niv. {min(30, b.niveau_actuel + 1)}" if b.niveau_actuel < 30 else f"Monter palier TG {b.niveau_truegold + 1}",
-                "cout": "Truegold + Accél. Construction",
-                "statut": "✅ Prêt" if (tg >= 100 or b.niveau_actuel < 30) else "⏳ Récolter Truegold",
-            })
+            etapes.append(
+                {
+                    "titre": f"{b.nom} (Niv. {b.niveau_actuel} · TG {b.niveau_truegold})",
+                    "detail": f"Objectif conseillé : Niv. {min(30, b.niveau_actuel + 1)}"
+                    if b.niveau_actuel < 30
+                    else f"Monter palier TG {b.niveau_truegold + 1}",
+                    "cout": "Truegold + Accél. Construction",
+                    "statut": "✅ Prêt"
+                    if (tg >= 100 or b.niveau_actuel < 30)
+                    else "⏳ Récolter Truegold",
+                }
+            )
 
     elif pilier_slug == "tech_power":
         cfg_tech = user.config_recherche
         acad_obj = user.batiments.filter(nom__icontains="Académie").first()
         niv_acad = acad_obj.niveau_actuel if acad_obj else 25
-        ref_tech = charger_referentiel_recherches(os.path.join(base_dir, "data", "research.json"))
-        ratios = {"Infanterie": user.ratio_infanterie, "Cavalerie": user.ratio_cavalerie, "Archers": user.ratio_archers}
+        ref_tech = charger_referentiel_recherches(
+            os.path.join(base_dir, "data", "research.json")
+        )
+        ratios = {
+            "Infanterie": user.ratio_infanterie,
+            "Cavalerie": user.ratio_cavalerie,
+            "Archers": user.ratio_archers,
+        }
         roadmap = simuler_roadmap_recherches(
             ref_tech,
             cfg_tech.niveaux_tech_json or {},
@@ -476,16 +559,23 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
         )
         acc_r = inv_map.get("Accélérateurs Recherche (min)", 0)
         indicateurs = [
-            {"label": "Vitesse Recherche", "valeur": f"+{cfg_tech.vitesse_recherche_pct}%"},
+            {
+                "label": "Vitesse Recherche",
+                "valeur": f"+{cfg_tech.vitesse_recherche_pct}%",
+            },
             {"label": "Accél. Recherche en sac", "valeur": f"{acc_r // 60:,} h"},
         ]
         for r in roadmap:
-            etapes.append({
-                "titre": f"{r['name_fr']} (Niv. {r['vers_lvl']})",
-                "detail": r.get("buff_txt", ""),
-                "cout": r.get("duree_reelle", "—"),
-                "statut": "🎯 Garder SG/HoG" if r.get("arbre") == "Battle" else "▶️ Lancer",
-            })
+            etapes.append(
+                {
+                    "titre": f"{r['name_fr']} (Niv. {r['vers_lvl']})",
+                    "detail": r.get("buff_txt", ""),
+                    "cout": r.get("duree_reelle", "—"),
+                    "statut": "🎯 Garder SG/HoG"
+                    if r.get("arbre") == "Battle"
+                    else "▶️ Lancer",
+                }
+            )
 
     elif pilier_slug == "troop_power":
         acc_e = inv_map.get("Accélérateurs Entraînement (min)", 0)
@@ -493,16 +583,23 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
         tot_a_prom = sum(t.qte_a_promouvoir for t in user.troupes.all())
         indicateurs = [
             {"label": "Troupes à promouvoir (T-1)", "valeur": f"{tot_a_prom:,}"},
-            {"label": "Accél. Entraînement + Univ.", "valeur": f"{(acc_e + acc_u) // 1440:.1f} jours"},
+            {
+                "label": "Accél. Entraînement + Univ.",
+                "valeur": f"{(acc_e + acc_u) // 1440:.1f} jours",
+            },
         ]
         for t in user.troupes.all():
             min_req = int(t.qte_a_promouvoir * 0.35)
-            etapes.append({
-                "titre": f"{t.classe} ({t.tier_actuel} · {t.effectif_total:,} actifs)",
-                "detail": f"À promouvoir : {t.qte_a_promouvoir:,} unités vers {t.tier_actuel}",
-                "cout": f"~{min_req:,} min ({min_req / 1440:.1f} j)",
-                "statut": "✅ Couvert" if (acc_e + acc_u) >= min_req else "⚠️ Manque accél.",
-            })
+            etapes.append(
+                {
+                    "titre": f"{t.classe} ({t.tier_actuel} · {t.effectif_total:,} actifs)",
+                    "detail": f"À promouvoir : {t.qte_a_promouvoir:,} unités vers {t.tier_actuel}",
+                    "cout": f"~{min_req:,} min ({min_req / 1440:.1f} j)",
+                    "statut": "✅ Couvert"
+                    if (acc_e + acc_u) >= min_req
+                    else "⚠️ Manque accél.",
+                }
+            )
 
     elif pilier_slug == "hero_power":
         eclats_or = inv_map.get("Éclats Héros Mythique (Or)", 0)
@@ -514,12 +611,16 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
         heros_actifs = list(user.heros.filter(actif=True).values())
         plan_h = simuler_plan_heros(heros_actifs, eclats_or, eclats_vi)
         for h in plan_h[:10]:
-            etapes.append({
-                "titre": f"{h['hero']} (Gen {h['gen']}) : {h['de']:.1f}⭐ ➡️ {h['vers']:.1f}⭐",
-                "detail": h.get("debloque", "Bonus stats"),
-                "cout": f"{h['cout_eclats']} éclats ({h['rarete']})",
-                "statut": "✅ Prêt" if h["faisable"] else f"⏳ Manque {h['manque']}",
-            })
+            etapes.append(
+                {
+                    "titre": f"{h['hero']} (Gen {h['gen']}) : {h['de']:.1f}⭐ ➡️ {h['vers']:.1f}⭐",
+                    "detail": h.get("debloque", "Bonus stats"),
+                    "cout": f"{h['cout_eclats']} éclats ({h['rarete']})",
+                    "statut": "✅ Prêt"
+                    if h["faisable"]
+                    else f"⏳ Manque {h['manque']}",
+                }
+            )
 
     elif pilier_slug == "pet_power":
         food = inv_map.get("Nourriture de Familier (Pet Food)", 0)
@@ -528,16 +629,20 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
             {"label": "Nourriture en sac", "valeur": f"{food:,}"},
             {"label": "Wild Marks (Raffinage)", "valeur": f"{wild:,}"},
         ]
-        ref_pets = charger_json_safe(os.path.join(base_dir, "data", "pets.json"), key="pets")
+        ref_pets = charger_json_safe(
+            os.path.join(base_dir, "data", "pets.json"), key="pets"
+        )
         pets_deb = list(user.pets.filter(debloque=True).values())
         plan_p = simuler_plan_pets(ref_pets, pets_deb, {"food": food})
         for p in plan_p[:10]:
-            etapes.append({
-                "titre": f"{p['nom_fr']} : Niv. {p['de_niv']} ➡️ {p['vers_niv']}",
-                "detail": p.get("effet_debloque", "Amélioration stats"),
-                "cout": f"{p['food']:,} Pet Food",
-                "statut": "✅ Prêt" if p["faisable"] else "⏳ Économiser",
-            })
+            etapes.append(
+                {
+                    "titre": f"{p['nom_fr']} : Niv. {p['de_niv']} ➡️ {p['vers_niv']}",
+                    "detail": p.get("effet_debloque", "Amélioration stats"),
+                    "cout": f"{p['food']:,} Pet Food",
+                    "statut": "✅ Prêt" if p["faisable"] else "⏳ Économiser",
+                }
+            )
 
     elif pilier_slug == "master_power":
         from core.master_engine import (
@@ -553,7 +658,9 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
             {"label": "Emblèmes d'Affinité", "valeur": f"{emb:,}"},
         ]
 
-        ref_m = charger_referentiel_masters(os.path.join(base_dir, "data", "masters.json"))
+        ref_m = charger_referentiel_masters(
+            os.path.join(base_dir, "data", "masters.json")
+        )
         # On passe un stock XP élevé car l'EXP s'accumule passivement dans la file (1 XP/sec)
         bilan_m = construire_tableau_bord_masters(
             referentiel=ref_m,
@@ -565,13 +672,16 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
         )
 
         for e in bilan_m["etapes_skills"][:10]:
-            etapes.append({
-                "titre": f"{e['nom_expert']} — {e['skill_nom']} (Niv. {e['de']} ➡️ {e['vers']})",
-                "detail": e["effet"] or "Amélioration compétence",
-                "cout": f"{e['manuscrits']:,} Man. ({e['duree_file']})",
-                "statut": "✅ Prêt" if e["faisable"] else f"⏳ Manque {e['manque_m']:,} man.",
-            })
-
+            etapes.append(
+                {
+                    "titre": f"{e['nom_expert']} — {e['skill_nom']} (Niv. {e['de']} ➡️ {e['vers']})",
+                    "detail": e["effet"] or "Amélioration compétence",
+                    "cout": f"{e['manuscrits']:,} Man. ({e['duree_file']})",
+                    "statut": "✅ Prêt"
+                    if e["faisable"]
+                    else f"⏳ Manque {e['manque_m']:,} man.",
+                }
+            )
 
     elif pilier_slug in ("hero_gear_power", "governor_gear", "governor_charm"):
         hammers = inv_map.get("Forgehammer (Marteau de Forge)", 0)
@@ -588,9 +698,24 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
                 {"label": "Mithril (Red Gear)", "valeur": f"{mithril:,}"},
             ]
             etapes = [
-                {"titre": "Priorité 1 : Gants & Bottes Infanterie", "detail": "Stats Défense & PV pour tenir la ligne de front", "cout": "EXP + Forgehammers", "statut": "▶️ Prioritaire"},
-                {"titre": "Priorité 2 : Casque & Plastron Archers", "detail": "Stats Attaque & Létalité DPS", "cout": "EXP + Forgehammers", "statut": "▶️ Prioritaire"},
-                {"titre": "Ascension Rouge (+101 à +200)", "detail": "Requiert Mythique Niv. 100 + Mastery 10 + 2 pièces Mythiques", "cout": "Mithril + Pièces Mythiques", "statut": "🎯 KvK Jour 4"},
+                {
+                    "titre": "Priorité 1 : Gants & Bottes Infanterie",
+                    "detail": "Stats Défense & PV pour tenir la ligne de front",
+                    "cout": "EXP + Forgehammers",
+                    "statut": "▶️ Prioritaire",
+                },
+                {
+                    "titre": "Priorité 2 : Casque & Plastron Archers",
+                    "detail": "Stats Attaque & Létalité DPS",
+                    "cout": "EXP + Forgehammers",
+                    "statut": "▶️ Prioritaire",
+                },
+                {
+                    "titre": "Ascension Rouge (+101 à +200)",
+                    "detail": "Requiert Mythique Niv. 100 + Mastery 10 + 2 pièces Mythiques",
+                    "cout": "Mithril + Pièces Mythiques",
+                    "statut": "🎯 KvK Jour 4",
+                },
             ]
         elif pilier_slug == "governor_gear":
             indicateurs = [
@@ -598,8 +723,18 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
                 {"label": "Visions d'Artisan", "valeur": f"{visions:,}"},
             ]
             etapes = [
-                {"titre": "Équilibrer les 6 pièces du Gouverneur", "detail": "Activer les bonus de set complets (3 pièces / 6 pièces)", "cout": "Satin + Gilded Threads", "statut": "▶️ En cours"},
-                {"titre": "Paliers Supérieurs (Mythique+)", "detail": "Acheter Artisan's Vision en boutique Foundry & Événements", "cout": "Artisan's Vision", "statut": "🎯 KvK Jour 4"},
+                {
+                    "titre": "Équilibrer les 6 pièces du Gouverneur",
+                    "detail": "Activer les bonus de set complets (3 pièces / 6 pièces)",
+                    "cout": "Satin + Gilded Threads",
+                    "statut": "▶️ En cours",
+                },
+                {
+                    "titre": "Paliers Supérieurs (Mythique+)",
+                    "detail": "Acheter Artisan's Vision en boutique Foundry & Événements",
+                    "cout": "Artisan's Vision",
+                    "statut": "🎯 KvK Jour 4",
+                },
             ]
         else:
             indicateurs = [
@@ -607,8 +742,18 @@ def generer_diagnostic_pilier_complet(pilier_slug: str, user, inv_map: dict[str,
                 {"label": "Charm Designs en sac", "valeur": f"{c_designs:,}"},
             ]
             etapes = [
-                {"titre": "Monter les 18 Charmes par paliers homogènes", "detail": "Priorité Infanterie (Santé) et Archers (Létalité)", "cout": "Charm Guides + Charm Designs", "statut": "🎯 KvK Jour 4"},
-                {"titre": "Boutique de Chasse & Foundry", "detail": "Cibler en priorité les Charm Designs (goulot classique)", "cout": "Jetons Boutique", "statut": "🛒 À acheter"},
+                {
+                    "titre": "Monter les 18 Charmes par paliers homogènes",
+                    "detail": "Priorité Infanterie (Santé) et Archers (Létalité)",
+                    "cout": "Charm Guides + Charm Designs",
+                    "statut": "🎯 KvK Jour 4",
+                },
+                {
+                    "titre": "Boutique de Chasse & Foundry",
+                    "detail": "Cibler en priorité les Charm Designs (goulot classique)",
+                    "cout": "Jetons Boutique",
+                    "statut": "🛒 À acheter",
+                },
             ]
 
     return {

@@ -387,7 +387,9 @@ def calculer_timers_utc(now_utc: datetime | None = None) -> dict:
     if now_utc is None:
         now_utc = datetime.now(timezone.utc)
 
-    demain_utc = (now_utc + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    demain_utc = (now_utc + timedelta(days=1)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
     sec_reset = int((demain_utc - now_utc).total_seconds())
     h_res, rem = divmod(sec_reset, 3600)
     m_res = rem // 60
@@ -396,7 +398,9 @@ def calculer_timers_utc(now_utc: datetime | None = None) -> dict:
     heures_intel = (0, 8, 16, 24)
     prochaine_intel = demain_utc
     for h in heures_intel:
-        candidat = now_utc.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=h)
+        candidat = now_utc.replace(
+            hour=0, minute=0, second=0, microsecond=0
+        ) + timedelta(hours=h)
         if candidat > now_utc:
             prochaine_intel = candidat
             break
@@ -412,6 +416,7 @@ def calculer_timers_utc(now_utc: datetime | None = None) -> dict:
         "intel_dans": f"{h_int}h {m_int:02d}m",
         "prochain_creneau_intel": prochaine_intel.strftime("%H:00 UTC"),
     }
+
 
 def construire_checklist_quotidienne(
     age_serveur: int,
@@ -451,9 +456,7 @@ def construire_checklist_quotidienne(
             }
         )
 
-
     return checklist_par_phase
-
 
 
 # Exemple d'utilisation

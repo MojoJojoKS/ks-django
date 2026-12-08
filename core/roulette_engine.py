@@ -60,7 +60,11 @@ def simuler_hero_roulette(
 
     # Si aucune cible précise n'est fournie, vise le plus haut palier standard atteignable (ou 120 par défaut)
     if nb_spins_cible is None:
-        paliers_atteints = [p["spins"] for p in PALIERS_COFFRES_ROULETTE if p["spins"] <= max_spins_finançables]
+        paliers_atteints = [
+            p["spins"]
+            for p in PALIERS_COFFRES_ROULETTE
+            if p["spins"] <= max_spins_finançables
+        ]
         nb_spins_cible = paliers_atteints[-1] if paliers_atteints else 35
 
     nb_spins_cible = max(1, min(300, int(nb_spins_cible)))
@@ -76,13 +80,15 @@ def simuler_hero_roulette(
         selectionne = nb_spins_cible >= p["spins"]
         if selectionne:
             eclats_coffres_cible += p["eclats_garantis"]
-        paliers_detail.append({
-            **p,
-            "cout_gemmes": cout_p,
-            "faisable": faisable,
-            "selectionne": selectionne,
-            "manque_gemmes": max(0, cout_p - gemmes_dispo),
-        })
+        paliers_detail.append(
+            {
+                **p,
+                "cout_gemmes": cout_p,
+                "faisable": faisable,
+                "selectionne": selectionne,
+                "manque_gemmes": max(0, cout_p - gemmes_dispo),
+            }
+        )
 
     # Moyenne statistique de la roue (~0.72 éclat de héros par tirage hors coffres)
     eclats_roue_estimes = int(round(nb_spins_cible * 0.72))
@@ -104,7 +110,9 @@ def simuler_hero_roulette(
         verdict = "👑 Palier 120 tirages débloqué (115 éclats garantis + ~86 éclats sur la roue = ~200 éclats, suffisant pour débloquer 4⭐ en une seule Roue !)."
 
     return {
-        "hero_vedette": HEROS_ROULETTE_PAR_GEN.get(gen_serveur, HEROS_ROULETTE_PAR_GEN[3]),
+        "hero_vedette": HEROS_ROULETTE_PAR_GEN.get(
+            gen_serveur, HEROS_ROULETTE_PAR_GEN[3]
+        ),
         "gen_serveur": gen_serveur,
         "gemmes_dispo": gemmes_dispo,
         "max_spins_financables": max_spins_finançables,

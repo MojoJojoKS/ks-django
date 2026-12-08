@@ -1,5 +1,13 @@
 from django.contrib import admin
-from .models import BatimentJoueur, EtatIleJoueur, ExpertJoueur, HeroJoueur, OrientationRechercheJoueur, PetJoueur, TroupeJoueur
+from .models import (
+    BatimentJoueur,
+    EtatIleJoueur,
+    ExpertJoueur,
+    HeroJoueur,
+    OrientationRechercheJoueur,
+    PetJoueur,
+    TroupeJoueur,
+)
 
 admin.site.register(BatimentJoueur)
 admin.site.register(TroupeJoueur)

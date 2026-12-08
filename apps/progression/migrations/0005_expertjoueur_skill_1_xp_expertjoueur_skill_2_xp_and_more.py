@@ -4,30 +4,29 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('progression', '0004_expertjoueur_emblemes_specifiques'),
+        ("progression", "0004_expertjoueur_emblemes_specifiques"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='expertjoueur',
-            name='skill_1_xp',
+            model_name="expertjoueur",
+            name="skill_1_xp",
             field=models.PositiveIntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='expertjoueur',
-            name='skill_2_xp',
+            model_name="expertjoueur",
+            name="skill_2_xp",
             field=models.PositiveIntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='expertjoueur',
-            name='skill_3_xp',
+            model_name="expertjoueur",
+            name="skill_3_xp",
             field=models.PositiveIntegerField(default=0),
         ),
         migrations.AddField(
-            model_name='expertjoueur',
-            name='skill_4_xp',
+            model_name="expertjoueur",
+            name="skill_4_xp",
             field=models.PositiveIntegerField(default=0),
         ),
     ]

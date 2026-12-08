@@ -7,29 +7,57 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0007_evenementboutiquemodele_progressionevenementjoueur'),
+        ("events", "0007_evenementboutiquemodele_progressionevenementjoueur"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='SuiviMobilisationAlliance',
+            name="SuiviMobilisationAlliance",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('date_jour', models.DateField(default=django.utils.timezone.now)),
-                ('profil', models.CharField(choices=[('f2p', 'F2P / Économe'), ('mid', 'Intermédiaire (Mid-Spender)'), ('spender', 'Top-Up Spender')], default='f2p', max_length=15)),
-                ('topup_prevu_gems', models.PositiveIntegerField(default=0)),
-                ('joker_200_utilise', models.BooleanField(default=False)),
-                ('slots_utilises', models.PositiveSmallIntegerField(default=0)),
-                ('points_valides', models.PositiveIntegerField(default=0)),
-                ('historique_missions_json', models.JSONField(blank=True, default=list)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='suivis_mobilisation', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("date_jour", models.DateField(default=django.utils.timezone.now)),
+                (
+                    "profil",
+                    models.CharField(
+                        choices=[
+                            ("f2p", "F2P / Économe"),
+                            ("mid", "Intermédiaire (Mid-Spender)"),
+                            ("spender", "Top-Up Spender"),
+                        ],
+                        default="f2p",
+                        max_length=15,
+                    ),
+                ),
+                ("topup_prevu_gems", models.PositiveIntegerField(default=0)),
+                ("joker_200_utilise", models.BooleanField(default=False)),
+                ("slots_utilises", models.PositiveSmallIntegerField(default=0)),
+                ("points_valides", models.PositiveIntegerField(default=0)),
+                (
+                    "historique_missions_json",
+                    models.JSONField(blank=True, default=list),
+                ),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="suivis_mobilisation",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-date_jour'],
-                'unique_together': {('joueur', 'date_jour')},
+                "ordering": ["-date_jour"],
+                "unique_together": {("joueur", "date_jour")},
             },
         ),
     ]

@@ -6,19 +6,47 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('accounts', '0002_membrealliance_mightpulse_api_key'),
+        ("accounts", "0002_membrealliance_mightpulse_api_key"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='PreferenceRoutineJoueur',
+            name="PreferenceRoutineJoueur",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('age_serveur', models.PositiveIntegerField(default=1)),
-                ('mode_routine_defaut', models.CharField(choices=[('EXPRESS', '⚡ Express (10 min — Journée chargée)'), ('STANDARD', '🌱 Standard F2P (30 min — Routine complète)'), ('COMPETITIF', '⚔️ Compétitif / Événement (KvK · Strongest Governor)')], default='STANDARD', max_length=20)),
-                ('joueur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='preference_routine', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("age_serveur", models.PositiveIntegerField(default=1)),
+                (
+                    "mode_routine_defaut",
+                    models.CharField(
+                        choices=[
+                            ("EXPRESS", "⚡ Express (10 min — Journée chargée)"),
+                            ("STANDARD", "🌱 Standard F2P (30 min — Routine complète)"),
+                            (
+                                "COMPETITIF",
+                                "⚔️ Compétitif / Événement (KvK · Strongest Governor)",
+                            ),
+                        ],
+                        default="STANDARD",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "joueur",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="preference_routine",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

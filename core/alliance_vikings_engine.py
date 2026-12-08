@@ -1,7 +1,9 @@
 import math
 
 
-def _repartir_serpentin(liste_joueurs: list[dict], taille: int, categorie: str) -> list[dict]:
+def _repartir_serpentin(
+    liste_joueurs: list[dict], taille: int, categorie: str
+) -> list[dict]:
     """Répartit une liste triée par puissance en groupes équilibrés via tirage en serpentin."""
     if not liste_joueurs:
         return []
@@ -18,13 +20,15 @@ def _repartir_serpentin(liste_joueurs: list[dict], taille: int, categorie: str) 
     resultat = []
     for i, membres in enumerate(groupes_bruts, 1):
         p_tot = round(sum(m["puissance_m"] for m in membres), 1)
-        resultat.append({
-            "numero": i,
-            "categorie": categorie,
-            "membres": membres,
-            "effectif": len(membres),
-            "puissance_totale_m": p_tot,
-        })
+        resultat.append(
+            {
+                "numero": i,
+                "categorie": categorie,
+                "membres": membres,
+                "effectif": len(membres),
+                "puissance_totale_m": p_tot,
+            }
+        )
     return resultat
 
 
@@ -88,7 +92,9 @@ def generer_groupes_vikings(
         lignes_chat.append("🟢 GROUPES EN LIGNE (Priorité Vagues 7, 14 & 17) :")
         for g in groupes_en_ligne:
             noms = ", ".join(
-                f"{m['nom']} ({m['puissance_m']:g}M)" if m["puissance_m"] > 0 else m["nom"]
+                f"{m['nom']} ({m['puissance_m']:g}M)"
+                if m["puissance_m"] > 0
+                else m["nom"]
                 for m in g["membres"]
             )
             lignes_chat.append(f"  • Groupe Ligne #{g['numero']} : {noms}")
@@ -97,7 +103,9 @@ def generer_groupes_vikings(
         lignes_chat.append("⚪ GROUPES HORS LIGNE (Villes vidées) :")
         for g in groupes_hors_ligne:
             noms = ", ".join(
-                f"{m['nom']} ({m['puissance_m']:g}M)" if m["puissance_m"] > 0 else m["nom"]
+                f"{m['nom']} ({m['puissance_m']:g}M)"
+                if m["puissance_m"] > 0
+                else m["nom"]
                 for m in g["membres"]
             )
             lignes_chat.append(f"  • Groupe Offline #{g['numero']} : {noms}")

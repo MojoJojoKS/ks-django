@@ -7,6 +7,7 @@ import urllib.request
 
 class MightPulseError(Exception):
     """Erreur retournée par l'API MightPulse."""
+
     def __init__(self, message: str, status_code: int = 0, retry_after: int = 0):
         super().__init__(message)
         self.status_code = status_code
@@ -21,10 +22,14 @@ class MightPulseClient:
         if not self.api_key:
             raise MightPulseError("Clé API MightPulse manquante.")
 
-    def _get(self, endpoint: str, params: dict | None = None, timeout: int = 45) -> dict:
+    def _get(
+        self, endpoint: str, params: dict | None = None, timeout: int = 45
+    ) -> dict:
         url = f"{self.BASE_URL}{endpoint}"
         if params:
-            query_str = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
+            query_str = urllib.parse.urlencode(
+                {k: v for k, v in params.items() if v is not None}
+            )
             if query_str:
                 url = f"{url}?{query_str}"
 
@@ -53,12 +58,20 @@ class MightPulseClient:
             if e.code == 401:
                 raise MightPulseError("Clé API invalide ou expirée (401).", 401)
             if e.code == 403:
-                raise MightPulseError("Abonnement Mighty requis pour cet endpoint (403).", 403)
+                raise MightPulseError(
+                    "Abonnement Mighty requis pour cet endpoint (403).", 403
+                )
             if e.code == 429:
-                raise MightPulseError(f"Limite de requêtes atteinte. Réessayez dans {retry_after}s.", 429, retry_after)
+                raise MightPulseError(
+                    f"Limite de requêtes atteinte. Réessayez dans {retry_after}s.",
+                    429,
+                    retry_after,
+                )
             raise MightPulseError(f"Erreur API ({e.code}) : {msg}", e.code, retry_after)
         except urllib.error.URLError as e:
-            raise MightPulseError(f"Impossible de joindre ://mightpulse.com : {e.reason}")
+            raise MightPulseError(
+                f"Impossible de joindre ://mightpulse.com : {e.reason}"
+            )
 
     def verifier_quota(self) -> dict:
         """Retourne l'utilisation minute/jour sans consommer de quota (/v1/usage)."""
@@ -115,7 +128,9 @@ class MightPulseClient:
                 "source": "alliance",
             }
 
-    def get_alliance_roster(self, kid: int, tag: str, complet: bool = False, wait: int = 20) -> dict:
+    def get_alliance_roster(
+        self, kid: int, tag: str, complet: bool = False, wait: int = 20
+    ) -> dict:
         """
         Synchronise tout le roster d'une alliance en 1 appel.
         - complet=False -> include=info,members_base (nom, puissance, TC, grade, kills)
@@ -144,13 +159,15 @@ class MightPulseClient:
         evenements = []
         for cat in data.get("categories", []):
             for ev in cat.get("events", []):
-                evenements.append({
-                    "name": ev.get("name", ""),
-                    "category": ev.get("category", cat.get("name", "")),
-                    "when": ev.get("when", ""),
-                    "begin_ts": int(ev.get("begin_ts") or 0),
-                    "end_ts": int(ev.get("end_ts") or 0),
-                })
+                evenements.append(
+                    {
+                        "name": ev.get("name", ""),
+                        "category": ev.get("category", cat.get("name", "")),
+                        "when": ev.get("when", ""),
+                        "begin_ts": int(ev.get("begin_ts") or 0),
+                        "end_ts": int(ev.get("end_ts") or 0),
+                    }
+                )
         return evenements
 
     def get_kvk_live(self, kid: int) -> dict:
@@ -172,7 +189,9 @@ class MightPulseClient:
             "days": scores.get("days", []),
         }
 
-    def get_9_piliers_joueur(self, governor_id: int | str, kid: int | None = None, wait: int = 20) -> dict:
+    def get_9_piliers_joueur(
+        self, governor_id: int | str, kid: int | None = None, wait: int = 20
+    ) -> dict:
         """
         Récupère le profil complet du joueur depuis MightPulse (puissance totale, héros,
         équipement héros, équipement gouverneur et classements Top 100 s'il y figure).
@@ -202,16 +221,20 @@ class MightPulseClient:
         # Calcul direct depuis les données détaillées des héros et du Governor Gear
         hero_total_calc = sum(int(h.get("power") or 0) for h in heroes)
         hero_gear_calc = sum(
-            int(g.get("enhancement_level") or 0) * 1500 + int(g.get("refine_level") or 0) * 5000
+            int(g.get("enhancement_level") or 0) * 1500
+            + int(g.get("refine_level") or 0) * 5000
             for h in heroes
             for g in h.get("gear", [])
         )
-        gov_gear_calc = sum(int(it.get("score") or 0) for it in gov_gear.get("items", []))
+        gov_gear_calc = sum(
+            int(it.get("score") or 0) for it in gov_gear.get("items", [])
+        )
 
         piliers_joueur = {
             "master_power": _chercher_lb("master"),
             "pet_power": _chercher_lb("pet"),
-            "hero_gear_power": _chercher_lb("hero_equip", "hero gear") or hero_gear_calc,
+            "hero_gear_power": _chercher_lb("hero_equip", "hero gear")
+            or hero_gear_calc,
             "building_power": _chercher_lb("building"),
             "hero_power": _chercher_lb("hero_total", "hero power") or hero_total_calc,
             "tech_power": _chercher_lb("research", "science", "tech"),
@@ -230,8 +253,10 @@ class MightPulseClient:
             "fresh": bool(data.get("fresh", True)),
         }
 
-    
-def obtenir_client_mightpulse(user=None, usage: str = "personnel") -> tuple[MightPulseClient, str]:
+
+def obtenir_client_mightpulse(
+    user=None, usage: str = "personnel"
+) -> tuple[MightPulseClient, str]:
     """
     Sélectionne la clé API optimale :
     - usage='personnel' : utilise la clé personnelle du membre en priorité, sinon repli sur la clé serveur.
@@ -254,5 +279,3 @@ def obtenir_client_mightpulse(user=None, usage: str = "personnel") -> tuple[Migh
         "Aucune clé API MightPulse disponible. Renseignez votre clé personnelle dans votre Profil "
         "ou demandez à un administrateur de configurer la clé serveur."
     )
-
-

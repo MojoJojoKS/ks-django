@@ -5,23 +5,44 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('alliance', '0005_typeressourcesanctuaire_prisesanctuaire_and_more'),
+        ("alliance", "0005_typeressourcesanctuaire_prisesanctuaire_and_more"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='AliasJoueurAlliance',
+            name="AliasJoueurAlliance",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('alias', models.CharField(max_length=100, unique=True, verbose_name='Pseudo OCR / Ancien pseudo')),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='aliases_ocr', to='alliance.joueuralliance')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "alias",
+                    models.CharField(
+                        max_length=100,
+                        unique=True,
+                        verbose_name="Pseudo OCR / Ancien pseudo",
+                    ),
+                ),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="aliases_ocr",
+                        to="alliance.joueuralliance",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Alias OCR Joueur',
-                'verbose_name_plural': 'Alias OCR Joueurs',
-                'ordering': ['joueur__pseudo_jeu', 'alias'],
+                "verbose_name": "Alias OCR Joueur",
+                "verbose_name_plural": "Alias OCR Joueurs",
+                "ordering": ["joueur__pseudo_jeu", "alias"],
             },
         ),
     ]

@@ -96,11 +96,13 @@ def recommander_wish_reward(
 
     resultats = []
     for key, item in CATALOGUE_WISH_REWARDS.items():
-        resultats.append({
-            **item,
-            "score": scores[key],
-            "raison": raisons[key],
-        })
+        resultats.append(
+            {
+                **item,
+                "score": scores[key],
+                "raison": raisons[key],
+            }
+        )
 
     resultats.sort(key=lambda x: x["score"], reverse=True)
     for idx, r in enumerate(resultats):
@@ -123,7 +125,9 @@ def analyser_plateau_mystic_divination(
     cartes_retournees = max(0, min(10, int(cartes_retournees)))
     jetons_disponibles = max(0, int(jetons_disponibles))
     multiplicateur_actif = max(1, int(multiplicateur_actif))
-    cartes_haute_valeur_restantes = max(0, min(10 - cartes_retournees, int(cartes_haute_valeur_restantes)))
+    cartes_haute_valeur_restantes = max(
+        0, min(10 - cartes_retournees, int(cartes_haute_valeur_restantes))
+    )
 
     cartes_restantes = 10 - cartes_retournees
     couts_restants = COUTS_CARTES[cartes_retournees:]
@@ -137,7 +141,9 @@ def analyser_plateau_mystic_divination(
     elif cartes_restantes == 1:
         proba_wish_prochaine = 100.0
     else:
-        proba_wish_prochaine = round(min(95.0, 1.79 * (10 / cartes_restantes) ** 1.4), 1)
+        proba_wish_prochaine = round(
+            min(95.0, 1.79 * (10 / cartes_restantes) ** 1.4), 1
+        )
 
     if wish_trouve:
         decision_code = "RESET_GRATUIT"
@@ -199,14 +205,19 @@ def analyser_plateau_mystic_divination(
             )
     else:
         decision_code = "CONTINUER_SCOUT"
-        decision_titre = f"👉 CONTINUER JUSQU'À LA 4e CARTE ({4 - cartes_retournees} RESTANTE(S))"
+        decision_titre = (
+            f"👉 CONTINUER JUSQU'À LA 4e CARTE ({4 - cartes_retournees} RESTANTE(S))"
+        )
         decision_badge = "sky"
         decision_explication = (
             f"Le Reset coûte encore {cout_reset_actuel} 🎫. Ouvrez jusqu'à la 4e carte ({cout_prochaine_carte} 🎫 la suivante) "
             "pour abaisser le coût de Reset à 6 jetons."
         )
 
-    prochain_palier = next((p for p in PALIERS_MILESTONES_DIVINATION if p > jetons_deja_depenses_event), 200)
+    prochain_palier = next(
+        (p for p in PALIERS_MILESTONES_DIVINATION if p > jetons_deja_depenses_event),
+        200,
+    )
     manque_palier = max(0, prochain_palier - jetons_deja_depenses_event)
 
     recommandations_wish = recommander_wish_reward(
@@ -217,13 +228,15 @@ def analyser_plateau_mystic_divination(
 
     grille_cartes = []
     for idx, cout in enumerate(COUTS_CARTES, start=1):
-        grille_cartes.append({
-            "numero": idx,
-            "cout": cout,
-            "reset_apres": COUTS_RESET[idx],
-            "ouverte": idx <= cartes_retournees,
-            "est_prochaine": idx == cartes_retournees + 1 and not wish_trouve,
-        })
+        grille_cartes.append(
+            {
+                "numero": idx,
+                "cout": cout,
+                "reset_apres": COUTS_RESET[idx],
+                "ouverte": idx <= cartes_retournees,
+                "est_prochaine": idx == cartes_retournees + 1 and not wish_trouve,
+            }
+        )
 
     return {
         "cartes_retournees": cartes_retournees,

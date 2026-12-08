@@ -1,0 +1,23 @@
+# Environnements et caches
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.pytest_cache/
+
+# Dépendances et assets compilés
+node_modules/
+static/vendor/
+staticfiles/
+
+# Base de données et migrations Django
+db.sqlite3
+**/migrations/*.py
+!**/migrations/__init__.py
+
+# Fichiers temporaires ou brouillons à la racine
+fssfs
+terdgd
+Pour remplir automatiquement les
+*.log

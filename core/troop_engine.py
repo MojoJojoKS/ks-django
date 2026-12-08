@@ -41,17 +41,36 @@ CLASSE_HEROS_KINGSHOT = {
 }
 
 # Minutes de base par unité (entraînement neuf vs promotion T-1 -> T)
-MIN_ENTRAINEMENT_PAR_UNITE = {"T7": 0.45, "T8": 0.65, "T9": 0.90, "T10": 1.25, "T11": 1.70}
+MIN_ENTRAINEMENT_PAR_UNITE = {
+    "T7": 0.45,
+    "T8": 0.65,
+    "T9": 0.90,
+    "T10": 1.25,
+    "T11": 1.70,
+}
 MIN_PROMOTION_PAR_UNITE = {"T7": 0.15, "T8": 0.22, "T9": 0.30, "T10": 0.42, "T11": 0.55}
 
-JOINERS_BEAR_S_PLUS = ("Chenko", "Amadeus", "Yeonwoo", "Amane", "Margot", "Vivian", "Luna")
+JOINERS_BEAR_S_PLUS = (
+    "Chenko",
+    "Amadeus",
+    "Yeonwoo",
+    "Amane",
+    "Margot",
+    "Vivian",
+    "Luna",
+)
 
 FORMATIONS_OFFICIELLES = (
     {
         "id": "bear_rally",
         "categorie": "Offensif · Bear Hunt & Rallye",
         "nom": "Bear Hunt / Rallye Dégâts Max",
-        "ratios_par_gen": {1: (10, 30, 60), 2: (10, 20, 70), 3: (10, 10, 80), 4: (1, 10, 89)},
+        "ratios_par_gen": {
+            1: (10, 30, 60),
+            2: (10, 20, 70),
+            3: (10, 10, 80),
+            4: (1, 10, 89),
+        },
         "heros_conseilles": "1 Inf + 1 Cav + 1 Arc (Widgets offensifs · Joiners S+ 4⭐+)",
         "note": "Le Bear n'inflige aucun dégât : 100% orienté DPS. En Gen 4+, conservez au moins 5 000 Infanterie.",
     },
@@ -127,7 +146,7 @@ FORMATIONS_OFFICIELLES = (
         "heros_conseilles": "Équilibré selon vos recherches Académie",
         "note": "Seuls les bonus de recherche s'appliquent.",
     },
-        {
+    {
         "id": "vikings_standard",
         "categorie": "Viking Vengeance · Renforts",
         "nom": "Vikings · Renfort Alliés (Vagues 1–19 & Vagues en ligne 7/14/17)",
@@ -200,10 +219,24 @@ def calculer_marche_exacte(
         "capacite": cap,
         "ratio_affiche": f"{round(nb_inf / cap * 100)}/{round(nb_cav / cap * 100)}/{round(nb_arc / cap * 100)}",
         "alerte_plancher": alerte_plancher,
-        "infanterie": {"requis": nb_inf, "dispo": dispo_inf, "manque": max(0, nb_inf - dispo_inf)},
-        "cavalerie": {"requis": nb_cav, "dispo": dispo_cav, "manque": max(0, nb_cav - dispo_cav)},
-        "archers": {"requis": nb_arc, "dispo": dispo_arc, "manque": max(0, nb_arc - dispo_arc)},
-        "marche_complete": (dispo_inf >= nb_inf) and (dispo_cav >= nb_cav) and (dispo_arc >= nb_arc),
+        "infanterie": {
+            "requis": nb_inf,
+            "dispo": dispo_inf,
+            "manque": max(0, nb_inf - dispo_inf),
+        },
+        "cavalerie": {
+            "requis": nb_cav,
+            "dispo": dispo_cav,
+            "manque": max(0, nb_cav - dispo_cav),
+        },
+        "archers": {
+            "requis": nb_arc,
+            "dispo": dispo_arc,
+            "manque": max(0, nb_arc - dispo_arc),
+        },
+        "marche_complete": (dispo_inf >= nb_inf)
+        and (dispo_cav >= nb_cav)
+        and (dispo_arc >= nb_arc),
     }
 
 
@@ -239,7 +272,9 @@ def simuler_multimarches_bear_hunt(
         nom = str(getattr(h, "nom", "")).strip()
         etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
         if nom in JOINERS_BEAR_S_PLUS and etoiles > 0:
-            joiners_dispo.append({"nom": nom, "etoiles": etoiles, "pret_4s": etoiles >= 4.0})
+            joiners_dispo.append(
+                {"nom": nom, "etoiles": etoiles, "pret_4s": etoiles >= 4.0}
+            )
     joiners_dispo.sort(key=lambda x: x["etoiles"], reverse=True)
 
     # 2. Calcul de la Marche #1 (Rally Leader)
@@ -252,9 +287,16 @@ def simuler_multimarches_bear_hunt(
         enforcer_plancher_5000=True,
     )
 
-    lead_inf = min(effectifs_casernes.get("Infanterie", 0), marche_lead_calc["infanterie"]["requis"])
-    lead_cav = min(effectifs_casernes.get("Cavalerie", 0), marche_lead_calc["cavalerie"]["requis"])
-    lead_arc = min(effectifs_casernes.get("Archers", 0), marche_lead_calc["archers"]["requis"])
+    lead_inf = min(
+        effectifs_casernes.get("Infanterie", 0),
+        marche_lead_calc["infanterie"]["requis"],
+    )
+    lead_cav = min(
+        effectifs_casernes.get("Cavalerie", 0), marche_lead_calc["cavalerie"]["requis"]
+    )
+    lead_arc = min(
+        effectifs_casernes.get("Archers", 0), marche_lead_calc["archers"]["requis"]
+    )
 
     reste_inf = max(0, effectifs_casernes.get("Infanterie", 0) - lead_inf)
     reste_cav = max(0, effectifs_casernes.get("Cavalerie", 0) - lead_cav)
@@ -294,30 +336,44 @@ def simuler_multimarches_bear_hunt(
         if idx < len(joiners_dispo):
             jh = joiners_dispo[idx]
             hero_txt = f"{jh['nom']} ({jh['etoiles']:.1f}⭐)"
-            alerte_h = None if jh["pret_4s"] else f"⚠️ {jh['nom']} < 4⭐ (talent non maxé)"
+            alerte_h = (
+                None if jh["pret_4s"] else f"⚠️ {jh['nom']} < 4⭐ (talent non maxé)"
+            )
         else:
-            sugg = JOINERS_BEAR_S_PLUS[idx] if idx < len(JOINERS_BEAR_S_PLUS) else "Joiner S+"
+            sugg = (
+                JOINERS_BEAR_S_PLUS[idx]
+                if idx < len(JOINERS_BEAR_S_PLUS)
+                else "Joiner S+"
+            )
             hero_txt = f"À débloquer ({sugg})"
             alerte_h = "Aucun joiner S+ affecté"
 
         tot_j = j_inf + j_cav + j_arc
-        marches.append({
-            "numero": idx + 2,
-            "role": f"🏹 Marche #{idx + 2} · Joiner",
-            "hero_lead": hero_txt,
-            "alerte_hero": alerte_h,
-            "inf": j_inf,
-            "cav": j_cav,
-            "arc": j_arc,
-            "total": tot_j,
-            "capacite": cap,
-            "taux_remplissage": round((tot_j / cap) * 100),
-        })
+        marches.append(
+            {
+                "numero": idx + 2,
+                "role": f"🏹 Marche #{idx + 2} · Joiner",
+                "hero_lead": hero_txt,
+                "alerte_hero": alerte_h,
+                "inf": j_inf,
+                "cav": j_cav,
+                "arc": j_arc,
+                "total": tot_j,
+                "capacite": cap,
+                "taux_remplissage": round((tot_j / cap) * 100),
+            }
+        )
 
     # 4. Bilan global des besoins vs casernes
-    besoin_total_arc = marche_lead_calc["archers"]["requis"] + (nb_joiners * cible_arc_j)
-    besoin_total_cav = marche_lead_calc["cavalerie"]["requis"] + (nb_joiners * cible_cav_j)
-    besoin_total_inf = marche_lead_calc["infanterie"]["requis"] + (nb_joiners * cible_inf_j)
+    besoin_total_arc = marche_lead_calc["archers"]["requis"] + (
+        nb_joiners * cible_arc_j
+    )
+    besoin_total_cav = marche_lead_calc["cavalerie"]["requis"] + (
+        nb_joiners * cible_cav_j
+    )
+    besoin_total_inf = marche_lead_calc["infanterie"]["requis"] + (
+        nb_joiners * cible_inf_j
+    )
 
     return {
         "nb_marches": nb_m,
@@ -328,7 +384,9 @@ def simuler_multimarches_bear_hunt(
         "besoin_cav": besoin_total_cav,
         "manque_cav": max(0, besoin_total_cav - effectifs_casernes.get("Cavalerie", 0)),
         "besoin_inf": besoin_total_inf,
-        "manque_inf": max(0, besoin_total_inf - effectifs_casernes.get("Infanterie", 0)),
+        "manque_inf": max(
+            0, besoin_total_inf - effectifs_casernes.get("Infanterie", 0)
+        ),
     }
 
 
@@ -368,26 +426,30 @@ def construire_tableau_bord_troupes(
         min_req = math.ceil(a_prom * MIN_PROMOTION_PAR_UNITE.get(tier, 0.30))
         minutes_promo_totales += min_req
 
-        lignes_casernes.append({
-            "id": t.id,
-            "classe": classe,
-            "tier": tier,
-            "effectif": eff,
-            "a_promouvoir": a_prom,
-            "min_promo": min_req,
-            "jours_promo": round(min_req / 1440, 1),
-        })
+        lignes_casernes.append(
+            {
+                "id": t.id,
+                "classe": classe,
+                "tier": tier,
+                "effectif": eff,
+                "a_promouvoir": a_prom,
+                "min_promo": min_req,
+                "jours_promo": round(min_req / 1440, 1),
+            }
+        )
 
     catalogue_formations = []
     for p in FORMATIONS_OFFICIELLES:
         r_inf, r_cav, r_arc = ratio_pour_generation(p, gen_serveur)
-        catalogue_formations.append({
-            **p,
-            "r_inf": r_inf,
-            "r_cav": r_cav,
-            "r_arc": r_arc,
-            "ratio_str": f"{r_inf}/{r_cav}/{r_arc}",
-        })
+        catalogue_formations.append(
+            {
+                **p,
+                "r_inf": r_inf,
+                "r_cav": r_cav,
+                "r_arc": r_arc,
+                "ratio_str": f"{r_inf}/{r_cav}/{r_arc}",
+            }
+        )
 
     preset_actif = next(
         (f for f in catalogue_formations if f["id"] == preset_id),
@@ -429,7 +491,11 @@ def construire_tableau_bord_troupes(
         + bear_multimarches["manque_cav"]
         + bear_multimarches["manque_inf"]
     )
-    qte_cible = qte_custom_entrainement if qte_custom_entrainement is not None else manque_bear_total
+    qte_cible = (
+        qte_custom_entrainement
+        if qte_custom_entrainement is not None
+        else manque_bear_total
+    )
 
     calc_entrainement = calculer_besoin_accelerateurs_entrainement(
         unites_a_former=qte_cible,
@@ -457,7 +523,6 @@ def construire_tableau_bord_troupes(
         "vikings_plan": vikings_plan,
         "calc_entrainement": calc_entrainement,
     }
-
 
 
 def calculer_besoin_accelerateurs_entrainement(
@@ -507,8 +572,17 @@ def calculer_besoin_accelerateurs_entrainement(
         "manque_acc_jours": round(manque_acc_min / 1440, 2),
     }
 
+
 LEADERS_VIKINGS_JOINERS = (
-    "Chenko", "Yeonwoo", "Amadeus", "Amane", "Margot", "Hilde", "Zoe", "Jabel", "Saul"
+    "Chenko",
+    "Yeonwoo",
+    "Amadeus",
+    "Amane",
+    "Margot",
+    "Hilde",
+    "Zoe",
+    "Jabel",
+    "Saul",
 )
 
 
@@ -619,14 +693,16 @@ def simuler_escouades_vikings(
             if not getattr(h, "actif", True):
                 continue
             score_global, etoiles, arme_excl = _calculer_score_heros(h)
-            pool_heros.append({
-                "nom": h.nom.strip(),
-                "etoiles": etoiles,
-                "equipement_exclusif": arme_excl,
-                "niveau": int(getattr(h, "niveau", 0) or 0),
-                "classe": _normaliser_classe(getattr(h, "classe", "")),
-                "score_global": score_global,
-            })
+            pool_heros.append(
+                {
+                    "nom": h.nom.strip(),
+                    "etoiles": etoiles,
+                    "equipement_exclusif": arme_excl,
+                    "niveau": int(getattr(h, "niveau", 0) or 0),
+                    "classe": _normaliser_classe(getattr(h, "classe", "")),
+                    "score_global": score_global,
+                }
+            )
 
     pool_heros.sort(key=lambda x: (x["score_global"], x["etoiles"]), reverse=True)
 
@@ -657,7 +733,9 @@ def simuler_escouades_vikings(
         if trio:
             lead_hero = f"{trio[0]['nom']} ({trio[0]['etoiles']:.1f}⭐)"
             if len(trio) > 1:
-                accompagnants = " · ".join(f"{h['nom']} ({h['classe'][:3]})" for h in trio[1:])
+                accompagnants = " · ".join(
+                    f"{h['nom']} ({h['classe'][:3]})" for h in trio[1:]
+                )
                 note_hero = f"+ {accompagnants}"
             else:
                 note_hero = f"Classe : {trio[0]['classe']}"
@@ -668,16 +746,18 @@ def simuler_escouades_vikings(
         total_esc = inf_envoi + cav_envoi
         taux_remplissage = round((total_esc / cap_m) * 100)
 
-        escouades.append({
-            "numero": i,
-            "lead_hero": lead_hero,
-            "note_hero": note_hero,
-            "inf": inf_envoi,
-            "cav": cav_envoi,
-            "arc": 0,
-            "total": total_esc,
-            "taux_remplissage": taux_remplissage,
-        })
+        escouades.append(
+            {
+                "numero": i,
+                "lead_hero": lead_hero,
+                "note_hero": note_hero,
+                "inf": inf_envoi,
+                "cav": cav_envoi,
+                "arc": 0,
+                "total": total_esc,
+                "taux_remplissage": taux_remplissage,
+            }
+        )
 
     # 4. Calcul des Vagues QG #10 et #20 (Plafond Rally Cap ÷ 15)
     cap_hq_par_joueur = max(5_000, int(capacite_rallye_hq) // 15)
@@ -704,6 +784,11 @@ def simuler_escouades_vikings(
         "ville_videe_ok": (dispo_inf == 0 and dispo_cav == 0),
         "cap_hq_par_joueur": cap_hq_par_joueur,
         "hq10": {"inf": hq10_inf, "cav": hq10_cav},
-        "hq20": {"ratio": hq20_ratio, "inf": hq20_inf, "cav": hq20_cav, "arc": hq20_arc},
+        "hq20": {
+            "ratio": hq20_ratio,
+            "inf": hq20_inf,
+            "cav": hq20_cav,
+            "arc": hq20_arc,
+        },
         "escouades": escouades,
     }

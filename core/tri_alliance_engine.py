@@ -99,13 +99,14 @@ def generer_plan_tri_alliance(
 
     # Sélection des Callers (par choix R4/R5 ou les 2 plus forts par défaut)
     # Sélection des Callers (par choix R4/R5 ou les 2 plus forts par défaut)
-    lead_caller = next((j for j in tit_tries if j["uid"] == lead_caller_uid), tit_tries[0])
+    lead_caller = next(
+        (j for j in tit_tries if j["uid"] == lead_caller_uid), tit_tries[0]
+    )
     reste_apres_lead = [j for j in tit_tries if j["uid"] != lead_caller["uid"]]
     backup_caller = next(
         (j for j in reste_apres_lead if j["uid"] == backup_caller_uid),
         reste_apres_lead[0] if reste_apres_lead else None,
     )
-
 
     # Répartition des combattants selon la puissance :
     # - Top 35% : Lane Anchors (tiennent les positions clés & Garnisons)
@@ -129,19 +130,29 @@ def generer_plan_tri_alliance(
         "🛡️ LANE ANCHORS (Positions clés & Garnisons) :",
         "  • " + ", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in lane_anchors),
         "🤝 SUPPORT (Renforts & relais Conscript) :",
-        "  • " + (", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in support_group) or "—"),
+        "  • "
+        + (
+            ", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in support_group)
+            or "—"
+        ),
         "⚡ REACTION TEAM (Routes, Transit Hubs & captures rapides) :",
-        "  • " + (", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in reaction_team) or "—"),
+        "  • "
+        + (
+            ", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in reaction_team)
+            or "—"
+        ),
     ]
     if remp_tries:
         lignes.append("🔄 REMPLAÇANTS (Prêts en réserve) :")
         lignes.append("  • " + ", ".join(j["nom"] for j in remp_tries))
 
-    lignes.extend([
-        "----------------------------------------",
-        "⏱️ TIMING : Min 0-3 Prep | Min 3-20 Routes | Min 20 Garnisons (1800/m) | Min 40 Temple (+50k 1ère capture)",
-        "🔋 Préparez vos 3 presets d'escouades et gardez votre énergie pour le Temple !",
-    ])
+    lignes.extend(
+        [
+            "----------------------------------------",
+            "⏱️ TIMING : Min 0-3 Prep | Min 3-20 Routes | Min 20 Garnisons (1800/m) | Min 40 Temple (+50k 1ère capture)",
+            "🔋 Préparez vos 3 presets d'escouades et gardez votre énergie pour le Temple !",
+        ]
+    )
 
     return {
         "total_titulaires": len(tit_tries),
@@ -155,4 +166,3 @@ def generer_plan_tri_alliance(
         "remplacants": remp_tries,
         "message_discord": "\n".join(lignes),
     }
-

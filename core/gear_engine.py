@@ -33,26 +33,116 @@ XP_INCREMENTAL = construire_table_xp_hero_gear()
 
 # Priorité vérifiée par pièce (Kingshot Mastery & Kingshot Optimizer)
 PRIORITE_PIECES_HERO_GEAR = {
-    ("Infanterie", "Gants"): {"rang": 1, "poids": 1.50, "stat_cle": "Health + Défense", "role": "Priorité #1 (Frontline)"},
-    ("Archers", "Casque"): {"rang": 2, "poids": 1.45, "stat_cle": "Létalité + Attaque", "role": "Priorité #2 (DPS principal)"},
-    ("Cavalerie", "Casque"): {"rang": 3, "poids": 1.35, "stat_cle": "Létalité + Attaque", "role": "Priorité #3 (DPS mobile)"},
-    ("Infanterie", "Plastron"): {"rang": 4, "poids": 1.15, "stat_cle": "Health + Attaque", "role": "Priorité #4 (Survie Inf.)"},
-    ("Archers", "Bottes"): {"rang": 5, "poids": 1.10, "stat_cle": "Létalité + Défense", "role": "Priorité #5 (DPS Archers)"},
-    ("Cavalerie", "Bottes"): {"rang": 6, "poids": 1.00, "stat_cle": "Létalité + Défense", "role": "Priorité #6 (DPS Cavalerie)"},
-    ("Infanterie", "Casque"): {"rang": 7, "poids": 0.45, "stat_cle": "Létalité + Défense", "role": "Secondaire (Banque d'EXP)"},
-    ("Infanterie", "Bottes"): {"rang": 8, "poids": 0.45, "stat_cle": "Létalité + Défense", "role": "Secondaire (Banque d'EXP)"},
-    ("Archers", "Gants"): {"rang": 9, "poids": 0.40, "stat_cle": "Health + Attaque", "role": "Secondaire (Banque d'EXP)"},
-    ("Archers", "Plastron"): {"rang": 10, "poids": 0.40, "stat_cle": "Health + Attaque", "role": "Secondaire (Banque d'EXP)"},
-    ("Cavalerie", "Gants"): {"rang": 11, "poids": 0.30, "stat_cle": "Health + Attaque", "role": "Dernier (Banque d'EXP)"},
-    ("Cavalerie", "Plastron"): {"rang": 12, "poids": 0.30, "stat_cle": "Health + Attaque", "role": "Dernier (Banque d'EXP)"},
+    ("Infanterie", "Gants"): {
+        "rang": 1,
+        "poids": 1.50,
+        "stat_cle": "Health + Défense",
+        "role": "Priorité #1 (Frontline)",
+    },
+    ("Archers", "Casque"): {
+        "rang": 2,
+        "poids": 1.45,
+        "stat_cle": "Létalité + Attaque",
+        "role": "Priorité #2 (DPS principal)",
+    },
+    ("Cavalerie", "Casque"): {
+        "rang": 3,
+        "poids": 1.35,
+        "stat_cle": "Létalité + Attaque",
+        "role": "Priorité #3 (DPS mobile)",
+    },
+    ("Infanterie", "Plastron"): {
+        "rang": 4,
+        "poids": 1.15,
+        "stat_cle": "Health + Attaque",
+        "role": "Priorité #4 (Survie Inf.)",
+    },
+    ("Archers", "Bottes"): {
+        "rang": 5,
+        "poids": 1.10,
+        "stat_cle": "Létalité + Défense",
+        "role": "Priorité #5 (DPS Archers)",
+    },
+    ("Cavalerie", "Bottes"): {
+        "rang": 6,
+        "poids": 1.00,
+        "stat_cle": "Létalité + Défense",
+        "role": "Priorité #6 (DPS Cavalerie)",
+    },
+    ("Infanterie", "Casque"): {
+        "rang": 7,
+        "poids": 0.45,
+        "stat_cle": "Létalité + Défense",
+        "role": "Secondaire (Banque d'EXP)",
+    },
+    ("Infanterie", "Bottes"): {
+        "rang": 8,
+        "poids": 0.45,
+        "stat_cle": "Létalité + Défense",
+        "role": "Secondaire (Banque d'EXP)",
+    },
+    ("Archers", "Gants"): {
+        "rang": 9,
+        "poids": 0.40,
+        "stat_cle": "Health + Attaque",
+        "role": "Secondaire (Banque d'EXP)",
+    },
+    ("Archers", "Plastron"): {
+        "rang": 10,
+        "poids": 0.40,
+        "stat_cle": "Health + Attaque",
+        "role": "Secondaire (Banque d'EXP)",
+    },
+    ("Cavalerie", "Gants"): {
+        "rang": 11,
+        "poids": 0.30,
+        "stat_cle": "Health + Attaque",
+        "role": "Dernier (Banque d'EXP)",
+    },
+    ("Cavalerie", "Plastron"): {
+        "rang": 12,
+        "poids": 0.30,
+        "stat_cle": "Health + Attaque",
+        "role": "Dernier (Banque d'EXP)",
+    },
 }
 
 RED_IMBUEMENT_PALIERS = {
-    120: {"req_mastery": 11, "mithril": 10, "mythic_gear": 3, "expedition": True, "milestone": "+20% Expédition (Atk/Def)"},
-    140: {"req_mastery": 12, "mithril": 20, "mythic_gear": 5, "expedition": False, "milestone": "+7.5% PV Héros Conquête"},
-    160: {"req_mastery": 13, "mithril": 30, "mythic_gear": 5, "expedition": True, "milestone": "+30% Expédition (Def/Atk)"},
-    180: {"req_mastery": 14, "mithril": 40, "mythic_gear": 10, "expedition": False, "milestone": "+15% Atk/Def Héros Conquête"},
-    200: {"req_mastery": 15, "mithril": 50, "mythic_gear": 10, "expedition": True, "milestone": "+50% Expédition (Atk/Def)"},
+    120: {
+        "req_mastery": 11,
+        "mithril": 10,
+        "mythic_gear": 3,
+        "expedition": True,
+        "milestone": "+20% Expédition (Atk/Def)",
+    },
+    140: {
+        "req_mastery": 12,
+        "mithril": 20,
+        "mythic_gear": 5,
+        "expedition": False,
+        "milestone": "+7.5% PV Héros Conquête",
+    },
+    160: {
+        "req_mastery": 13,
+        "mithril": 30,
+        "mythic_gear": 5,
+        "expedition": True,
+        "milestone": "+30% Expédition (Def/Atk)",
+    },
+    180: {
+        "req_mastery": 14,
+        "mithril": 40,
+        "mythic_gear": 10,
+        "expedition": False,
+        "milestone": "+15% Atk/Def Héros Conquête",
+    },
+    200: {
+        "req_mastery": 15,
+        "mithril": 50,
+        "mythic_gear": 10,
+        "expedition": True,
+        "milestone": "+50% Expédition (Atk/Def)",
+    },
 }
 
 
@@ -80,7 +170,11 @@ def calculer_xp_reforge_recuperable(pieces_list):
     xp_recup = 0
     for g in pieces_list:
         meta = PRIORITE_PIECES_HERO_GEAR.get((g["classe"], g["piece"]), {"rang": 99})
-        if meta["rang"] >= 7 and g["rarete"] != "Rouge" and int(g["niveau_amelioration"]) > 0:
+        if (
+            meta["rang"] >= 7
+            and g["rarete"] != "Rouge"
+            and int(g["niveau_amelioration"]) > 0
+        ):
             xp_recup += cout_xp_hero_gear(0, int(g["niveau_amelioration"]))
     return xp_recup
 
@@ -106,10 +200,19 @@ def simuler_roadmap_hero_gear(
             cl, pc, st_t, rar = g["classe"], g["piece"], g["stat_type"], g["rarete"]
             niv_am, niv_fg = int(g["niveau_amelioration"]), int(g["niveau_forge"])
             meta_p = PRIORITE_PIECES_HERO_GEAR.get((cl, pc), {"rang": 99, "poids": 0.5})
-            mult = meta_p["poids"] * (ratios_classes.get(cl, 33.3) / 33.3) * poids_stats.get(st_t, 1.0)
+            mult = (
+                meta_p["poids"]
+                * (ratios_classes.get(cl, 33.3) / 33.3)
+                * poids_stats.get(st_t, 1.0)
+            )
 
             # 1. Ascension Rouge (Mythique 100 + Mastery 10 + 2 Mythic Gear + TC 30 + J40)
-            if rar == "Mythique" and niv_am >= 100 and niv_fg >= 10 and imbuement_ouvert:
+            if (
+                rar == "Mythique"
+                and niv_am >= 100
+                and niv_fg >= 10
+                and imbuement_ouvert
+            ):
                 faisable = dispo["mythic_gear"] >= 2
                 candidats.append(
                     {
@@ -127,7 +230,9 @@ def simuler_roadmap_hero_gear(
                         "mithril_req": 0,
                         "cout_str": "2 Mythic Gear",
                         "faisable": faisable,
-                        "manque_str": f"{2 - dispo['mythic_gear']} Mythic" if not faisable else "—",
+                        "manque_str": f"{2 - dispo['mythic_gear']} Mythic"
+                        if not faisable
+                        else "—",
                         "next_rar": "Rouge",
                         "next_am": 101,
                         "next_fg": niv_fg,
@@ -144,7 +249,10 @@ def simuler_roadmap_hero_gear(
                     pal = RED_IMBUEMENT_PALIERS[cible]
 
                 if niv_fg >= pal["req_mastery"]:
-                    faisable = dispo["mithril"] >= pal["mithril"] and dispo["mythic_gear"] >= pal["mythic_gear"]
+                    faisable = (
+                        dispo["mithril"] >= pal["mithril"]
+                        and dispo["mythic_gear"] >= pal["mythic_gear"]
+                    )
                     candidats.append(
                         {
                             "roi": 55.0 * mult,
@@ -178,7 +286,8 @@ def simuler_roadmap_hero_gear(
                         cible = min(max_lvl, niv_am + pas_xp)
                     cout_x = cout_xp_hero_gear(niv_am, cible)
                     g_brut = round(
-                        bonus_stat_hero_gear(rar, cible, niv_fg) - bonus_stat_hero_gear(rar, niv_am, niv_fg),
+                        bonus_stat_hero_gear(rar, cible, niv_fg)
+                        - bonus_stat_hero_gear(rar, niv_am, niv_fg),
                         2,
                     )
                     faisable = dispo["xp_gear"] >= cout_x
@@ -198,7 +307,9 @@ def simuler_roadmap_hero_gear(
                             "mithril_req": 0,
                             "cout_str": f"{cout_x:,} EXP",
                             "faisable": faisable,
-                            "manque_str": f"{cout_x - dispo['xp_gear']:,} EXP" if not faisable else "—",
+                            "manque_str": f"{cout_x - dispo['xp_gear']:,} EXP"
+                            if not faisable
+                            else "—",
                             "next_rar": rar,
                             "next_am": cible,
                             "next_fg": niv_fg,
@@ -206,15 +317,23 @@ def simuler_roadmap_hero_gear(
                     )
 
             # 4. Forge Mastery (+10% par niveau de Mastery, débloqué à TC 20 + Mythique Niv. 20)
-            if niv_fg < 20 and (rar in ("Mythique", "Rouge")) and (niv_am >= 20 or rar == "Rouge") and int(tc_niveau) >= 20:
+            if (
+                niv_fg < 20
+                and (rar in ("Mythique", "Rouge"))
+                and (niv_am >= 20 or rar == "Rouge")
+                and int(tc_niveau) >= 20
+            ):
                 cible_fg = niv_fg + 1
                 ham_req = cible_fg * 10
                 myth_req = max(0, cible_fg - 10)
                 g_brut_fg = round(
-                    bonus_stat_hero_gear(rar, niv_am, cible_fg) - bonus_stat_hero_gear(rar, niv_am, niv_fg),
+                    bonus_stat_hero_gear(rar, niv_am, cible_fg)
+                    - bonus_stat_hero_gear(rar, niv_am, niv_fg),
                     2,
                 )
-                faisable_fg = dispo["hammers"] >= ham_req and dispo["mythic_gear"] >= myth_req
+                faisable_fg = (
+                    dispo["hammers"] >= ham_req and dispo["mythic_gear"] >= myth_req
+                )
                 # Pénalité d'irréversibilité sur les Forgehammers (remboursement 50% seulement)
                 cout_normalise = (ham_req * 1.5) + (myth_req * 250)
                 candidats.append(
@@ -231,7 +350,8 @@ def simuler_roadmap_hero_gear(
                         "hammers_req": ham_req,
                         "mythic_req": myth_req,
                         "mithril_req": 0,
-                        "cout_str": f"{ham_req} Hammers" + (f" + {myth_req} Mythic" if myth_req > 0 else ""),
+                        "cout_str": f"{ham_req} Hammers"
+                        + (f" + {myth_req} Mythic" if myth_req > 0 else ""),
                         "faisable": faisable_fg,
                         "manque_str": "Hammers / Mythic" if not faisable_fg else "—",
                         "next_rar": rar,
@@ -258,7 +378,6 @@ def simuler_roadmap_hero_gear(
         roadmap.append(best)
 
     return roadmap
-
 
 
 # ==============================================================================
@@ -334,10 +453,20 @@ def construire_catalogue_paliers_gov_gear():
         for st_idx in range(5):
             cumul = round(cumul + g_step, 2)
             lbl = f"{nom_pal} ({st_idx + 1}/5)" if st_idx < 4 else nom_pal
-            paliers.append((lbl, sat, th, vis, g_step, cumul, set_av if st_idx < 4 else set_ap))
+            paliers.append(
+                (lbl, sat, th, vis, g_step, cumul, set_av if st_idx < 4 else set_ap)
+            )
 
     catalogue = []
-    for i, (label, satin, threads, vision, gain_stat, cumul_stat, set_bonus) in enumerate(paliers):
+    for i, (
+        label,
+        satin,
+        threads,
+        vision,
+        gain_stat,
+        cumul_stat,
+        set_bonus,
+    ) in enumerate(paliers):
         catalogue.append(
             {
                 "idx": i,
@@ -357,14 +486,33 @@ PALIERS_GOV_GEAR = construire_catalogue_paliers_gov_gear()
 LABELS_PALIERS = [p["label"] for p in PALIERS_GOV_GEAR]
 
 
-def resoudre_echange_strategique(stock_cur, quotas_cur, req_satin, req_threads, req_vision, autoriser_100=True, autoriser_50_urgence=False):
+def resoudre_echange_strategique(
+    stock_cur,
+    quotas_cur,
+    req_satin,
+    req_threads,
+    req_vision,
+    autoriser_100=True,
+    autoriser_50_urgence=False,
+):
     s = int(stock_cur.get("satin", 0))
     t = int(stock_cur.get("threads", 0))
     v = int(stock_cur.get("vision", 0))
     q = dict(quotas_cur)
 
     if s >= req_satin and t >= req_threads and v >= req_vision:
-        return True, {"satin": s - req_satin, "threads": t - req_threads, "vision": v - req_vision}, q, "Direct", "—", 0
+        return (
+            True,
+            {
+                "satin": s - req_satin,
+                "threads": t - req_threads,
+                "vision": v - req_vision,
+            },
+            q,
+            "Direct",
+            "—",
+            0,
+        )
 
     conversions = []
     pen_urg = 0
@@ -410,7 +558,14 @@ def resoudre_echange_strategique(stock_cur, quotas_cur, req_satin, req_threads, 
                 conversions.append(f"{p}×(10 Fils➡️1 Vis [50%])")
 
         if v < req_vision:
-            return False, stock_cur, quotas_cur, "—", f"Manque {req_vision - v} Visions", 0
+            return (
+                False,
+                stock_cur,
+                quotas_cur,
+                "—",
+                f"Manque {req_vision - v} Visions",
+                0,
+            )
 
     if t < req_threads:
         mt = req_threads - t
@@ -434,12 +589,26 @@ def resoudre_echange_strategique(stock_cur, quotas_cur, req_satin, req_threads, 
                 conversions.append(f"{p}×(200 Sat➡️1 Fil [50%])")
 
         if t < req_threads:
-            return False, stock_cur, quotas_cur, "—", f"Manque {req_threads - t} Fils", 0
+            return (
+                False,
+                stock_cur,
+                quotas_cur,
+                "—",
+                f"Manque {req_threads - t} Fils",
+                0,
+            )
 
     if s < req_satin:
         return False, stock_cur, quotas_cur, "—", f"Manque {req_satin - s:,} Satin", 0
 
-    return True, {"satin": s - req_satin, "threads": t - req_threads, "vision": v - req_vision}, q, " + ".join(conversions), "—", pen_urg
+    return (
+        True,
+        {"satin": s - req_satin, "threads": t - req_threads, "vision": v - req_vision},
+        q,
+        " + ".join(conversions),
+        "—",
+        pen_urg,
+    )
 
 
 def simuler_roadmap_gov_gear(
@@ -455,7 +624,9 @@ def simuler_roadmap_gov_gear(
         {
             "piece": r["piece"],
             "classe": r["classe"],
-            "idx": LABELS_PALIERS.index(r["palier_actuel"]) if r["palier_actuel"] in LABELS_PALIERS else 0,
+            "idx": LABELS_PALIERS.index(r["palier_actuel"])
+            if r["palier_actuel"] in LABELS_PALIERS
+            else 0,
         }
         for r in gov_list
     ]
@@ -541,22 +712,96 @@ BAREME_CHARMES = {
     2: {"guides": 40, "designs": 15, "secrets": 0, "gain_pct": 3.0, "cumul_pct": 12.0},
     3: {"guides": 60, "designs": 40, "secrets": 0, "gain_pct": 4.0, "cumul_pct": 16.0},
     4: {"guides": 80, "designs": 100, "secrets": 0, "gain_pct": 3.0, "cumul_pct": 19.0},
-    5: {"guides": 100, "designs": 200, "secrets": 0, "gain_pct": 6.0, "cumul_pct": 25.0},
-    6: {"guides": 120, "designs": 300, "secrets": 0, "gain_pct": 5.0, "cumul_pct": 30.0},
-    7: {"guides": 140, "designs": 400, "secrets": 0, "gain_pct": 5.0, "cumul_pct": 35.0},
-    8: {"guides": 200, "designs": 400, "secrets": 0, "gain_pct": 5.0, "cumul_pct": 40.0},
-    9: {"guides": 300, "designs": 400, "secrets": 0, "gain_pct": 5.0, "cumul_pct": 45.0},
-    10: {"guides": 420, "designs": 420, "secrets": 0, "gain_pct": 5.0, "cumul_pct": 50.0},
-    11: {"guides": 560, "designs": 420, "secrets": 0, "gain_pct": 5.0, "cumul_pct": 55.0},
-    12: {"guides": 580, "designs": 450, "secrets": 15, "gain_pct": 9.0, "cumul_pct": 64.0},
-    13: {"guides": 580, "designs": 450, "secrets": 30, "gain_pct": 9.0, "cumul_pct": 73.0},
-    14: {"guides": 600, "designs": 500, "secrets": 45, "gain_pct": 9.0, "cumul_pct": 82.0},
-    15: {"guides": 600, "designs": 500, "secrets": 70, "gain_pct": 9.0, "cumul_pct": 91.0},
-    16: {"guides": 650, "designs": 550, "secrets": 100, "gain_pct": 9.0, "cumul_pct": 100.0},
+    5: {
+        "guides": 100,
+        "designs": 200,
+        "secrets": 0,
+        "gain_pct": 6.0,
+        "cumul_pct": 25.0,
+    },
+    6: {
+        "guides": 120,
+        "designs": 300,
+        "secrets": 0,
+        "gain_pct": 5.0,
+        "cumul_pct": 30.0,
+    },
+    7: {
+        "guides": 140,
+        "designs": 400,
+        "secrets": 0,
+        "gain_pct": 5.0,
+        "cumul_pct": 35.0,
+    },
+    8: {
+        "guides": 200,
+        "designs": 400,
+        "secrets": 0,
+        "gain_pct": 5.0,
+        "cumul_pct": 40.0,
+    },
+    9: {
+        "guides": 300,
+        "designs": 400,
+        "secrets": 0,
+        "gain_pct": 5.0,
+        "cumul_pct": 45.0,
+    },
+    10: {
+        "guides": 420,
+        "designs": 420,
+        "secrets": 0,
+        "gain_pct": 5.0,
+        "cumul_pct": 50.0,
+    },
+    11: {
+        "guides": 560,
+        "designs": 420,
+        "secrets": 0,
+        "gain_pct": 5.0,
+        "cumul_pct": 55.0,
+    },
+    12: {
+        "guides": 580,
+        "designs": 450,
+        "secrets": 15,
+        "gain_pct": 9.0,
+        "cumul_pct": 64.0,
+    },
+    13: {
+        "guides": 580,
+        "designs": 450,
+        "secrets": 30,
+        "gain_pct": 9.0,
+        "cumul_pct": 73.0,
+    },
+    14: {
+        "guides": 600,
+        "designs": 500,
+        "secrets": 45,
+        "gain_pct": 9.0,
+        "cumul_pct": 82.0,
+    },
+    15: {
+        "guides": 600,
+        "designs": 500,
+        "secrets": 70,
+        "gain_pct": 9.0,
+        "cumul_pct": 91.0,
+    },
+    16: {
+        "guides": 650,
+        "designs": 550,
+        "secrets": 100,
+        "gain_pct": 9.0,
+        "cumul_pct": 100.0,
+    },
 }
 
 
-def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes, inclure_projections=True):
+def simuler_roadmap_charmes(
+    charmes_list, stocks, ratios_classes, inclure_projections=True
+):
     sim_list = [dict(charm) for charm in charmes_list]
     dispo = dict(stocks)
     roadmap = []
@@ -629,6 +874,7 @@ def simuler_roadmap_charmes(charmes_list, stocks, ratios_classes, inclure_projec
 
     return roadmap
 
+
 def synthetiser_besoins_futurs(
     roadmap_hero,
     roadmap_gov,
@@ -658,8 +904,7 @@ def synthetiser_besoins_futurs(
 
     tous_stocks = {**stocks_hero, **stocks_gov, **stocks_charmes}
     manque_net = {
-        cle: max(0, total - int(tous_stocks.get(cle, 0)))
-        for cle, total in req.items()
+        cle: max(0, total - int(tous_stocks.get(cle, 0))) for cle, total in req.items()
     }
 
     return {"total_requis": req, "manque_a_farmer": manque_net}

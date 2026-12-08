@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -16,47 +15,144 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='EvenementAlliance',
+            name="EvenementAlliance",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('type_event', models.CharField(choices=[('BEAR', "🐻 Chasse à l'Ours (Bear Trap)"), ('SANCTUAIRE', '⛩️ Sanctuaire / Forteresse'), ('KVK', '👑 KvK / Bataille du Château'), ('FONDERIE', '🏭 Bataille de la Fonderie / Canyon'), ('AUTRE', "⚔️ Autre Événement d'Alliance")], default='BEAR', max_length=20)),
-                ('titre', models.CharField(help_text='Ex: Bear Trap #42 ou Sanctuaire Niv.4', max_length=120)),
-                ('date_event', models.DateField(default=django.utils.timezone.localdate)),
-                ('notes_r4', models.TextField(blank=True, default='')),
-                ('cree_par', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "type_event",
+                    models.CharField(
+                        choices=[
+                            ("BEAR", "🐻 Chasse à l'Ours (Bear Trap)"),
+                            ("SANCTUAIRE", "⛩️ Sanctuaire / Forteresse"),
+                            ("KVK", "👑 KvK / Bataille du Château"),
+                            ("FONDERIE", "🏭 Bataille de la Fonderie / Canyon"),
+                            ("AUTRE", "⚔️ Autre Événement d'Alliance"),
+                        ],
+                        default="BEAR",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "titre",
+                    models.CharField(
+                        help_text="Ex: Bear Trap #42 ou Sanctuaire Niv.4",
+                        max_length=120,
+                    ),
+                ),
+                (
+                    "date_event",
+                    models.DateField(default=django.utils.timezone.localdate),
+                ),
+                ("notes_r4", models.TextField(blank=True, default="")),
+                (
+                    "cree_par",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-date_event', '-id'],
+                "ordering": ["-date_event", "-id"],
             },
         ),
         migrations.CreateModel(
-            name='ParticipationMembre',
+            name="ParticipationMembre",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('statut', models.CharField(choices=[('PRESENT', '✅ Présent'), ('ABSENT', '❌ Absent'), ('EXCUSE', '🟡 Excusé')], default='ABSENT', max_length=15)),
-                ('score_degats', models.BigIntegerField(default=0, help_text='Score ou dégâts Bear Trap (optionnel)')),
-                ('commentaire', models.CharField(blank=True, default='', max_length=150)),
-                ('evenement', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='participations', to='alliance.evenementalliance')),
-                ('membre', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='participations_alliance', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "statut",
+                    models.CharField(
+                        choices=[
+                            ("PRESENT", "✅ Présent"),
+                            ("ABSENT", "❌ Absent"),
+                            ("EXCUSE", "🟡 Excusé"),
+                        ],
+                        default="ABSENT",
+                        max_length=15,
+                    ),
+                ),
+                (
+                    "score_degats",
+                    models.BigIntegerField(
+                        default=0, help_text="Score ou dégâts Bear Trap (optionnel)"
+                    ),
+                ),
+                (
+                    "commentaire",
+                    models.CharField(blank=True, default="", max_length=150),
+                ),
+                (
+                    "evenement",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="participations",
+                        to="alliance.evenementalliance",
+                    ),
+                ),
+                (
+                    "membre",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="participations_alliance",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ['membre__role_alliance', 'membre__pseudo_jeu'],
-                'unique_together': {('evenement', 'membre')},
+                "ordering": ["membre__role_alliance", "membre__pseudo_jeu"],
+                "unique_together": {("evenement", "membre")},
             },
         ),
         migrations.CreateModel(
-            name='RelevePuissanceMembre',
+            name="RelevePuissanceMembre",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('date_releve', models.DateField(default=django.utils.timezone.localdate)),
-                ('puissance_estimee', models.BigIntegerField(default=0)),
-                ('soldats_totaux', models.PositiveIntegerField(default=0)),
-                ('niveau_tc', models.CharField(default='TC 30', max_length=20)),
-                ('membre', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='releves_puissance', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "date_releve",
+                    models.DateField(default=django.utils.timezone.localdate),
+                ),
+                ("puissance_estimee", models.BigIntegerField(default=0)),
+                ("soldats_totaux", models.PositiveIntegerField(default=0)),
+                ("niveau_tc", models.CharField(default="TC 30", max_length=20)),
+                (
+                    "membre",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="releves_puissance",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-date_releve', '-puissance_estimee'],
-                'unique_together': {('membre', 'date_releve')},
+                "ordering": ["-date_releve", "-puissance_estimee"],
+                "unique_together": {("membre", "date_releve")},
             },
         ),
     ]

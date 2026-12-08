@@ -6,11 +6,36 @@ MODES_CASTLE_BATTLE = (
 )
 
 TABLE_TOURELLES = (
-    (0, "0% / cycle", "Idéal — Lancer immédiatement le double rallye sur le Château", "+20% Létalité (KvK)"),
-    (1, "2% / cycle", "Gérable avec Batch Healing actif (tranches de 30 min)", "+15% Létalité (KvK)"),
-    (2, "4% / cycle", "Gérable — Reprendre 1 tourelle pour réinitialiser sa cadence", "+12% Létalité (KvK)"),
-    (3, "6% / cycle", "Critique — Priorité absolue : reprendre les tourelles avant le Château", "+8% Létalité (KvK)"),
-    (4, "8% / cycle", "Intenable (~80k blessés/cycle sur 1M) — Évacuer ou casser les tourelles", "0% Bonus"),
+    (
+        0,
+        "0% / cycle",
+        "Idéal — Lancer immédiatement le double rallye sur le Château",
+        "+20% Létalité (KvK)",
+    ),
+    (
+        1,
+        "2% / cycle",
+        "Gérable avec Batch Healing actif (tranches de 30 min)",
+        "+15% Létalité (KvK)",
+    ),
+    (
+        2,
+        "4% / cycle",
+        "Gérable — Reprendre 1 tourelle pour réinitialiser sa cadence",
+        "+12% Létalité (KvK)",
+    ),
+    (
+        3,
+        "6% / cycle",
+        "Critique — Priorité absolue : reprendre les tourelles avant le Château",
+        "+8% Létalité (KvK)",
+    ),
+    (
+        4,
+        "8% / cycle",
+        "Intenable (~80k blessés/cycle sur 1M) — Évacuer ou casser les tourelles",
+        "0% Bonus",
+    ),
 )
 
 CHECKLIST_CASTLE_BATTLE = (
@@ -52,37 +77,56 @@ def generer_plan_castle_battle(
 
     # 1. Capitaines de Double/Triple Rallye (Top 3)
     roles_rally = [
-        ("Rally 1 · Drain (Létalité)", "50/20/30 · Chenko / Amadeus / Yeonwoo (affaiblit la garnison)"),
-        ("Rally 2 · Main Power (Capture)", "50/20/30 · Meilleur équipement Attaque (impact +1 à +3s)"),
-        ("Rally 3 · Garrison Hold (Verrou)", "60/20/20 · Saul / Gordon (entre immédiatement après Rally 2)"),
+        (
+            "Rally 1 · Drain (Létalité)",
+            "50/20/30 · Chenko / Amadeus / Yeonwoo (affaiblit la garnison)",
+        ),
+        (
+            "Rally 2 · Main Power (Capture)",
+            "50/20/30 · Meilleur équipement Attaque (impact +1 à +3s)",
+        ),
+        (
+            "Rally 3 · Garrison Hold (Verrou)",
+            "60/20/20 · Saul / Gordon (entre immédiatement après Rally 2)",
+        ),
     ]
     rally_captains = []
     for idx, (titre_r, desc_r) in enumerate(roles_rally):
         if idx < len(tries):
-            rally_captains.append({
-                "role": titre_r,
-                "consigne": desc_r,
-                "joueur": tries[idx],
-            })
+            rally_captains.append(
+                {
+                    "role": titre_r,
+                    "consigne": desc_r,
+                    "joueur": tries[idx],
+                }
+            )
 
     # 2. Les 4 Tourelles (Joueurs #4 à #7, ou rotation si effectif réduit)
     noms_tourelles = ("Tourelle Nord", "Tourelle Sud", "Tourelle Est", "Tourelle Ouest")
     tourelles = []
     for i, nom_t in enumerate(noms_tourelles):
         joueur_t = tries[3 + i] if (3 + i) < len(tries) else tries[i % len(tries)]
-        tourelles.append({
-            "nom": nom_t,
-            "joueur": joueur_t,
-            "formation": "60/20/20 (Saul / Gordon)",
-        })
+        tourelles.append(
+            {
+                "nom": nom_t,
+                "joueur": joueur_t,
+                "formation": "60/20/20 (Saul / Gordon)",
+            }
+        )
 
     # 3. Joiners & Soutien Batch Healing
     joiners = tries[7:] if len(tries) > 7 else tries
 
     # 4. Plan d'action chronologique selon le mode choisi
-    r1_nom = rally_captains[0]["joueur"]["nom"] if len(rally_captains) > 0 else "Capitaine 1"
-    r2_nom = rally_captains[0]["joueur"]["nom"] if len(rally_captains) > 1 else "Capitaine 2"
-    r3_nom = rally_captains[0]["joueur"]["nom"] if len(rally_captains) > 2 else "Capitaine 3"
+    r1_nom = (
+        rally_captains[0]["joueur"]["nom"] if len(rally_captains) > 0 else "Capitaine 1"
+    )
+    r2_nom = (
+        rally_captains[0]["joueur"]["nom"] if len(rally_captains) > 1 else "Capitaine 2"
+    )
+    r3_nom = (
+        rally_captains[0]["joueur"]["nom"] if len(rally_captains) > 2 else "Capitaine 3"
+    )
     t_noms = ", ".join(f"{t['nom']}: {t['joueur']['nom']}" for t in tourelles)
 
     if mode == "PETITE_ALLIANCE":
@@ -169,12 +213,16 @@ def generer_plan_castle_battle(
 
     lignes_roles.append("🗼 CHEFS DE TOURELLES (60/20/20 · Saul / Gordon) :")
     for t in tourelles:
-        lignes_roles.append(f"  • {t['nom']} : {t['joueur']['nom']} ({t['joueur']['puissance_m']:g}M)")
+        lignes_roles.append(
+            f"  • {t['nom']} : {t['joueur']['nom']} ({t['joueur']['puissance_m']:g}M)"
+        )
 
-    lignes_roles.extend([
-        "----------------------------------------",
-        "📌 JOINERS : Attaque 50/20/30 (meilleur héros offensif Slot 1) | Renforts Garnison 60/20/20 SANS HÉROS (sauf Saul/Gordon assignés).",
-    ])
+    lignes_roles.extend(
+        [
+            "----------------------------------------",
+            "📌 JOINERS : Attaque 50/20/30 (meilleur héros offensif Slot 1) | Renforts Garnison 60/20/20 SANS HÉROS (sauf Saul/Gordon assignés).",
+        ]
+    )
 
     label_mode = dict(MODES_CASTLE_BATTLE).get(mode, mode)
     lignes_action = [
@@ -185,10 +233,12 @@ def generer_plan_castle_battle(
     for et in plan_action:
         lignes_action.append(f"🕒 [{et['phase']}] {et['titre']}")
         lignes_action.append(f"   👉 {et['detail']}")
-    lignes_action.extend([
-        "----------------------------------------",
-        "🏥 HÔPITAL : Batch Healing par tranches de 30 min (débordement = 30% pertes définitives) !",
-    ])
+    lignes_action.extend(
+        [
+            "----------------------------------------",
+            "🏥 HÔPITAL : Batch Healing par tranches de 30 min (débordement = 30% pertes définitives) !",
+        ]
+    )
 
     return {
         "total_participants": len(tries),

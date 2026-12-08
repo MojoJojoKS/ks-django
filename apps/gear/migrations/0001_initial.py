@@ -7,7 +7,6 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
     dependencies = [
@@ -16,63 +15,129 @@ class Migration(migrations.Migration):
 
     operations = [
         migrations.CreateModel(
-            name='QuotaEchangeGovGear',
+            name="QuotaEchangeGovGear",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('semaine_lundi', models.DateField(default=core.db.lundi_de_la_semaine)),
-                ('q100_sat_vis', models.PositiveIntegerField(default=20)),
-                ('q100_fil_vis', models.PositiveIntegerField(default=20)),
-                ('q100_sat_fil', models.PositiveIntegerField(default=20)),
-                ('q50_sat_vis', models.PositiveIntegerField(default=20)),
-                ('q50_fil_vis', models.PositiveIntegerField(default=20)),
-                ('q50_sat_fil', models.PositiveIntegerField(default=20)),
-                ('autoriser_echange_100', models.BooleanField(default=True)),
-                ('autoriser_urgence_50', models.BooleanField(default=False)),
-                ('joueur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='quotas_gov_gear', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "semaine_lundi",
+                    models.DateField(default=core.db.lundi_de_la_semaine),
+                ),
+                ("q100_sat_vis", models.PositiveIntegerField(default=20)),
+                ("q100_fil_vis", models.PositiveIntegerField(default=20)),
+                ("q100_sat_fil", models.PositiveIntegerField(default=20)),
+                ("q50_sat_vis", models.PositiveIntegerField(default=20)),
+                ("q50_fil_vis", models.PositiveIntegerField(default=20)),
+                ("q50_sat_fil", models.PositiveIntegerField(default=20)),
+                ("autoriser_echange_100", models.BooleanField(default=True)),
+                ("autoriser_urgence_50", models.BooleanField(default=False)),
+                (
+                    "joueur",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="quotas_gov_gear",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='CharmeGovGear',
+            name="CharmeGovGear",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('piece', models.CharField(max_length=40)),
-                ('classe', models.CharField(max_length=30)),
-                ('slot_num', models.PositiveIntegerField()),
-                ('niveau', models.PositiveIntegerField(default=3)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='charmes', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("piece", models.CharField(max_length=40)),
+                ("classe", models.CharField(max_length=30)),
+                ("slot_num", models.PositiveIntegerField()),
+                ("niveau", models.PositiveIntegerField(default=3)),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="charmes",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'unique_together': {('joueur', 'piece', 'slot_num')},
+                "unique_together": {("joueur", "piece", "slot_num")},
             },
         ),
         migrations.CreateModel(
-            name='PieceGovGear',
+            name="PieceGovGear",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('piece', models.CharField(max_length=40)),
-                ('classe', models.CharField(max_length=30)),
-                ('palier_actuel', models.CharField(default='Purple 0★', max_length=40)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='gov_gear', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("piece", models.CharField(max_length=40)),
+                ("classe", models.CharField(max_length=30)),
+                ("palier_actuel", models.CharField(default="Purple 0★", max_length=40)),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="gov_gear",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'unique_together': {('joueur', 'piece')},
+                "unique_together": {("joueur", "piece")},
             },
         ),
         migrations.CreateModel(
-            name='PieceHeroGear',
+            name="PieceHeroGear",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('classe', models.CharField(max_length=30)),
-                ('piece', models.CharField(max_length=40)),
-                ('stat_type', models.CharField(max_length=40)),
-                ('rarete', models.CharField(default='Mythique', max_length=20)),
-                ('niveau_amelioration', models.PositiveIntegerField(default=40)),
-                ('niveau_forge', models.PositiveIntegerField(default=2)),
-                ('hero_porteur', models.CharField(blank=True, default='', max_length=80)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='hero_gear', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("classe", models.CharField(max_length=30)),
+                ("piece", models.CharField(max_length=40)),
+                ("stat_type", models.CharField(max_length=40)),
+                ("rarete", models.CharField(default="Mythique", max_length=20)),
+                ("niveau_amelioration", models.PositiveIntegerField(default=40)),
+                ("niveau_forge", models.PositiveIntegerField(default=2)),
+                (
+                    "hero_porteur",
+                    models.CharField(blank=True, default="", max_length=80),
+                ),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="hero_gear",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'unique_together': {('joueur', 'classe', 'piece')},
+                "unique_together": {("joueur", "classe", "piece")},
             },
         ),
     ]

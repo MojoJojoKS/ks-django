@@ -4,34 +4,116 @@ import os
 
 ORDRES_PRIORITE_GUIDE = {
     "🌱 F2P / Économie Composée (Pan → Valora → Wilson → Catherine)": (
-        "pan", "valora", "wilson", "catherine", "olander",
-        "roman", "isnor", "aena", "guinevere", "cassia",
+        "pan",
+        "valora",
+        "wilson",
+        "catherine",
+        "olander",
+        "roman",
+        "isnor",
+        "aena",
+        "guinevere",
+        "cassia",
     ),
     "⚔️ Guerre / Rally Lead (Valora → Cassia → Olander → Wilson)": (
-        "valora", "cassia", "olander", "wilson", "pan",
-        "catherine", "guinevere", "isnor", "aena", "roman",
+        "valora",
+        "cassia",
+        "olander",
+        "wilson",
+        "pan",
+        "catherine",
+        "guinevere",
+        "isnor",
+        "aena",
+        "roman",
     ),
     "🏟️ Focus Arène (Pan → Valora → Roman → Wilson)": (
-        "pan", "valora", "roman", "wilson", "catherine",
-        "olander", "isnor", "aena", "guinevere", "cassia",
+        "pan",
+        "valora",
+        "roman",
+        "wilson",
+        "catherine",
+        "olander",
+        "isnor",
+        "aena",
+        "guinevere",
+        "cassia",
     ),
     "🎁 Focus Événements (Pan → Valora → Wilson → Catherine → Aena)": (
-        "pan", "valora", "wilson", "catherine", "olander",
-        "aena", "isnor", "roman", "guinevere", "cassia",
+        "pan",
+        "valora",
+        "wilson",
+        "catherine",
+        "olander",
+        "aena",
+        "isnor",
+        "roman",
+        "guinevere",
+        "cassia",
     ),
 }
 
 FIRST_STOPS_AFFINITE = {
-    "pan": {"palier": 50, "label": "Casual 2 (50)", "emblemes_total": 75, "note": "Ouvre les récompenses quotidiennes"},
-    "valora": {"palier": 40, "label": "Casual 1 (40)", "emblemes_total": 50, "note": "Ouvre les 4 skills (Forgehammers)"},
-    "wilson": {"palier": 80, "label": "Close 2 (80)", "emblemes_total": 216, "note": "Mobilization & Championship Lv.10"},
-    "catherine": {"palier": 40, "label": "Casual 1 (40)", "emblemes_total": 80, "note": "Ouvre les Countess Chests quotidiens"},
-    "olander": {"palier": 10, "label": "Acquaintance 1 (10)", "emblemes_total": 20, "note": "Oration Lv.1 (coffre 350K KvK)"},
-    "roman": {"palier": 50, "label": "Casual 2 (50)", "emblemes_total": 120, "note": "Récompenses Arène quotidiennes"},
-    "isnor": {"palier": 40, "label": "Casual 1 (40)", "emblemes_total": 100, "note": "Ouvre Backchannels (Eternity's Reach)"},
-    "aena": {"palier": 40, "label": "Casual 1 (40)", "emblemes_total": 80, "note": "Ouvre les 4 skills (Caravanes)"},
-    "guinevere": {"palier": 30, "label": "Acquaintance 3 (30)", "emblemes_total": 72, "note": "Max Efficiency Lv.7 (+70% Relic Coins)"},
-    "cassia": {"palier": 1, "label": "Attente / Réserve", "emblemes_total": 0, "note": "Coût très élevé (420 pour Casual 2)"},
+    "pan": {
+        "palier": 50,
+        "label": "Casual 2 (50)",
+        "emblemes_total": 75,
+        "note": "Ouvre les récompenses quotidiennes",
+    },
+    "valora": {
+        "palier": 40,
+        "label": "Casual 1 (40)",
+        "emblemes_total": 50,
+        "note": "Ouvre les 4 skills (Forgehammers)",
+    },
+    "wilson": {
+        "palier": 80,
+        "label": "Close 2 (80)",
+        "emblemes_total": 216,
+        "note": "Mobilization & Championship Lv.10",
+    },
+    "catherine": {
+        "palier": 40,
+        "label": "Casual 1 (40)",
+        "emblemes_total": 80,
+        "note": "Ouvre les Countess Chests quotidiens",
+    },
+    "olander": {
+        "palier": 10,
+        "label": "Acquaintance 1 (10)",
+        "emblemes_total": 20,
+        "note": "Oration Lv.1 (coffre 350K KvK)",
+    },
+    "roman": {
+        "palier": 50,
+        "label": "Casual 2 (50)",
+        "emblemes_total": 120,
+        "note": "Récompenses Arène quotidiennes",
+    },
+    "isnor": {
+        "palier": 40,
+        "label": "Casual 1 (40)",
+        "emblemes_total": 100,
+        "note": "Ouvre Backchannels (Eternity's Reach)",
+    },
+    "aena": {
+        "palier": 40,
+        "label": "Casual 1 (40)",
+        "emblemes_total": 80,
+        "note": "Ouvre les 4 skills (Caravanes)",
+    },
+    "guinevere": {
+        "palier": 30,
+        "label": "Acquaintance 3 (30)",
+        "emblemes_total": 72,
+        "note": "Max Efficiency Lv.7 (+70% Relic Coins)",
+    },
+    "cassia": {
+        "palier": 1,
+        "label": "Attente / Réserve",
+        "emblemes_total": 0,
+        "note": "Coût très élevé (420 pour Casual 2)",
+    },
 }
 
 SOFT_CAPS_SKILLS = {
@@ -71,6 +153,7 @@ JALONS_ARRIVEE_MASTERS = (
     },
 )
 
+
 def evaluer_disponibilite_masters_serveur(age_serveur_jours: int, kid: int = 0) -> dict:
     """Calcule l'état d'ouverture de la Master Academy et le compte à rebours des prochaines vagues."""
     age = max(1, int(age_serveur_jours))
@@ -90,11 +173,13 @@ def evaluer_disponibilite_masters_serveur(age_serveur_jours: int, kid: int = 0) 
             statut = f"⏳ Dans ~{reste} jour(s) (Jour {j['jour_min']})"
             etat_code = "futur"
 
-        etapes_vagues.append({
-            **j,
-            "statut": statut,
-            "etat_code": etat_code,
-        })
+        etapes_vagues.append(
+            {
+                **j,
+                "statut": statut,
+                "etat_code": etat_code,
+            }
+        )
 
     return {
         "age_serveur": age,
@@ -103,6 +188,7 @@ def evaluer_disponibilite_masters_serveur(age_serveur_jours: int, kid: int = 0) 
         "jours_avant_ouverture": jours_avant_ouverture,
         "vagues": etapes_vagues,
     }
+
 
 def charger_referentiel_masters(chemin_json: str) -> list[dict]:
     if not os.path.exists(chemin_json):
@@ -136,8 +222,14 @@ def construire_tableau_bord_masters(
     Calcule les cartes des 10 Maîtres, le franchissement des portes d'emblèmes
     (Spécifiques + Génériques) et la file unique de compétences (Manuscrits + Accélérateurs).
     """
-    map_json = {str(m["id"]).lower(): m for m in referentiel if isinstance(m, dict) and m.get("id")}
-    ordre = ORDRES_PRIORITE_GUIDE.get(profil_jeu, next(iter(ORDRES_PRIORITE_GUIDE.values())))
+    map_json = {
+        str(m["id"]).lower(): m
+        for m in referentiel
+        if isinstance(m, dict) and m.get("id")
+    }
+    ordre = ORDRES_PRIORITE_GUIDE.get(
+        profil_jeu, next(iter(ORDRES_PRIORITE_GUIDE.values()))
+    )
     db_map = {str(e.expert_id).lower(): e for e in experts_qs}
 
     emblemes_generiques = int(stocks.get("emblemes_generiques", 0))
@@ -155,7 +247,8 @@ def construire_tableau_bord_masters(
         aff_lvl = max(1, int(obj.niveau_affinite)) if debloque else 0
         emb_spec = int(getattr(obj, "emblemes_specifiques", 0))
         stop_info = FIRST_STOPS_AFFINITE.get(
-            mid, {"palier": 40, "label": "Casual 1 (40)", "emblemes_total": 50, "note": ""}
+            mid,
+            {"palier": 40, "label": "Casual 1 (40)", "emblemes_total": 50, "note": ""},
         )
 
         affinity_dict = meta.get("affinity") or {}
@@ -163,7 +256,11 @@ def construire_tableau_bord_masters(
 
         if debloque:
             level_powers = affinity_dict.get("levelPower") or []
-            pwr_aff = int(level_powers[aff_lvl - 1]) if len(level_powers) >= aff_lvl else aff_lvl * 12_500
+            pwr_aff = (
+                int(level_powers[aff_lvl - 1])
+                if len(level_powers) >= aff_lvl
+                else aff_lvl * 12_500
+            )
 
             bonuses = affinity_dict.get("levelBonus") or []
             val_bonus = float(bonuses[aff_lvl - 1]) if len(bonuses) >= aff_lvl else 0.0
@@ -183,7 +280,9 @@ def construire_tableau_bord_masters(
         gates = affinity_dict.get("gates") or []
         breakthroughs = []
         prochaine_porte = None
-        for g in (gates or [{"level": (i + 1) * 10, "emblems": (i + 1) * 12} for i in range(10)]):
+        for g in gates or [
+            {"level": (i + 1) * 10, "emblems": (i + 1) * 12} for i in range(10)
+        ]:
             if not isinstance(g, dict):
                 continue
             lvl_g = int(g.get("level") or 10)
@@ -213,34 +312,53 @@ def construire_tableau_bord_masters(
             req_aff = int(s_meta.get("unlockRelLevel") or (s_idx + 1) * 10)
             levels_list = s_meta.get("levels") or []
 
-            if debloque and 0 < cur_s <= len(levels_list) and isinstance(levels_list[cur_s - 1], dict):
+            if (
+                debloque
+                and 0 < cur_s <= len(levels_list)
+                and isinstance(levels_list[cur_s - 1], dict)
+            ):
                 pwr_skills += int(levels_list[cur_s - 1].get("power") or 0)
 
-            next_lvl_info = levels_list[cur_s] if (debloque and 0 <= cur_s < len(levels_list) and isinstance(levels_list[cur_s], dict)) else {}
+            next_lvl_info = (
+                levels_list[cur_s]
+                if (
+                    debloque
+                    and 0 <= cur_s < len(levels_list)
+                    and isinstance(levels_list[cur_s], dict)
+                )
+                else {}
+            )
             xp_requis_suivant = int(next_lvl_info.get("xpCost") or 0)
             man_requis_suivant = int(next_lvl_info.get("manuscripts") or 0)
 
             effet_actuel = (
                 levels_list[cur_s - 1].get("effect", "")
-                if (debloque and 0 < cur_s <= len(levels_list) and isinstance(levels_list[cur_s - 1], dict))
+                if (
+                    debloque
+                    and 0 < cur_s <= len(levels_list)
+                    and isinstance(levels_list[cur_s - 1], dict)
+                )
                 else f"Débloque au Niv. Affinité {req_aff}"
             )
             name_dict = s_meta.get("name") or {}
             desc_dict = s_meta.get("description") or {}
-            skills_detail.append({
-                "index": s_idx + 1,
-                "nom": name_dict.get("FR") or name_dict.get("EN") or f"Compétence {s_idx + 1}",
-                "desc": desc_dict.get("FR") or desc_dict.get("EN") or "",
-                "niveau": cur_s,
-                "xp_actuel": cur_xp,
-                "xp_requis": xp_requis_suivant,
-                "man_requis": man_requis_suivant,
-                "xp_pret": xp_requis_suivant > 0 and cur_xp >= xp_requis_suivant,
-                "debloque": debloque and aff_lvl >= req_aff,
-                "unlock_req": req_aff,
-                "effet_actuel": effet_actuel,
-            })
-
+            skills_detail.append(
+                {
+                    "index": s_idx + 1,
+                    "nom": name_dict.get("FR")
+                    or name_dict.get("EN")
+                    or f"Compétence {s_idx + 1}",
+                    "desc": desc_dict.get("FR") or desc_dict.get("EN") or "",
+                    "niveau": cur_s,
+                    "xp_actuel": cur_xp,
+                    "xp_requis": xp_requis_suivant,
+                    "man_requis": man_requis_suivant,
+                    "xp_pret": xp_requis_suivant > 0 and cur_xp >= xp_requis_suivant,
+                    "debloque": debloque and aff_lvl >= req_aff,
+                    "unlock_req": req_aff,
+                    "effet_actuel": effet_actuel,
+                }
+            )
 
         m_name = meta.get("name") or {}
         m_title = meta.get("title") or {}
@@ -249,28 +367,30 @@ def construire_tableau_bord_masters(
         pwr_master_total = pwr_aff + pwr_skills
         total_master_power += pwr_master_total
 
-        cartes.append({
-            "id": mid,
-            "db_id": obj.id,
-            "rang_prio": ordre.index(mid) + 1,
-            "nom": m_name.get("FR") or m_name.get("EN") or obj.nom,
-            "titre": m_title.get("FR") or m_title.get("EN") or mid.upper(),
-            "description": m_desc.get("FR") or m_desc.get("EN") or "",
-            "debloque": debloque,
-            "niveau_affinite": aff_lvl,
-            "emblemes_specifiques": emb_spec,
-            "pwr_affinite": pwr_aff,
-            "pwr_skills": pwr_skills,
-            "pwr_total": pwr_master_total,
-            "first_stop": stop_info,
-            "objectif_atteint": debloque and aff_lvl >= stop_info["palier"],
-            "prochaine_porte": prochaine_porte,
-            "breakthroughs": breakthroughs,
-            "skills": skills_detail,
-        })
+        cartes.append(
+            {
+                "id": mid,
+                "db_id": obj.id,
+                "rang_prio": ordre.index(mid) + 1,
+                "nom": m_name.get("FR") or m_name.get("EN") or obj.nom,
+                "titre": m_title.get("FR") or m_title.get("EN") or mid.upper(),
+                "description": m_desc.get("FR") or m_desc.get("EN") or "",
+                "debloque": debloque,
+                "niveau_affinite": aff_lvl,
+                "emblemes_specifiques": emb_spec,
+                "pwr_affinite": pwr_aff,
+                "pwr_skills": pwr_skills,
+                "pwr_total": pwr_master_total,
+                "first_stop": stop_info,
+                "objectif_atteint": debloque and aff_lvl >= stop_info["palier"],
+                "prochaine_porte": prochaine_porte,
+                "breakthroughs": breakthroughs,
+                "skills": skills_detail,
+            }
+        )
 
     # Simulation de la file unique d'apprentissage (1 XP/sec + Manuscrits + Accélérateurs)
-        # Simulation complète de la file unique jusqu'à épuisement des Manuscrits + 5 étapes suivantes
+    # Simulation complète de la file unique jusqu'à épuisement des Manuscrits + 5 étapes suivantes
     etat_sim = {
         c["id"]: {
             "nom": c["nom"],
@@ -321,21 +441,25 @@ def construire_tableau_bord_masters(
 
                 score = (bonus_maitre + max(0, (6 - cur_lvl) * 3000)) / max(1, cout_man)
                 sk_name = skill.get("name") or {}
-                candidats.append({
-                    "score": score,
-                    "eid": eid,
-                    "nom_expert": st_e["nom"],
-                    "s_idx": s_idx,
-                    "skill_nom": sk_name.get("FR") or sk_name.get("EN") or f"Skill {s_idx + 1}",
-                    "de": cur_lvl,
-                    "vers": cur_lvl + 1,
-                    "effet": nxt.get("effect") or "",
-                    "manuscrits": cout_man,
-                    "xp_sec": cout_xp_sec,
-                    "xp_restant": xp_restant,
-                    "min_accel_req": min_accel_req,
-                    "duree_file": _formater_duree_apprentissage(xp_restant),
-                })
+                candidats.append(
+                    {
+                        "score": score,
+                        "eid": eid,
+                        "nom_expert": st_e["nom"],
+                        "s_idx": s_idx,
+                        "skill_nom": sk_name.get("FR")
+                        or sk_name.get("EN")
+                        or f"Skill {s_idx + 1}",
+                        "de": cur_lvl,
+                        "vers": cur_lvl + 1,
+                        "effet": nxt.get("effect") or "",
+                        "manuscrits": cout_man,
+                        "xp_sec": cout_xp_sec,
+                        "xp_restant": xp_restant,
+                        "min_accel_req": min_accel_req,
+                        "duree_file": _formater_duree_apprentissage(xp_restant),
+                    }
+                )
 
         if not candidats:
             break
@@ -354,7 +478,9 @@ def construire_tableau_bord_masters(
 
         xp_deja_la = etat_sim[best["eid"]]["xps"][best["s_idx"]]
         etat_sim[best["eid"]]["nivs"][best["s_idx"]] = best["vers"]
-        etat_sim[best["eid"]]["xps"][best["s_idx"]] = max(0, xp_deja_la - best["xp_sec"])
+        etat_sim[best["eid"]]["xps"][best["s_idx"]] = max(
+            0, xp_deja_la - best["xp_sec"]
+        )
 
         etape_formatee = {
             **best,
@@ -383,5 +509,7 @@ def construire_tableau_bord_masters(
         "etapes_atteignables": etapes_atteignables,
         "etapes_apprentissage": etapes_apprentissage,
         "etapes_manque_ressources": etapes_manque_ressources,
-        "etapes_skills": etapes_atteignables + etapes_apprentissage + etapes_manque_ressources,
+        "etapes_skills": etapes_atteignables
+        + etapes_apprentissage
+        + etapes_manque_ressources,
     }

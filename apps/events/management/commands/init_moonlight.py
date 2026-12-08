@@ -45,7 +45,12 @@ MOONLIGHT_TASKS = {
     ],
     6: [
         ("Lancer une lanterne à souhait (Myriad Lantern)", "Lanterne", 1, 2000),
-        ("Augmenter le score Équipement Gouverneur (+1)", "Équipement Gouverneur", 1, 36),
+        (
+            "Augmenter le score Équipement Gouverneur (+1)",
+            "Équipement Gouverneur",
+            1,
+            36,
+        ),
         ("Entraîner des troupes de haut niveau", "Troupes", 1, 40),
     ],
     7: [
@@ -170,32 +175,36 @@ class Command(BaseCommand):
                 defaults={"taille_lignes": 3, "taille_colonnes": 5},
             )
             if created:
-                CaseGrille.objects.bulk_create([
-                    CaseGrille(
-                        grille=grille,
-                        ligne=row,
-                        colonne=col,
-                        libelle=lib,
-                        type_objectif=cat,
-                        valeur_num=val,
-                        recompense_jetons=reward,
-                    )
-                    for row, col, lib, cat, val, reward in SYMPHONY_GRID_CELLS
-                ])
+                CaseGrille.objects.bulk_create(
+                    [
+                        CaseGrille(
+                            grille=grille,
+                            ligne=row,
+                            colonne=col,
+                            libelle=lib,
+                            type_objectif=cat,
+                            valeur_num=val,
+                            recompense_jetons=reward,
+                        )
+                        for row, col, lib, cat, val, reward in SYMPHONY_GRID_CELLS
+                    ]
+                )
 
             # Création des articles de la Moonlight Shop si absents
             if not evt.articles_boutique.exists():
-                ArticleBoutiqueEvenement.objects.bulk_create([
-                    ArticleBoutiqueEvenement(
-                        evenement=evt,
-                        nom_article=nom,
-                        ressource_liee=res_liee,
-                        quantite_par_achat=qte,
-                        cout_monnaie=cout,
-                        limite_achat=limite,
-                    )
-                    for nom, res_liee, qte, cout, limite in MOONLIGHT_SHOP_ITEMS
-                ])
+                ArticleBoutiqueEvenement.objects.bulk_create(
+                    [
+                        ArticleBoutiqueEvenement(
+                            evenement=evt,
+                            nom_article=nom,
+                            ressource_liee=res_liee,
+                            quantite_par_achat=qte,
+                            cout_monnaie=cout,
+                            limite_achat=limite,
+                        )
+                        for nom, res_liee, qte, cout, limite in MOONLIGHT_SHOP_ITEMS
+                    ]
+                )
 
         self.stdout.write(
             self.style.SUCCESS(

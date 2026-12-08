@@ -1,12 +1,13 @@
 from datetime import timedelta
+
 from django.conf import settings
 from django.db import models, transaction
 from django.utils import timezone
 
-
 # ==============================================================================
 # 1. MODÈLES GABARITS (POUR LA RÉPLICATION RÉGULIÈRE)
 # ==============================================================================
+
 
 class ModeleEvenement(models.Model):
     nom = models.CharField(max_length=120, unique=True)
@@ -14,7 +15,7 @@ class ModeleEvenement(models.Model):
     duree_jours = models.PositiveIntegerField(default=7)
     recurrence_jours = models.PositiveIntegerField(
         default=28,
-        help_text="Intervalle en jours avant la prochaine occurrence (0 = événement unique)."
+        help_text="Intervalle en jours avant la prochaine occurrence (0 = événement unique).",
     )
     prochaine_date_debut = models.DateField(default=timezone.localdate)
     actif = models.BooleanField(default=True)
@@ -25,8 +26,12 @@ class ModeleEvenement(models.Model):
     a_progression_continue = models.BooleanField(default=False)
     a_boutique = models.BooleanField(default=False)
 
-    nom_jeton_progression = models.CharField(max_length=80, default="Jetons d'Événement", blank=True)
-    nom_monnaie_boutique = models.CharField(max_length=80, default="Pièces d'Événement", blank=True)
+    nom_jeton_progression = models.CharField(
+        max_length=80, default="Jetons d'Événement", blank=True
+    )
+    nom_monnaie_boutique = models.CharField(
+        max_length=80, default="Pièces d'Événement", blank=True
+    )
 
     class Meta:
         verbose_name = "Modèle d'Événement"
@@ -45,9 +50,7 @@ class ModeleEvenement(models.Model):
         date_cible = date_debut or self.prochaine_date_debut
 
         existant = Evenement.objects.filter(
-            joueur=joueur,
-            modele_source=self,
-            date_debut=date_cible
+            joueur=joueur, modele_source=self, date_debut=date_cible
         ).first()
         if existant:
             return existant
@@ -67,44 +70,52 @@ class ModeleEvenement(models.Model):
             nom_monnaie_boutique=self.nom_monnaie_boutique,
         )
 
-        MilestoneEvenement.objects.bulk_create([
-            MilestoneEvenement(
-                evenement=evt,
-                ordre=m.ordre,
-                libelle=m.libelle,
-                type_objectif=m.type_objectif,
-                valeur_num=m.valeur_num,
-                recompense_jetons=m.recompense_jetons,
-            )
-            for m in self.modeles_milestones.all()
-        ])
+        MilestoneEvenement.objects.bulk_create(
+            [
+                MilestoneEvenement(
+                    evenement=evt,
+                    ordre=m.ordre,
+                    libelle=m.libelle,
+                    type_objectif=m.type_objectif,
+                    valeur_num=m.valeur_num,
+                    recompense_jetons=m.recompense_jetons,
+                )
+                for m in self.modeles_milestones.all()
+            ]
+        )
 
-        TacheDailyDrill.objects.bulk_create([
-            TacheDailyDrill(
-                evenement=evt,
-                jour_numero=t.jour_numero,
-                libelle=t.libelle,
-                type_objectif=t.type_objectif,
-                valeur_num=t.valeur_num,
-                recompense_jetons=t.recompense_jetons,
-            )
-            for t in self.modeles_daily_drills.all()
-        ])
+        TacheDailyDrill.objects.bulk_create(
+            [
+                TacheDailyDrill(
+                    evenement=evt,
+                    jour_numero=t.jour_numero,
+                    libelle=t.libelle,
+                    type_objectif=t.type_objectif,
+                    valeur_num=t.valeur_num,
+                    recompense_jetons=t.recompense_jetons,
+                )
+                for t in self.modeles_daily_drills.all()
+            ]
+        )
 
-        PalierProgressionContinue.objects.bulk_create([
-            PalierProgressionContinue(
-                evenement=evt,
-                seuil_jetons=p.seuil_jetons,
-                recompense=p.recompense,
-            )
-            for p in self.modeles_paliers.all()
-        ])
+        PalierProgressionContinue.objects.bulk_create(
+            [
+                PalierProgressionContinue(
+                    evenement=evt,
+                    seuil_jetons=p.seuil_jetons,
+                    recompense=p.recompense,
+                )
+                for p in self.modeles_paliers.all()
+            ]
+        )
 
         return evt
 
 
 class ModeleMilestone(models.Model):
-    modele = models.ForeignKey(ModeleEvenement, on_delete=models.CASCADE, related_name="modeles_milestones")
+    modele = models.ForeignKey(
+        ModeleEvenement, on_delete=models.CASCADE, related_name="modeles_milestones"
+    )
     ordre = models.PositiveIntegerField(default=1)
     libelle = models.CharField(max_length=200)
     type_objectif = models.CharField(max_length=100, default="Autre")
@@ -113,7 +124,9 @@ class ModeleMilestone(models.Model):
 
 
 class ModeleTacheDailyDrill(models.Model):
-    modele = models.ForeignKey(ModeleEvenement, on_delete=models.CASCADE, related_name="modeles_daily_drills")
+    modele = models.ForeignKey(
+        ModeleEvenement, on_delete=models.CASCADE, related_name="modeles_daily_drills"
+    )
     jour_numero = models.PositiveIntegerField(default=1)
     libelle = models.CharField(max_length=200)
     type_objectif = models.CharField(max_length=100, default="Autre")
@@ -122,7 +135,9 @@ class ModeleTacheDailyDrill(models.Model):
 
 
 class ModelePalierProgression(models.Model):
-    modele = models.ForeignKey(ModeleEvenement, on_delete=models.CASCADE, related_name="modeles_paliers")
+    modele = models.ForeignKey(
+        ModeleEvenement, on_delete=models.CASCADE, related_name="modeles_paliers"
+    )
     seuil_jetons = models.PositiveIntegerField()
     recompense = models.CharField(max_length=200)
 
@@ -131,14 +146,17 @@ class ModelePalierProgression(models.Model):
 # 2. MODÈLES D'INSTANCES JOUEURS (VOS MODÈLES EXISTANTS)
 # ==============================================================================
 
+
 class Evenement(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="evenements")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="evenements"
+    )
     modele_source = models.ForeignKey(
         ModeleEvenement,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name="instances"
+        related_name="instances",
     )
     nom = models.CharField(max_length=120)
     date_debut = models.DateField(default=timezone.localdate)
@@ -150,9 +168,13 @@ class Evenement(models.Model):
     a_progression_continue = models.BooleanField(default=False)
     a_boutique = models.BooleanField(default=False)
 
-    nom_jeton_progression = models.CharField(max_length=80, default="Jetons d'Événement", blank=True)
+    nom_jeton_progression = models.CharField(
+        max_length=80, default="Jetons d'Événement", blank=True
+    )
     score_progression_actuel = models.PositiveIntegerField(default=0)
-    nom_monnaie_boutique = models.CharField(max_length=80, default="Pièces d'Événement", blank=True)
+    nom_monnaie_boutique = models.CharField(
+        max_length=80, default="Pièces d'Événement", blank=True
+    )
     solde_monnaie_boutique = models.PositiveIntegerField(default=0)
 
     class Meta:
@@ -163,13 +185,17 @@ class Evenement(models.Model):
 
 
 class GrilleEvenement(models.Model):
-    evenement = models.OneToOneField(Evenement, on_delete=models.CASCADE, related_name="grille")
+    evenement = models.OneToOneField(
+        Evenement, on_delete=models.CASCADE, related_name="grille"
+    )
     taille_lignes = models.PositiveIntegerField(default=3)
     taille_colonnes = models.PositiveIntegerField(default=3)
 
 
 class CaseGrille(models.Model):
-    grille = models.ForeignKey(GrilleEvenement, on_delete=models.CASCADE, related_name="cases")
+    grille = models.ForeignKey(
+        GrilleEvenement, on_delete=models.CASCADE, related_name="cases"
+    )
     ligne = models.PositiveIntegerField()
     colonne = models.PositiveIntegerField()
     libelle = models.CharField(max_length=200, blank=True, default="")
@@ -183,7 +209,9 @@ class CaseGrille(models.Model):
 
 
 class MilestoneEvenement(models.Model):
-    evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE, related_name="milestones")
+    evenement = models.ForeignKey(
+        Evenement, on_delete=models.CASCADE, related_name="milestones"
+    )
     ordre = models.PositiveIntegerField(default=1)
     libelle = models.CharField(max_length=200)
     type_objectif = models.CharField(max_length=100, default="Autre")
@@ -193,7 +221,9 @@ class MilestoneEvenement(models.Model):
 
 
 class TacheDailyDrill(models.Model):
-    evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE, related_name="daily_drills")
+    evenement = models.ForeignKey(
+        Evenement, on_delete=models.CASCADE, related_name="daily_drills"
+    )
     jour_numero = models.PositiveIntegerField(default=1)
     libelle = models.CharField(max_length=200)
     type_objectif = models.CharField(max_length=100, default="Autre")
@@ -203,14 +233,18 @@ class TacheDailyDrill(models.Model):
 
 
 class PalierProgressionContinue(models.Model):
-    evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE, related_name="paliers_progression")
+    evenement = models.ForeignKey(
+        Evenement, on_delete=models.CASCADE, related_name="paliers_progression"
+    )
     seuil_jetons = models.PositiveIntegerField()
     recompense = models.CharField(max_length=200)
     reclame = models.BooleanField(default=False)
 
 
 class ArticleBoutiqueEvenement(models.Model):
-    evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE, related_name="articles_boutique")
+    evenement = models.ForeignKey(
+        Evenement, on_delete=models.CASCADE, related_name="articles_boutique"
+    )
     nom_article = models.CharField(max_length=150)
     ressource_liee = models.CharField(max_length=120, blank=True, default="")
     quantite_par_achat = models.PositiveIntegerField(default=1)
@@ -220,11 +254,17 @@ class ArticleBoutiqueEvenement(models.Model):
 
     @property
     def restant_achetable(self):
-        return 999 if self.limite_achat == 0 else max(0, self.limite_achat - self.deja_achete)
+        return (
+            999
+            if self.limite_achat == 0
+            else max(0, self.limite_achat - self.deja_achete)
+        )
 
 
 class PackEvenement(models.Model):
-    evenement = models.ForeignKey(Evenement, on_delete=models.CASCADE, related_name="packs")
+    evenement = models.ForeignKey(
+        Evenement, on_delete=models.CASCADE, related_name="packs"
+    )
     slug_pack = models.CharField(max_length=80)
     nom = models.CharField(max_length=150)
     prix_eur = models.DecimalField(max_digits=7, decimal_places=2, default=1.19)
@@ -232,15 +272,19 @@ class PackEvenement(models.Model):
     dernier_jour_achat = models.PositiveIntegerField(default=7)
     achat_unique = models.BooleanField(default=False)
     pack_requis_slug = models.CharField(max_length=80, blank=True, default="")
-    nom_jeton_intermediaire = models.CharField(max_length=80, blank=True, default="Lanterne du Désireux")
+    nom_jeton_intermediaire = models.CharField(
+        max_length=80, blank=True, default="Lanterne du Désireux"
+    )
     qte_jeton_intermediaire = models.PositiveIntegerField(default=0)
     contenu_items_json = models.JSONField(default=dict, blank=True)
     exclure_items_du_roi = models.BooleanField(default=True)
     note = models.TextField(blank=True, default="")
 
+
 # ==============================================================================
 # 3. AGENDA OFFICIEL DE L'ALLIANCE (R4 / R5)
 # ==============================================================================
+
 
 class EvenementAlliance(models.Model):
     CATEGORIES = (
@@ -254,7 +298,10 @@ class EvenementAlliance(models.Model):
 
     OUTILS_DISPONIBLES = (
         ("", "Aucun outil lié (Annonce simple)"),
-        ("mystic-divination", "🔮 Simulateur Mystic Divination (Petra / Cartes & Reset)"),
+        (
+            "mystic-divination",
+            "🔮 Simulateur Mystic Divination (Petra / Cartes & Reset)",
+        ),
         ("voyage-of-light", "⛵ Simulateur Voyage of Light"),
         ("brew-workshop", "🧪 Solveur Brew Workshop"),
         ("buccaneer-bounty", "🏴‍☠️ Simulateur Buccaneer Bounty"),
@@ -264,12 +311,15 @@ class EvenementAlliance(models.Model):
         ("boutique-json", "🏪 Boutiques & Paliers Événements (JSON importés)"),
     )
 
-
     titre = models.CharField(max_length=120)
     categorie = models.CharField(max_length=20, choices=CATEGORIES, default="SPECIAL")
-    outil_slug = models.CharField(max_length=50, choices=OUTILS_DISPONIBLES, blank=True, default="")
+    outil_slug = models.CharField(
+        max_length=50, choices=OUTILS_DISPONIBLES, blank=True, default=""
+    )
     date_heure_utc = models.DateTimeField(help_text="Date et heure de début (UTC)")
-    duree_jours = models.PositiveIntegerField(default=3, help_text="Durée en jours (0 si ponctuel)")
+    duree_jours = models.PositiveIntegerField(
+        default=3, help_text="Durée en jours (0 si ponctuel)"
+    )
     consignes = models.TextField(blank=True, default="")
     actif = models.BooleanField(default=True)
     cree_le = models.DateTimeField(auto_now_add=True)
@@ -280,12 +330,20 @@ class EvenementAlliance(models.Model):
     def __str__(self):
         return f"{self.titre} ({self.date_heure_utc.strftime('%d/%m %H:%M')} UTC)"
 
+
 class PresetEvenementAlliance(models.Model):
     code = models.CharField(max_length=30, unique=True)
     bouton_label = models.CharField(max_length=50, help_text="Ex: 🐻 Bear Trap")
     titre = models.CharField(max_length=120)
-    categorie = models.CharField(max_length=20, choices=EvenementAlliance.CATEGORIES, default="SPECIAL")
-    outil_slug = models.CharField(max_length=50, choices=EvenementAlliance.OUTILS_DISPONIBLES, blank=True, default="")
+    categorie = models.CharField(
+        max_length=20, choices=EvenementAlliance.CATEGORIES, default="SPECIAL"
+    )
+    outil_slug = models.CharField(
+        max_length=50,
+        choices=EvenementAlliance.OUTILS_DISPONIBLES,
+        blank=True,
+        default="",
+    )
     duree_jours = models.PositiveIntegerField(default=3)
     consignes = models.TextField(blank=True, default="")
     ordre = models.PositiveIntegerField(default=1)
@@ -298,12 +356,15 @@ class PresetEvenementAlliance(models.Model):
     def __str__(self):
         return f"{self.bouton_label} ({self.titre})"
 
+
 from django.db import models
 from django.utils import timezone
 
 
 class ConfigurationServeur(models.Model):
-    numero_serveur = models.PositiveIntegerField(default=1, help_text="Numéro de votre royaume / serveur")
+    numero_serveur = models.PositiveIntegerField(
+        default=1, help_text="Numéro de votre royaume / serveur"
+    )
     date_ouverture_serveur = models.DateField(
         default=timezone.localdate,
         help_text="Date exacte du Jour 1 du serveur (calculée automatiquement si vous saisissez son âge en jours).",
@@ -334,6 +395,7 @@ class ConfigurationServeur(models.Model):
 
 class EvenementBoutiqueModele(models.Model):
     """Modèle d'événement/boutique importé via JSON dans l'administration."""
+
     slug = models.SlugField(unique=True, max_length=100)
     nom_en = models.CharField(max_length=150)
     nom_fr = models.CharField(max_length=150)
@@ -357,10 +419,21 @@ class EvenementBoutiqueModele(models.Model):
 
 class ProgressionEvenementJoueur(models.Model):
     """Suivi personnel du joueur sur un événement importé."""
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="events_progress")
-    evenement = models.ForeignKey(EvenementBoutiqueModele, on_delete=models.CASCADE, related_name="progressions")
-    actions_utilisees = models.PositiveIntegerField(default=0, help_text="Ex: Breuvages Magiques utilisés")
-    commandes_terminees = models.PositiveIntegerField(default=0, help_text="Ex: Commandes Atelier terminées")
+
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="events_progress",
+    )
+    evenement = models.ForeignKey(
+        EvenementBoutiqueModele, on_delete=models.CASCADE, related_name="progressions"
+    )
+    actions_utilisees = models.PositiveIntegerField(
+        default=0, help_text="Ex: Breuvages Magiques utilisés"
+    )
+    commandes_terminees = models.PositiveIntegerField(
+        default=0, help_text="Ex: Commandes Atelier terminées"
+    )
     packs_selectionnes_json = models.JSONField(default=dict, blank=True)
     items_inclus_json = models.JSONField(default=list, blank=True)
 
@@ -371,9 +444,9 @@ class ProgressionEvenementJoueur(models.Model):
         return f"{self.joueur} — {self.evenement.nom_fr}"
 
 
-
 class SuiviMobilisationAlliance(models.Model):
     """Suivi quotidien de la Mobilisation d'Alliance (20 slots/jour + joker 200 %)."""
+
     PROFILS = (
         ("f2p", "F2P / Économe"),
         ("mid", "Intermédiaire (Mid-Spender)"),
@@ -398,27 +471,43 @@ class SuiviMobilisationAlliance(models.Model):
         ordering = ["-date_jour"]
 
     def __str__(self):
-        return f"{self.joueur} — Mobilisation {self.date_jour} ({self.points_valides} pts)"
+        return (
+            f"{self.joueur} — Mobilisation {self.date_jour} ({self.points_valides} pts)"
+        )
+
+
+class CategorieEvenement(models.Model):
+    code = models.SlugField(max_length=50, unique=True)
+    nom = models.CharField(max_length=80)
+    duree_defaut = models.PositiveIntegerField(default=2)
+    url_simulateur = models.CharField(
+        max_length=150,
+        blank=True,
+        help_text="Ex: /events/officer-project/, /events/roulette/, /events/kvk/",
+    )
+    actif = models.BooleanField(default=True)
+    ordre = models.PositiveIntegerField(default=10)
+
+    class Meta:
+        ordering = ["ordre", "nom"]
+
+    def __str__(self):
+        return self.nom
+
 
 class ProgrammationEvenementAlliance(models.Model):
-    TYPES_EVENTS = (
-        ("MOBILIZATION", "⚔️ Mobilisation d'Alliance"),
-        ("ARMAMENT_SHARD", "🏆 Compétition d'Armement — Version Éclats de Héros (20k)"),
-        ("ARMAMENT_GEAR", "🔨 Compétition d'Armement — Version Équipement Héros (38k)"),
-        ("BEAR_HUNT", "🐻 Chasse à l'Ours (Bear Hunt)"),
-        ("KVK_PREP", "👑 KvK — Phase de Préparation"),
-        ("KVK_BATTLE", "🔥 KvK — Bataille du Château"),
-        ("FOUNDRY", "⚙️ Bataille de la Fonderie (Foundry)"),
-        ("CANYON", "🏜️ Choc du Canyon (Canyon Clash)"),
-        ("HALL_OF_GOVERNORS", "🏛️ Hall des Gouverneurs (HoG)"),
-        ("HERO_ROULETTE", "🎡 Roulette des Héros"),
-    )
-
-    type_event = models.CharField(max_length=30, choices=TYPES_EVENTS)
+    TYPES_EVENTS = [
+        ("kvk", "KvK Prep"),
+        ("officer", "Officer Project"),
+        ("brawl", "Alliance Brawl"),
+        # ... vos autres événements existants
+    ]
+    type_event = models.CharField(max_length=60, default="AUTRE")
+    titre_personnalise = models.CharField(max_length=120, blank=True)
+    url_outil = models.CharField(max_length=150, blank=True)
     date_debut = models.DateTimeField()
     date_fin = models.DateTimeField()
-    actif = models.BooleanField(default=True)
-    consigne_officiers = models.CharField(max_length=255, blank=True, default="")
+    consignes = models.TextField(blank=True)
     cree_par = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -432,9 +521,15 @@ class ProgrammationEvenementAlliance(models.Model):
     def __str__(self):
         return f"{self.get_type_event_display()} ({self.date_debut:%d/%m} → {self.date_fin:%d/%m})"
 
+
 class BoutiqueEvenement(models.Model):
     """Catalogue administrable des Boutiques & Monnaies (Arène, Mystère, Alliance, KvK, Événements)."""
-    nom = models.CharField(max_length=120, unique=True, help_text="Ex: Boutique d'Arène, Boutique Mystère...")
+
+    nom = models.CharField(
+        max_length=120,
+        unique=True,
+        help_text="Ex: Boutique d'Arène, Boutique Mystère...",
+    )
     evenement_lie = models.ForeignKey(
         EvenementBoutiqueModele,
         on_delete=models.SET_NULL,
@@ -443,7 +538,11 @@ class BoutiqueEvenement(models.Model):
         related_name="boutiques_admin",
         verbose_name="Modèle d'événement JSON lié (optionnel)",
     )
-    nom_monnaie = models.CharField(max_length=100, default="Jetons d'Arène", help_text="Nom exact de la monnaie dans l'Inventaire")
+    nom_monnaie = models.CharField(
+        max_length=100,
+        default="Jetons d'Arène",
+        help_text="Nom exact de la monnaie dans l'Inventaire",
+    )
     ICONES_CHOICES = [
         ("🪙", "🪙 Pièce / Jeton"),
         ("⚔️", "⚔️ Arène / Combat"),
@@ -481,6 +580,7 @@ class BoutiqueEvenement(models.Model):
 
 class RessourceBoutiqueEvenement(models.Model):
     """Article / Ressource achetable dans une boutique avec liaison au calculateur de déficits."""
+
     CLES_DEFICIT_CHOICES = [
         ("", "Aucune (achat libre / événement)"),
         ("mythic_gear", "mythic_gear — Coffres Équipement Mythique Héros"),
@@ -502,7 +602,9 @@ class RessourceBoutiqueEvenement(models.Model):
         related_name="ressources",
     )
     ordre = models.PositiveIntegerField(default=1)
-    nom_ressource = models.CharField(max_length=150, help_text="Ex: Coffres Équipement Mythique Héros")
+    nom_ressource = models.CharField(
+        max_length=150, help_text="Ex: Coffres Équipement Mythique Héros"
+    )
     cle_deficit = models.CharField(
         max_length=30,
         choices=CLES_DEFICIT_CHOICES,
@@ -515,14 +617,23 @@ class RessourceBoutiqueEvenement(models.Model):
         verbose_name="Qté créditée / achat",
         help_text="Ex: 1 (ou 480 pour un accélérateur 8h = 480 min)",
     )
-    cout_monnaie = models.PositiveIntegerField(default=1000, verbose_name="Prix unitaire")
+    cout_monnaie = models.PositiveIntegerField(
+        default=1000, verbose_name="Prix unitaire"
+    )
     limite_achat_max = models.PositiveIntegerField(
         default=1,
         verbose_name="Limite hebdo / max",
         help_text="0 = illimité",
     )
-    score_base = models.PositiveIntegerField(default=80, verbose_name="Priorité (0-100)")
-    condition = models.CharField(max_length=255, blank=True, default="", verbose_name="Condition / Conseil d'achat")
+    score_base = models.PositiveIntegerField(
+        default=80, verbose_name="Priorité (0-100)"
+    )
+    condition = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        verbose_name="Condition / Conseil d'achat",
+    )
     disponible = models.BooleanField(default=True)
 
     class Meta:

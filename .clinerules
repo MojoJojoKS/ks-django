@@ -1,0 +1,20 @@
+# Contexte du projet : KingShot Manager
+Application web Django de gestion de comptes joueurs, d'alliances, d'équipements, d'événements et de progression pour le jeu KingShot.
+
+## Architecture du code (Règle stricte)
+- **`kingshot_project/`** : Configuration principale Django (`settings.py`, `urls.py`).
+- **`apps/`** : Applications Django (`accounts`, `alliance`, `events`, `gear`, `progression`). Contient uniquement les modèles, vues, formulaires et URLs.
+- **`core/`** : Moteurs de calcul, logique métier, OCR (`bear_ocr_engine.py`), client externe (`mightpulse_client.py`) et accès données (`db.py`, `progression_db.py`).
+  -> **Règle :** Ne jamais mettre de calculs complexes du jeu dans les vues Django ; toujours créer ou réutiliser un module dédié dans `core/`.
+- **`data/`** : Référentiels statiques du jeu au format JSON (`academy_research.json`, `masters.json`, `pets.json`, `brewmaster-stall.json`).
+- **`templates/` & `static/`** : Front-end rendu côté serveur avec Django Templates, enrichi avec **Alpine.js** et **Vue** (`static/vendor`, `node_modules`).
+- **`management/commands/`** : Commandes d'administration personnalisées (`manage.py`).
+
+## Environnement & Outils
+- L'environnement virtuel actuel est dans `venv/` (lancement via `venv/bin/python manage.py ...` ou `uv run`).
+- Utiliser `ruff check .` et `ruff format .` après chaque modification Python.
+- Base de données locale : `db.sqlite3` (vérifier les interactions avec `core/db.py` et `core/progression_db.py` avant toute modification de schéma).
+
+## Bonnes pratiques
+- Avant de créer un nouveau moteur de calcul, vérifier si un fichier `core/*_engine.py` couvre déjà la fonctionnalité (ex: `kvk_engine.py`, `hero_engine.py`, `synergy_engine.py`, `troop_engine.py`).
+- Lire `memory-bank/architecture.md` et `memory-bank/activeContext.md` au début de chaque tâche.

@@ -4,20 +4,71 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0009_programmationevenementalliance'),
+        ("events", "0009_programmationevenementalliance"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='evenementalliance',
-            name='outil_slug',
-            field=models.CharField(blank=True, choices=[('', 'Aucun outil lié (Annonce simple)'), ('voyage-of-light', '⛵ Simulateur Voyage of Light'), ('brew-workshop', '🧪 Solveur Brew Workshop'), ('buccaneer-bounty', '🏴\u200d☠️ Simulateur Buccaneer Bounty'), ('mobilization', "⚔️ Simulateur Mobilisation d'Alliance (20 slots / 200%)"), ('armament-shard', "🏆 Compétition d'Armement — Version Éclats (20k)"), ('armament-gear', "🔨 Compétition d'Armement — Version Équipement (38k)"), ('boutique-json', '🏪 Boutiques & Paliers Événements (JSON importés)')], default='', max_length=50),
+            model_name="evenementalliance",
+            name="outil_slug",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("", "Aucun outil lié (Annonce simple)"),
+                    ("voyage-of-light", "⛵ Simulateur Voyage of Light"),
+                    ("brew-workshop", "🧪 Solveur Brew Workshop"),
+                    ("buccaneer-bounty", "🏴\u200d☠️ Simulateur Buccaneer Bounty"),
+                    (
+                        "mobilization",
+                        "⚔️ Simulateur Mobilisation d'Alliance (20 slots / 200%)",
+                    ),
+                    (
+                        "armament-shard",
+                        "🏆 Compétition d'Armement — Version Éclats (20k)",
+                    ),
+                    (
+                        "armament-gear",
+                        "🔨 Compétition d'Armement — Version Équipement (38k)",
+                    ),
+                    (
+                        "boutique-json",
+                        "🏪 Boutiques & Paliers Événements (JSON importés)",
+                    ),
+                ],
+                default="",
+                max_length=50,
+            ),
         ),
         migrations.AlterField(
-            model_name='presetevenementalliance',
-            name='outil_slug',
-            field=models.CharField(blank=True, choices=[('', 'Aucun outil lié (Annonce simple)'), ('voyage-of-light', '⛵ Simulateur Voyage of Light'), ('brew-workshop', '🧪 Solveur Brew Workshop'), ('buccaneer-bounty', '🏴\u200d☠️ Simulateur Buccaneer Bounty'), ('mobilization', "⚔️ Simulateur Mobilisation d'Alliance (20 slots / 200%)"), ('armament-shard', "🏆 Compétition d'Armement — Version Éclats (20k)"), ('armament-gear', "🔨 Compétition d'Armement — Version Équipement (38k)"), ('boutique-json', '🏪 Boutiques & Paliers Événements (JSON importés)')], default='', max_length=50),
+            model_name="presetevenementalliance",
+            name="outil_slug",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("", "Aucun outil lié (Annonce simple)"),
+                    ("voyage-of-light", "⛵ Simulateur Voyage of Light"),
+                    ("brew-workshop", "🧪 Solveur Brew Workshop"),
+                    ("buccaneer-bounty", "🏴\u200d☠️ Simulateur Buccaneer Bounty"),
+                    (
+                        "mobilization",
+                        "⚔️ Simulateur Mobilisation d'Alliance (20 slots / 200%)",
+                    ),
+                    (
+                        "armament-shard",
+                        "🏆 Compétition d'Armement — Version Éclats (20k)",
+                    ),
+                    (
+                        "armament-gear",
+                        "🔨 Compétition d'Armement — Version Équipement (38k)",
+                    ),
+                    (
+                        "boutique-json",
+                        "🏪 Boutiques & Paliers Événements (JSON importés)",
+                    ),
+                ],
+                default="",
+                max_length=50,
+            ),
         ),
     ]

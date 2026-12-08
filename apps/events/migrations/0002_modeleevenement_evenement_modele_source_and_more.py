@@ -6,71 +6,148 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0001_initial'),
+        ("events", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='ModeleEvenement',
+            name="ModeleEvenement",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('nom', models.CharField(max_length=120, unique=True)),
-                ('description', models.TextField(blank=True, default='')),
-                ('duree_jours', models.PositiveIntegerField(default=7)),
-                ('recurrence_jours', models.PositiveIntegerField(default=28, help_text='Intervalle en jours avant la prochaine occurrence (0 = événement unique).')),
-                ('prochaine_date_debut', models.DateField(default=django.utils.timezone.localdate)),
-                ('actif', models.BooleanField(default=True)),
-                ('a_grille', models.BooleanField(default=False)),
-                ('a_milestones', models.BooleanField(default=False)),
-                ('a_daily_drill', models.BooleanField(default=False)),
-                ('a_progression_continue', models.BooleanField(default=False)),
-                ('a_boutique', models.BooleanField(default=False)),
-                ('nom_jeton_progression', models.CharField(blank=True, default="Jetons d'Événement", max_length=80)),
-                ('nom_monnaie_boutique', models.CharField(blank=True, default="Pièces d'Événement", max_length=80)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("nom", models.CharField(max_length=120, unique=True)),
+                ("description", models.TextField(blank=True, default="")),
+                ("duree_jours", models.PositiveIntegerField(default=7)),
+                (
+                    "recurrence_jours",
+                    models.PositiveIntegerField(
+                        default=28,
+                        help_text="Intervalle en jours avant la prochaine occurrence (0 = événement unique).",
+                    ),
+                ),
+                (
+                    "prochaine_date_debut",
+                    models.DateField(default=django.utils.timezone.localdate),
+                ),
+                ("actif", models.BooleanField(default=True)),
+                ("a_grille", models.BooleanField(default=False)),
+                ("a_milestones", models.BooleanField(default=False)),
+                ("a_daily_drill", models.BooleanField(default=False)),
+                ("a_progression_continue", models.BooleanField(default=False)),
+                ("a_boutique", models.BooleanField(default=False)),
+                (
+                    "nom_jeton_progression",
+                    models.CharField(
+                        blank=True, default="Jetons d'Événement", max_length=80
+                    ),
+                ),
+                (
+                    "nom_monnaie_boutique",
+                    models.CharField(
+                        blank=True, default="Pièces d'Événement", max_length=80
+                    ),
+                ),
             ],
             options={
-                'verbose_name': "Modèle d'Événement",
-                'verbose_name_plural': "Modèles d'Événements",
+                "verbose_name": "Modèle d'Événement",
+                "verbose_name_plural": "Modèles d'Événements",
             },
         ),
         migrations.AddField(
-            model_name='evenement',
-            name='modele_source',
-            field=models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='instances', to='events.modeleevenement'),
+            model_name="evenement",
+            name="modele_source",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="instances",
+                to="events.modeleevenement",
+            ),
         ),
         migrations.CreateModel(
-            name='ModeleMilestone',
+            name="ModeleMilestone",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('ordre', models.PositiveIntegerField(default=1)),
-                ('libelle', models.CharField(max_length=200)),
-                ('type_objectif', models.CharField(default='Autre', max_length=100)),
-                ('valeur_num', models.BigIntegerField(default=0)),
-                ('recompense_jetons', models.PositiveIntegerField(default=0)),
-                ('modele', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='modeles_milestones', to='events.modeleevenement')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("ordre", models.PositiveIntegerField(default=1)),
+                ("libelle", models.CharField(max_length=200)),
+                ("type_objectif", models.CharField(default="Autre", max_length=100)),
+                ("valeur_num", models.BigIntegerField(default=0)),
+                ("recompense_jetons", models.PositiveIntegerField(default=0)),
+                (
+                    "modele",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="modeles_milestones",
+                        to="events.modeleevenement",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='ModelePalierProgression',
+            name="ModelePalierProgression",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('seuil_jetons', models.PositiveIntegerField()),
-                ('recompense', models.CharField(max_length=200)),
-                ('modele', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='modeles_paliers', to='events.modeleevenement')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("seuil_jetons", models.PositiveIntegerField()),
+                ("recompense", models.CharField(max_length=200)),
+                (
+                    "modele",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="modeles_paliers",
+                        to="events.modeleevenement",
+                    ),
+                ),
             ],
         ),
         migrations.CreateModel(
-            name='ModeleTacheDailyDrill',
+            name="ModeleTacheDailyDrill",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('jour_numero', models.PositiveIntegerField(default=1)),
-                ('libelle', models.CharField(max_length=200)),
-                ('type_objectif', models.CharField(default='Autre', max_length=100)),
-                ('valeur_num', models.BigIntegerField(default=0)),
-                ('recompense_jetons', models.PositiveIntegerField(default=0)),
-                ('modele', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='modeles_daily_drills', to='events.modeleevenement')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("jour_numero", models.PositiveIntegerField(default=1)),
+                ("libelle", models.CharField(max_length=200)),
+                ("type_objectif", models.CharField(default="Autre", max_length=100)),
+                ("valeur_num", models.BigIntegerField(default=0)),
+                ("recompense_jetons", models.PositiveIntegerField(default=0)),
+                (
+                    "modele",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="modeles_daily_drills",
+                        to="events.modeleevenement",
+                    ),
+                ),
             ],
         ),
     ]

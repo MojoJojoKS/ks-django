@@ -25,13 +25,21 @@ from core.progression_tracker_engine import (
     generer_diagnostic_pilier_complet,
 )
 
-from core.master_engine import ORDRES_PRIORITE_GUIDE, charger_referentiel_masters, construire_tableau_bord_masters
+from core.master_engine import (
+    ORDRES_PRIORITE_GUIDE,
+    charger_referentiel_masters,
+    construire_tableau_bord_masters,
+)
 
 from core.hero_engine import evaluer_generation_serveur
 from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
 from core.routine_engine import calculer_timers_utc, construire_checklist_quotidienne
 
-from core.pet_master_engine import charger_json_safe, simuler_plan_experts, simuler_plan_pets
+from core.pet_master_engine import (
+    charger_json_safe,
+    simuler_plan_experts,
+    simuler_plan_pets,
+)
 from core.governor_duel_engine import generer_composition_governor_duel
 
 
@@ -86,7 +94,11 @@ from apps.alliance.models import ConfigurationServeur
 from core.master_engine import evaluer_disponibilite_masters_serveur
 
 from apps.alliance.models import ConfigurationServeur
-from core.mightpulse_client import MightPulseClient, MightPulseError, obtenir_client_mightpulse
+from core.mightpulse_client import (
+    MightPulseClient,
+    MightPulseError,
+    obtenir_client_mightpulse,
+)
 from .models import RelevePuissanceJoueur, SeuilServeurPilier
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
@@ -135,14 +147,16 @@ def toggle_tache_routine(request):
     faites = sum(1 for taches in checklist.values() for t in taches if t["est_fait"])
     pourcentage = round((faites / total) * 100) if total > 0 else 0
 
-    return JsonResponse({
-        "ok": True,
-        "est_fait": est_fait,
-        "pourcentage": pourcentage,
-        "faites": faites,
-        "total": total,
-        "routine_completee": total > 0 and faites == total,
-    })
+    return JsonResponse(
+        {
+            "ok": True,
+            "est_fait": est_fait,
+            "pourcentage": pourcentage,
+            "faites": faites,
+            "total": total,
+            "routine_completee": total > 0 and faites == total,
+        }
+    )
 
 
 def _initialiser_elements_manquants(user):
@@ -165,26 +179,30 @@ def _initialiser_elements_manquants(user):
             ("Chenko", 1, "Cavalerie", True, 5.0, 80, 0, 65, 80, 78, 88),
             ("Quinn", 1, "Archers", True, 5.0, 80, 0, 25, 82, 78, 76),
         ]
-        HeroJoueur.objects.bulk_create([
-            HeroJoueur(
-                joueur=user,
-                nom=item[0],
-                generation=item[1],
-                classe=item[2],
-                actif=item[3],
-                etoiles=item[4],
-                niveau=item[5],
-                equipement_exclusif=item[6],
-                score_front=item[7],
-                score_back=item[8],
-                score_conquete=item[9],
-                score_rallye=item[10],
-            )
-            for item in heros_init
-        ])
+        HeroJoueur.objects.bulk_create(
+            [
+                HeroJoueur(
+                    joueur=user,
+                    nom=item[0],
+                    generation=item[1],
+                    classe=item[2],
+                    actif=item[3],
+                    etoiles=item[4],
+                    niveau=item[5],
+                    equipement_exclusif=item[6],
+                    score_front=item[7],
+                    score_back=item[8],
+                    score_conquete=item[9],
+                    score_rallye=item[10],
+                )
+                for item in heros_init
+            ]
+        )
 
     base_dir = settings.BASE_DIR
-    pets_json = charger_json_safe(os.path.join(base_dir, "data", "pets.json"), key="pets")
+    pets_json = charger_json_safe(
+        os.path.join(base_dir, "data", "pets.json"), key="pets"
+    )
     for idx, p in enumerate(pets_json):
         PetJoueur.objects.get_or_create(
             joueur=user,
@@ -208,22 +226,33 @@ def _initialiser_elements_manquants(user):
         )
 
 
-
 def _calculer_puissance_detaillee(user):
-    pwr_bat = sum((b.niveau_actuel * 85000) + (b.niveau_truegold * 450000) for b in user.batiments.all())
+    pwr_bat = sum(
+        (b.niveau_actuel * 85000) + (b.niveau_truegold * 450000)
+        for b in user.batiments.all()
+    )
     pwr_trp = 0
     soldats = 0
     for t in user.troupes.all():
         pwr_trp += t.effectif_total * MULTIPLICATEURS_TIER.get(t.tier_actuel, 55)
         soldats += t.effectif_total
     pwr_heros = sum(
-        int((h.niveau * 12000) + (h.etoiles * 280000) + (h.equipement_exclusif * 160000))
+        int(
+            (h.niveau * 12000) + (h.etoiles * 280000) + (h.equipement_exclusif * 160000)
+        )
         for h in user.heros.filter(actif=True)
     )
-    pwr_tech = sum(niv * 6500 for niv in (user.config_recherche.niveaux_tech_json or {}).values())
-    pwr_pets = sum(int(p.niveau_actuel * 65000) for p in user.pets.filter(debloque=True))
+    pwr_tech = sum(
+        niv * 6500 for niv in (user.config_recherche.niveaux_tech_json or {}).values()
+    )
+    pwr_pets = sum(
+        int(p.niveau_actuel * 65000) for p in user.pets.filter(debloque=True)
+    )
     pwr_experts = sum(
-        int((e.niveau_affinite * 25000) + ((e.skill_1_niv + e.skill_2_niv + e.skill_3_niv + e.skill_4_niv) * 45000))
+        int(
+            (e.niveau_affinite * 25000)
+            + ((e.skill_1_niv + e.skill_2_niv + e.skill_3_niv + e.skill_4_niv) * 45000)
+        )
         for e in user.experts.filter(debloque=True)
     )
     pwr_hero_gear = getattr(user, "puissance_hero_gear", 4_070_000)
@@ -231,8 +260,15 @@ def _calculer_puissance_detaillee(user):
     pwr_gov_charms = getattr(user, "puissance_gov_charms", 3_620_000)
 
     total = (
-        pwr_bat + pwr_trp + pwr_heros + pwr_tech
-        + pwr_pets + pwr_experts + pwr_hero_gear + pwr_gov_gear + pwr_gov_charms
+        pwr_bat
+        + pwr_trp
+        + pwr_heros
+        + pwr_tech
+        + pwr_pets
+        + pwr_experts
+        + pwr_hero_gear
+        + pwr_gov_gear
+        + pwr_gov_charms
     )
     return {
         "total": total,
@@ -249,7 +285,6 @@ def _calculer_puissance_detaillee(user):
     }
 
 
-
 @login_required
 def dashboard_progression(request):
     _initialiser_elements_manquants(request.user)
@@ -261,8 +296,7 @@ def dashboard_progression(request):
         "Archers": request.user.ratio_archers,
     }
 
-    
-        # 0. Routine quotidienne (synchronisée avec ConfigurationServeur et PreferenceRoutineJoueur)
+    # 0. Routine quotidienne (synchronisée avec ConfigurationServeur et PreferenceRoutineJoueur)
     timers = calculer_timers_utc()
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
@@ -271,7 +305,10 @@ def dashboard_progression(request):
     routine_jour, _ = RoutineQuotidienneJoueur.objects.get_or_create(
         joueur=request.user,
         date_utc=timers["date_utc"],
-        defaults={"mode_routine": pref_routine.mode_routine_defaut, "taches_cochees_json": []},
+        defaults={
+            "mode_routine": pref_routine.mode_routine_defaut,
+            "taches_cochees_json": [],
+        },
     )
 
     checklist = construire_checklist_quotidienne(
@@ -281,19 +318,22 @@ def dashboard_progression(request):
     )
 
     total_taches = sum(len(taches) for taches in checklist.values())
-    taches_faites = sum(1 for taches in checklist.values() for t in taches if t["est_fait"])
-    pourcentage_routine = round((taches_faites / total_taches) * 100) if total_taches > 0 else 0
+    taches_faites = sum(
+        1 for taches in checklist.values() for t in taches if t["est_fait"]
+    )
+    pourcentage_routine = (
+        round((taches_faites / total_taches) * 100) if total_taches > 0 else 0
+    )
     routine_completee = total_taches > 0 and taches_faites == total_taches
-
-
-
 
     # 1. Arbre de Recherches
     cfg_tech = request.user.config_recherche
     acad_obj = request.user.batiments.filter(nom__icontains="Académie").first()
     niv_academie = acad_obj.niveau_actuel if acad_obj else 25
 
-    ref_tech = charger_referentiel_recherches(os.path.join(settings.BASE_DIR, "data", "research.json"))
+    ref_tech = charger_referentiel_recherches(
+        os.path.join(settings.BASE_DIR, "data", "research.json")
+    )
     niveaux_actuels = cfg_tech.niveaux_tech_json or {}
 
     roadmap_tech = simuler_roadmap_recherches(
@@ -329,22 +369,32 @@ def dashboard_progression(request):
 
     # 3. Île, Pets & Experts
     ile = request.user.etat_ile
-    etapes_ile, _, _ = simuler_plan_ile({
-        "fontaine": ile.fontaine_niv,
-        "essence": ile.essence_stock,
-        "prosp_jeu": ile.prosperite_jeu,
-    })
+    etapes_ile, _, _ = simuler_plan_ile(
+        {
+            "fontaine": ile.fontaine_niv,
+            "essence": ile.essence_stock,
+            "prosp_jeu": ile.prosperite_jeu,
+        }
+    )
 
-    ref_pets = charger_json_safe(os.path.join(settings.BASE_DIR, "data", "pets.json"), key="pets")
-    pets_qs = request.user.pets.all().order_by("-generation", "-niveau_actuel", "nom_fr")
+    ref_pets = charger_json_safe(
+        os.path.join(settings.BASE_DIR, "data", "pets.json"), key="pets"
+    )
+    pets_qs = request.user.pets.all().order_by(
+        "-generation", "-niveau_actuel", "nom_fr"
+    )
     plan_pets = simuler_plan_pets(
         ref_pets,
         list(pets_qs.filter(debloque=True).values()),
         {"food": inv.get("Nourriture de Familier (Pet Food)", 0)},
     )
 
-    ref_masters = charger_json_safe(os.path.join(settings.BASE_DIR, "data", "masters.json"))
-    experts_qs = request.user.experts.all().order_by("-debloque", "-niveau_affinite", "nom")
+    ref_masters = charger_json_safe(
+        os.path.join(settings.BASE_DIR, "data", "masters.json")
+    )
+    experts_qs = request.user.experts.all().order_by(
+        "-debloque", "-niveau_affinite", "nom"
+    )
     plan_experts = simuler_plan_experts(
         ref_masters,
         list(experts_qs.filter(debloque=True).values()),
@@ -370,7 +420,17 @@ def dashboard_progression(request):
                 bilan[k_bilan] = v_mp
         bilan["total"] = sum(
             bilan[k]
-            for k in ("batiments", "tech", "troupes", "heros", "hero_gear", "gov_gear", "gov_charms", "pets", "experts")
+            for k in (
+                "batiments",
+                "tech",
+                "troupes",
+                "heros",
+                "hero_gear",
+                "gov_gear",
+                "gov_charms",
+                "pets",
+                "experts",
+            )
         )
 
     valeurs_piliers = dernier_releve.as_dict() if dernier_releve else {}
@@ -422,7 +482,6 @@ def dashboard_progression(request):
             "pourcentage_routine": pourcentage_routine,
             "routine_completee": routine_completee,
             "widget_events": widget_events,
-
         },
     )
 
@@ -443,7 +502,9 @@ def sauvegarder_puissance_base(request):
             t.qte_a_promouvoir = max(0, int(request.POST.get(f"trp_prom_{t.id}") or 0))
             t.save(update_fields=["tier_actuel", "effectif_total", "qte_a_promouvoir"])
 
-    messages.success(request, "✅ Bâtiments, niveaux Truegold et effectifs de troupes enregistrés.")
+    messages.success(
+        request, "✅ Bâtiments, niveaux Truegold et effectifs de troupes enregistrés."
+    )
     return redirect("progression:dashboard")
 
 
@@ -471,8 +532,11 @@ def sauvegarder_config_recherches(request):
     cfg.niveaux_tech_json = nivs
     cfg.save()
 
-    messages.success(request, "✅ Arbre de recherches, orientation et vitesse mis à jour.")
+    messages.success(
+        request, "✅ Arbre de recherches, orientation et vitesse mis à jour."
+    )
     return redirect("progression:dashboard")
+
 
 @login_required
 @require_POST
@@ -485,7 +549,9 @@ def valider_etape_recherche(request):
         "Cavalerie": request.user.ratio_cavalerie,
         "Archers": request.user.ratio_archers,
     }
-    ref_tech = charger_referentiel_recherches(os.path.join(settings.BASE_DIR, "data", "research.json"))
+    ref_tech = charger_referentiel_recherches(
+        os.path.join(settings.BASE_DIR, "data", "research.json")
+    )
     roadmap = simuler_roadmap_recherches(
         ref_tech,
         cfg.niveaux_tech_json or {},
@@ -501,7 +567,10 @@ def valider_etape_recherche(request):
         nivs[prem["name_en"]] = prem["vers_lvl"]
         cfg.niveaux_tech_json = nivs
         cfg.save(update_fields=["niveaux_tech_json"])
-        messages.success(request, f"🔬 Recherche validée : {prem['name_fr']} Niv. {prem['vers_lvl']} ({prem['buff_txt']})")
+        messages.success(
+            request,
+            f"🔬 Recherche validée : {prem['name_fr']} Niv. {prem['vers_lvl']} ({prem['buff_txt']})",
+        )
     return redirect("progression:dashboard")
 
 
@@ -521,7 +590,9 @@ def sauvegarder_heros(request):
             h.equipement_exclusif = max(0, min(10, int(arme)))
         h.save(update_fields=["actif", "etoiles", "niveau", "equipement_exclusif"])
 
-    messages.success(request, "✅ Collection des Héros et formations tactiques mises à jour.")
+    messages.success(
+        request, "✅ Collection des Héros et formations tactiques mises à jour."
+    )
     return redirect("progression:dashboard")
 
 
@@ -537,9 +608,13 @@ def ajouter_hero_perso(request):
                 "generation": max(1, int(request.POST.get("generation") or 4)),
                 "classe": request.POST.get("classe", "Infanterie"),
                 "actif": True,
-                "etoiles": max(0.0, min(5.0, float(request.POST.get("etoiles") or 1.0))),
+                "etoiles": max(
+                    0.0, min(5.0, float(request.POST.get("etoiles") or 1.0))
+                ),
                 "niveau": max(1, min(80, int(request.POST.get("niveau") or 1))),
-                "equipement_exclusif": max(0, min(10, int(request.POST.get("equipement_exclusif") or 0))),
+                "equipement_exclusif": max(
+                    0, min(10, int(request.POST.get("equipement_exclusif") or 0))
+                ),
             },
         )
         messages.success(request, f"🦸 Héros « {nom} » ajouté à ta collection.")
@@ -550,7 +625,9 @@ def ajouter_hero_perso(request):
 @require_POST
 def sauvegarder_ile_pets_experts(request):
     ile = request.user.etat_ile
-    ile.fontaine_niv = max(1, min(12, int(request.POST.get("fontaine_niv") or ile.fontaine_niv)))
+    ile.fontaine_niv = max(
+        1, min(12, int(request.POST.get("fontaine_niv") or ile.fontaine_niv))
+    )
     ile.essence_stock = max(0, int(request.POST.get("essence_stock") or 0))
     ile.prosperite_jeu = max(0, int(request.POST.get("prosperite_jeu") or 0))
     ile.save()
@@ -558,21 +635,36 @@ def sauvegarder_ile_pets_experts(request):
     for p in request.user.pets.all():
         if f"pet_niv_{p.id}" in request.POST:
             p.debloque = request.POST.get(f"pet_deb_{p.id}") == "on"
-            p.niveau_actuel = max(1, min(100, int(request.POST.get(f"pet_niv_{p.id}") or 1)))
+            p.niveau_actuel = max(
+                1, min(100, int(request.POST.get(f"pet_niv_{p.id}") or 1))
+            )
             p.save(update_fields=["debloque", "niveau_actuel"])
 
     for e in request.user.experts.all():
         if f"exp_aff_{e.id}" in request.POST:
             e.debloque = request.POST.get(f"exp_deb_{e.id}") == "on"
-            e.niveau_affinite = max(1, min(100, int(request.POST.get(f"exp_aff_{e.id}") or 1)))
-            e.skill_1_niv = max(1, min(10, int(request.POST.get(f"exp_s1_{e.id}") or 1)))
-            e.skill_2_niv = max(1, min(10, int(request.POST.get(f"exp_s2_{e.id}") or 1)))
-            e.skill_3_niv = max(1, min(10, int(request.POST.get(f"exp_s3_{e.id}") or 1)))
-            e.skill_4_niv = max(1, min(10, int(request.POST.get(f"exp_s4_{e.id}") or 1)))
+            e.niveau_affinite = max(
+                1, min(100, int(request.POST.get(f"exp_aff_{e.id}") or 1))
+            )
+            e.skill_1_niv = max(
+                1, min(10, int(request.POST.get(f"exp_s1_{e.id}") or 1))
+            )
+            e.skill_2_niv = max(
+                1, min(10, int(request.POST.get(f"exp_s2_{e.id}") or 1))
+            )
+            e.skill_3_niv = max(
+                1, min(10, int(request.POST.get(f"exp_s3_{e.id}") or 1))
+            )
+            e.skill_4_niv = max(
+                1, min(10, int(request.POST.get(f"exp_s4_{e.id}") or 1))
+            )
             e.save()
 
-    messages.success(request, "✅ État de l'Île, des Familiers et des Experts enregistré.")
+    messages.success(
+        request, "✅ État de l'Île, des Familiers et des Experts enregistré."
+    )
     return redirect("progression:dashboard")
+
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -592,13 +684,20 @@ def synchroniser_piliers_mightpulse(request):
     config = ConfigurationServeur.objects.first()
 
     # Récupère l'ID en jeu du joueur (game_id ou governor_id)
-    gov_id = getattr(request.user, "governor_id", None) or getattr(request.user, "game_id", None)
+    gov_id = getattr(request.user, "governor_id", None) or getattr(
+        request.user, "game_id", None
+    )
     if not gov_id:
-        messages.error(request, "Votre ID de Gouverneur (game_id) n'est pas renseigné sur votre profil.")
+        messages.error(
+            request,
+            "Votre ID de Gouverneur (game_id) n'est pas renseigné sur votre profil.",
+        )
         return redirect("/")
 
     try:
-        client, source_cle = obtenir_client_mightpulse(user=request.user, usage="personnel")
+        client, source_cle = obtenir_client_mightpulse(
+            user=request.user, usage="personnel"
+        )
         res = client.get_9_piliers_joueur(
             governor_id=gov_id,
             kid=getattr(config, "kingdom_id", None),
@@ -634,7 +733,6 @@ def synchroniser_piliers_mightpulse(request):
                 equipement_exclusif=int(h_api.get("exclusive_gear_level") or 0),
             )
 
-
     releve, _ = RelevePuissanceJoueur.objects.get_or_create(
         joueur=request.user,
         date_releve=timezone.localdate(),
@@ -666,13 +764,17 @@ def synchroniser_piliers_mightpulse(request):
         )
     return redirect("/")
 
+
 @login_required
 @require_POST
 def importer_piliers_ocr(request):
     """Lit les captures d'écran de l'onglet Power par OCR et met à jour les 9 piliers et seuils serveur."""
     fichiers = request.FILES.getlist("captures_power")
     if not fichiers:
-        messages.warning(request, "Veuillez sélectionner au moins une capture d'écran de votre bilan Power.")
+        messages.warning(
+            request,
+            "Veuillez sélectionner au moins une capture d'écran de votre bilan Power.",
+        )
         return redirect("progression:dashboard")
 
     liste_bytes = [f.read() for f in fichiers]
@@ -681,7 +783,10 @@ def importer_piliers_ocr(request):
     seuils_serveur = extraits.get("serveur", {})
 
     if not piliers_joueur and not seuils_serveur:
-        messages.error(request, "❌ Aucune valeur reconnue sur ces images. Vérifiez la netteté des captures.")
+        messages.error(
+            request,
+            "❌ Aucune valeur reconnue sur ces images. Vérifiez la netteté des captures.",
+        )
         return redirect("progression:dashboard")
 
     # Met à jour le relevé du jour pour ce joueur
@@ -708,6 +813,7 @@ def importer_piliers_ocr(request):
     )
     return redirect("progression:dashboard")
 
+
 @login_required
 def gerer_piliers(request):
     """Page dédiée à la mise à jour des 9 piliers de puissance et des seuils serveur (OCR + Formulaire)."""
@@ -723,7 +829,10 @@ def gerer_piliers(request):
         if action == "ocr":
             fichiers = request.FILES.getlist("captures_power")
             if not fichiers:
-                messages.warning(request, "Veuillez sélectionner vos captures d'écran de l'onglet Power.")
+                messages.warning(
+                    request,
+                    "Veuillez sélectionner vos captures d'écran de l'onglet Power.",
+                )
                 return redirect("progression:gerer_piliers")
 
             extraits = extraire_puissances_bilan_ocr([f.read() for f in fichiers])
@@ -731,7 +840,10 @@ def gerer_piliers(request):
             p_serveur = extraits.get("serveur", {})
 
             if not p_joueur and not p_serveur:
-                messages.error(request, "❌ Aucune valeur détectée. Vérifiez la netteté de vos captures.")
+                messages.error(
+                    request,
+                    "❌ Aucune valeur détectée. Vérifiez la netteté de vos captures.",
+                )
                 return redirect("progression:gerer_piliers")
 
             for cle, val in p_joueur.items():
@@ -741,7 +853,9 @@ def gerer_piliers(request):
 
             for cle, val_s in p_serveur.items():
                 if val_s > 0:
-                    SeuilServeurPilier.objects.update_or_create(pilier=cle, defaults={"seuil_s": val_s})
+                    SeuilServeurPilier.objects.update_or_create(
+                        pilier=cle, defaults={"seuil_s": val_s}
+                    )
 
             messages.success(
                 request,
@@ -767,10 +881,15 @@ def gerer_piliers(request):
                 val_s = max(0, int(request.POST.get(f"s_{cle}") or 0))
                 setattr(releve, cle, val_j)
                 if val_s > 0:
-                    SeuilServeurPilier.objects.update_or_create(pilier=cle, defaults={"seuil_s": val_s})
+                    SeuilServeurPilier.objects.update_or_create(
+                        pilier=cle, defaults={"seuil_s": val_s}
+                    )
 
             releve.save()
-            messages.success(request, "✅ Vos 9 piliers et les seuils de référence du serveur ont été enregistrés !")
+            messages.success(
+                request,
+                "✅ Vos 9 piliers et les seuils de référence du serveur ont été enregistrés !",
+            )
             return redirect("progression:gerer_piliers")
 
     # Préparation des données pour le formulaire
@@ -783,7 +902,11 @@ def gerer_piliers(request):
         {"cle": "building_power", "icone": "🏰", "label": "Building Power (Bâtiments)"},
         {"cle": "troop_power", "icone": "⚔️", "label": "Troop Power (Troupes)"},
         {"cle": "hero_power", "icone": "👑", "label": "Hero Power (Héros)"},
-        {"cle": "hero_gear_power", "icone": "🗡️", "label": "Hero Gear Power (Équipement Héros)"},
+        {
+            "cle": "hero_gear_power",
+            "icone": "🗡️",
+            "label": "Hero Gear Power (Équipement Héros)",
+        },
         {"cle": "governor_gear", "icone": "🛡️", "label": "Governor Gear Power"},
         {"cle": "governor_charm", "icone": "💎", "label": "Governor Charm Power"},
         {"cle": "tech_power", "icone": "🔬", "label": "Tech Power (Recherche)"},
@@ -805,6 +928,7 @@ def gerer_piliers(request):
             "analyse": analyse,
         },
     )
+
 
 @login_required
 def detail_pilier(request, pilier_slug: str):
@@ -866,13 +990,20 @@ def detail_pilier(request, pilier_slug: str):
         },
     )
 
-from core.master_engine import ORDRES_PRIORITE_GUIDE, charger_referentiel_masters, construire_tableau_bord_masters
+
+from core.master_engine import (
+    ORDRES_PRIORITE_GUIDE,
+    charger_referentiel_masters,
+    construire_tableau_bord_masters,
+)
 
 
 @login_required
 def masters_academy(request):
     """Page dédiée au suivi et à l'optimisation des 10 Experts / Maîtres (Master Academy)."""
-    ref_masters = charger_referentiel_masters(os.path.join(settings.BASE_DIR, "data", "masters.json"))
+    ref_masters = charger_referentiel_masters(
+        os.path.join(settings.BASE_DIR, "data", "masters.json")
+    )
 
     # S'assure que tous les Maîtres du référentiel (dont Olander & Catherine) existent pour ce joueur
     for idx, m in enumerate(ref_masters):
@@ -890,16 +1021,30 @@ def masters_academy(request):
 
         if action == "save_master":
             eid = request.POST.get("expert_id", "").strip()
-            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            exp_obj = ExpertJoueur.objects.filter(
+                joueur=request.user, expert_id=eid
+            ).first()
             if exp_obj:
                 exp_obj.debloque = request.POST.get("debloque") == "on"
-                exp_obj.niveau_affinite = max(1, min(100, int(request.POST.get("niveau_affinite") or 1)))
-                exp_obj.skill_1_niv = max(1, min(20, int(request.POST.get("skill_1_niv") or 1)))
-                exp_obj.skill_2_niv = max(1, min(20, int(request.POST.get("skill_2_niv") or 1)))
-                exp_obj.skill_3_niv = max(1, min(20, int(request.POST.get("skill_3_niv") or 1)))
-                exp_obj.skill_4_niv = max(1, min(20, int(request.POST.get("skill_4_niv") or 1)))
+                exp_obj.niveau_affinite = max(
+                    1, min(100, int(request.POST.get("niveau_affinite") or 1))
+                )
+                exp_obj.skill_1_niv = max(
+                    1, min(20, int(request.POST.get("skill_1_niv") or 1))
+                )
+                exp_obj.skill_2_niv = max(
+                    1, min(20, int(request.POST.get("skill_2_niv") or 1))
+                )
+                exp_obj.skill_3_niv = max(
+                    1, min(20, int(request.POST.get("skill_3_niv") or 1))
+                )
+                exp_obj.skill_4_niv = max(
+                    1, min(20, int(request.POST.get("skill_4_niv") or 1))
+                )
                 exp_obj.save()
-                messages.success(request, f"✅ Fiche du Maître « {exp_obj.nom} » mise à jour !")
+                messages.success(
+                    request, f"✅ Fiche du Maître « {exp_obj.nom} » mise à jour !"
+                )
             return redirect(f"/masters/?sel={eid}")
 
         elif action == "save_stocks":
@@ -909,18 +1054,21 @@ def masters_academy(request):
                 ("Emblèmes d'Affinité Expert", "emblemes"),
             ):
                 val_s = max(0, int(request.POST.get(champ) or 0))
-                request.user.inventaire_items.filter(item=nom_it).update(stock_actuel=val_s)
+                request.user.inventaire_items.filter(item=nom_it).update(
+                    stock_actuel=val_s
+                )
             messages.success(request, "✅ Stocks Master Academy enregistrés !")
             return redirect("progression:masters_academy")
 
-    profil_choisi = request.GET.get("profil") or next(iter(ORDRES_PRIORITE_GUIDE.keys()))
+    profil_choisi = request.GET.get("profil") or next(
+        iter(ORDRES_PRIORITE_GUIDE.keys())
+    )
     respect_caps = request.GET.get("caps", "1") == "1"
     mode_kvk_strict = request.GET.get("kvk", "0") == "1"
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
     kid_srv = config_srv.kingdom_id if config_srv else 0
     radar_serveur = evaluer_disponibilite_masters_serveur(age_srv, kid_srv)
-
 
     inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
     stocks = {
@@ -939,7 +1087,10 @@ def masters_academy(request):
     )
 
     sel_id = request.GET.get("sel", "").lower()
-    master_actif = next((c for c in bilan["cartes"] if c["id"] == sel_id), bilan["cartes"][0] if bilan["cartes"] else None)
+    master_actif = next(
+        (c for c in bilan["cartes"] if c["id"] == sel_id),
+        bilan["cartes"][0] if bilan["cartes"] else None,
+    )
 
     return render(
         request,
@@ -960,7 +1111,9 @@ def masters_academy(request):
 @login_required
 def masters_academy(request):
     """Page dédiée au suivi et à l'optimisation des 10 Experts / Maîtres (Master Academy)."""
-    ref_masters = charger_referentiel_masters(os.path.join(settings.BASE_DIR, "data", "masters.json"))
+    ref_masters = charger_referentiel_masters(
+        os.path.join(settings.BASE_DIR, "data", "masters.json")
+    )
 
     for idx, m in enumerate(ref_masters):
         ExpertJoueur.objects.get_or_create(
@@ -974,31 +1127,58 @@ def masters_academy(request):
 
     if request.method == "POST":
         action = request.POST.get("action")
-        
+
         if action == "save_master":
             eid = request.POST.get("expert_id", "").strip()
-            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            exp_obj = ExpertJoueur.objects.filter(
+                joueur=request.user, expert_id=eid
+            ).first()
             if exp_obj:
                 exp_obj.debloque = request.POST.get("debloque") == "on"
-                exp_obj.niveau_affinite = max(1, min(100, int(request.POST.get("niveau_affinite") or 1)))
-                exp_obj.emblemes_specifiques = max(0, int(request.POST.get("emblemes_specifiques") or 0))
-                exp_obj.skill_1_niv = max(0, min(20, int(request.POST.get("skill_1_niv") or 0)))
-                exp_obj.skill_2_niv = max(0, min(20, int(request.POST.get("skill_2_niv") or 0)))
-                exp_obj.skill_3_niv = max(0, min(20, int(request.POST.get("skill_3_niv") or 0)))
-                exp_obj.skill_4_niv = max(0, min(20, int(request.POST.get("skill_4_niv") or 0)))
+                exp_obj.niveau_affinite = max(
+                    1, min(100, int(request.POST.get("niveau_affinite") or 1))
+                )
+                exp_obj.emblemes_specifiques = max(
+                    0, int(request.POST.get("emblemes_specifiques") or 0)
+                )
+                exp_obj.skill_1_niv = max(
+                    0, min(20, int(request.POST.get("skill_1_niv") or 0))
+                )
+                exp_obj.skill_2_niv = max(
+                    0, min(20, int(request.POST.get("skill_2_niv") or 0))
+                )
+                exp_obj.skill_3_niv = max(
+                    0, min(20, int(request.POST.get("skill_3_niv") or 0))
+                )
+                exp_obj.skill_4_niv = max(
+                    0, min(20, int(request.POST.get("skill_4_niv") or 0))
+                )
                 for idx_s in range(1, 5):
-                    setattr(exp_obj, f"skill_{idx_s}_niv", max(0, min(20, int(request.POST.get(f"skill_{idx_s}_niv") or 0))))
-                    setattr(exp_obj, f"skill_{idx_s}_xp", max(0, int(request.POST.get(f"skill_{idx_s}_xp") or 0)))
+                    setattr(
+                        exp_obj,
+                        f"skill_{idx_s}_niv",
+                        max(
+                            0, min(20, int(request.POST.get(f"skill_{idx_s}_niv") or 0))
+                        ),
+                    )
+                    setattr(
+                        exp_obj,
+                        f"skill_{idx_s}_xp",
+                        max(0, int(request.POST.get(f"skill_{idx_s}_xp") or 0)),
+                    )
                 exp_obj.save()
 
                 # Dans action == "save_master" (juste après exp_obj.save()) :
                 from apps.accounts.models import InventaireItem
+
                 InventaireItem.objects.update_or_create(
                     joueur=request.user,
                     item=f"Emblèmes — {exp_obj.nom}",
-                    defaults={"categorie": "Experts / Maîtres", "stock_actuel": exp_obj.emblemes_specifiques},
+                    defaults={
+                        "categorie": "Experts / Maîtres",
+                        "stock_actuel": exp_obj.emblemes_specifiques,
+                    },
                 )
-
 
                 bilan_maj = construire_tableau_bord_masters(
                     referentiel=ref_masters,
@@ -1012,20 +1192,28 @@ def masters_academy(request):
                 )
                 releve.master_power = bilan_maj["total_master_power"]
                 releve.save(update_fields=["master_power"])
-                messages.success(request, f"✅ « {exp_obj.nom} » mis à jour ({bilan_maj['total_master_power']:,} pts) !")
+                messages.success(
+                    request,
+                    f"✅ « {exp_obj.nom} » mis à jour ({bilan_maj['total_master_power']:,} pts) !",
+                )
             return redirect(f"{request.path}?sel={eid}")
-        
+
         elif action == "add_session_xp":
             eid = request.POST.get("expert_id", "").strip()
             s_idx = int(request.POST.get("skill_index") or 1)
             gain_xp = max(0, int(request.POST.get("gain_xp") or 0))
-            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            exp_obj = ExpertJoueur.objects.filter(
+                joueur=request.user, expert_id=eid
+            ).first()
             if exp_obj and s_idx in (1, 2, 3, 4) and gain_xp > 0:
                 champ_xp = f"skill_{s_idx}_xp"
                 nouveau_xp = getattr(exp_obj, champ_xp, 0) + gain_xp
                 setattr(exp_obj, champ_xp, nouveau_xp)
                 exp_obj.save(update_fields=[champ_xp])
-                messages.success(request, f"⏱️ +{gain_xp:,} XP crédités sur la compétence #{s_idx} de {exp_obj.nom} (Total : {nouveau_xp:,} XP).")
+                messages.success(
+                    request,
+                    f"⏱️ +{gain_xp:,} XP crédités sur la compétence #{s_idx} de {exp_obj.nom} (Total : {nouveau_xp:,} XP).",
+                )
             return redirect(f"{request.path}?sel={eid}")
 
         elif action == "finish_skill_level":
@@ -1033,23 +1221,34 @@ def masters_academy(request):
             s_idx = int(request.POST.get("skill_index") or 1)
             xp_req = max(0, int(request.POST.get("xp_requis") or 0))
             man_req = max(0, int(request.POST.get("man_requis") or 0))
-            exp_obj = ExpertJoueur.objects.filter(joueur=request.user, expert_id=eid).first()
+            exp_obj = ExpertJoueur.objects.filter(
+                joueur=request.user, expert_id=eid
+            ).first()
 
             if exp_obj and s_idx in (1, 2, 3, 4):
                 cur_xp = getattr(exp_obj, f"skill_{s_idx}_xp", 0)
                 cur_niv = getattr(exp_obj, f"skill_{s_idx}_niv", 0)
-                inv_man = request.user.inventaire_items.filter(item="Manuscrits d'Expert (Manuscripts)").first()
+                inv_man = request.user.inventaire_items.filter(
+                    item="Manuscrits d'Expert (Manuscripts)"
+                ).first()
                 stock_man = inv_man.stock_actuel if inv_man else 0
 
                 if cur_xp < xp_req:
-                    messages.error(request, f"❌ EXP insuffisant ({cur_xp:,} / {xp_req:,} XP).")
+                    messages.error(
+                        request, f"❌ EXP insuffisant ({cur_xp:,} / {xp_req:,} XP)."
+                    )
                 elif stock_man < man_req:
-                    messages.error(request, f"❌ Manuscrits insuffisants ({stock_man:,} / {man_req:,}).")
+                    messages.error(
+                        request,
+                        f"❌ Manuscrits insuffisants ({stock_man:,} / {man_req:,}).",
+                    )
                 else:
                     # Monte le niveau, conserve le surplus d'EXP et déduit les Manuscrits
                     setattr(exp_obj, f"skill_{s_idx}_niv", cur_niv + 1)
                     setattr(exp_obj, f"skill_{s_idx}_xp", max(0, cur_xp - xp_req))
-                    exp_obj.save(update_fields=[f"skill_{s_idx}_niv", f"skill_{s_idx}_xp"])
+                    exp_obj.save(
+                        update_fields=[f"skill_{s_idx}_niv", f"skill_{s_idx}_xp"]
+                    )
 
                     if inv_man and man_req > 0:
                         inv_man.stock_actuel = max(0, stock_man - man_req)
@@ -1078,6 +1277,7 @@ def masters_academy(request):
 
         elif action == "save_stocks":
             from apps.accounts.models import InventaireItem
+
             for nom_it, champ in (
                 ("Manuscrits d'Expert (Manuscripts)", "manuscrits"),
                 ("Accélérateurs Compétence Expert (min)", "accel_min"),
@@ -1092,8 +1292,9 @@ def masters_academy(request):
             messages.success(request, "✅ Stocks Master Academy enregistrés !")
             return redirect(request.path)
 
-
-    profil_choisi = request.GET.get("profil") or next(iter(ORDRES_PRIORITE_GUIDE.keys()))
+    profil_choisi = request.GET.get("profil") or next(
+        iter(ORDRES_PRIORITE_GUIDE.keys())
+    )
     if "profil" in request.GET:
         respect_caps = request.GET.get("caps") == "1"
     else:
@@ -1122,7 +1323,6 @@ def masters_academy(request):
         mode_kvk_strict=mode_kvk_strict,
     )
 
-    
     sel_id = request.GET.get("sel", "").lower()
     master_actif = next(
         (c for c in bilan["cartes"] if c["id"] == sel_id),
@@ -1167,11 +1367,12 @@ def heros_academy(request):
                 "equipement_exclusif": 0,
             },
         )
-        if not cree and (obj_h.generation != h_meta["gen"] or obj_h.classe != h_meta["classe"]):
+        if not cree and (
+            obj_h.generation != h_meta["gen"] or obj_h.classe != h_meta["classe"]
+        ):
             obj_h.generation = h_meta["gen"]
             obj_h.classe = h_meta["classe"]
             obj_h.save(update_fields=["generation", "classe"])
-
 
     # 2. Traitement des actions POST
     if request.method == "POST":
@@ -1183,23 +1384,36 @@ def heros_academy(request):
             if hero_obj:
                 hero_obj.actif = request.POST.get("actif") == "on"
                 hero_obj.niveau = max(1, min(100, int(request.POST.get("niveau") or 1)))
-                etoiles_val = float(str(request.POST.get("etoiles") or "0").replace(",", "."))
+                etoiles_val = float(
+                    str(request.POST.get("etoiles") or "0").replace(",", ".")
+                )
                 hero_obj.etoiles = max(0.0, min(5.0, round(etoiles_val * 6) / 6))
-                hero_obj.equipement_exclusif = max(0, min(10, int(request.POST.get("arme") or 0)))
-                hero_obj.eclats_specifiques = max(0, int(request.POST.get("eclats_specifiques") or 0))
+                hero_obj.equipement_exclusif = max(
+                    0, min(10, int(request.POST.get("arme") or 0))
+                )
+                hero_obj.eclats_specifiques = max(
+                    0, int(request.POST.get("eclats_specifiques") or 0)
+                )
                 hero_obj.save()
 
                 InventaireItem.objects.update_or_create(
                     joueur=request.user,
                     item=f"Éclats — {hero_obj.nom}",
-                    defaults={"categorie": "Héros", "stock_actuel": hero_obj.eclats_specifiques},
+                    defaults={
+                        "categorie": "Héros",
+                        "stock_actuel": hero_obj.eclats_specifiques,
+                    },
                 )
-                messages.success(request, f"✅ Fiche de « {hero_obj.nom} » mise à jour !")
+                messages.success(
+                    request, f"✅ Fiche de « {hero_obj.nom} » mise à jour !"
+                )
             return redirect(f"{request.path}?sel={hid}")
 
         elif action == "valider_etape_hero":
             hid = request.POST.get("hero_id")
-            vers_et = float(str(request.POST.get("vers_etoiles") or "0").replace(",", "."))
+            vers_et = float(
+                str(request.POST.get("vers_etoiles") or "0").replace(",", ".")
+            )
             cout_ec = max(0, int(request.POST.get("cout_eclats") or 0))
             item_sac = request.POST.get("item_sac", "")
             hero_obj = HeroJoueur.objects.filter(joueur=request.user, id=hid).first()
@@ -1220,7 +1434,10 @@ def heros_academy(request):
                     InventaireItem.objects.update_or_create(
                         joueur=request.user,
                         item=f"Éclats — {hero_obj.nom}",
-                        defaults={"categorie": "Héros", "stock_actuel": hero_obj.eclats_specifiques},
+                        defaults={
+                            "categorie": "Héros",
+                            "stock_actuel": hero_obj.eclats_specifiques,
+                        },
                     )
                     if inv_gen and gen_pris > 0:
                         inv_gen.stock_actuel = max(0, gen_dispo - gen_pris)
@@ -1231,9 +1448,11 @@ def heros_academy(request):
                         f"🎉 {hero_obj.nom} est passé à {vers_et:.1f}⭐ ({spec_pris} nominatifs + {gen_pris} génériques) !",
                     )
                 else:
-                    messages.error(request, "❌ Stock total d'éclats (nominatifs + génériques) insuffisant.")
+                    messages.error(
+                        request,
+                        "❌ Stock total d'éclats (nominatifs + génériques) insuffisant.",
+                    )
             return redirect(f"{request.path}?sel={hid}")
-
 
     # 3. Lecture du serveur, des stocks et des filtres GET
     config_srv = ConfigurationServeur.objects.first()
@@ -1270,8 +1489,7 @@ def heros_academy(request):
         f["etoiles_label"] = f"{et_ent}★ · Tier {tr_ent}"
         f["etoiles_short"] = f"{et_ent}★ · T{tr_ent}" if tr_ent > 0 else f"{et_ent}★"
         f["etoiles_visuel"] = [
-            6 if i < et_ent else (tr_ent if i == et_ent else 0)
-            for i in range(5)
+            6 if i < et_ent else (tr_ent if i == et_ent else 0) for i in range(5)
         ]
 
     sel_id = request.GET.get("sel", "")
@@ -1280,16 +1498,20 @@ def heros_academy(request):
         bilan["fiches"][0] if bilan["fiches"] else None,
     )
 
-
-
     simu_objectif = None
     if hero_actif:
         try:
-            et_cible = float(str(request.GET.get("et_cible") or max(hero_actif["etoiles"], 4.0)).replace(",", "."))
+            et_cible = float(
+                str(
+                    request.GET.get("et_cible") or max(hero_actif["etoiles"], 4.0)
+                ).replace(",", ".")
+            )
         except ValueError:
             et_cible = max(hero_actif["etoiles"], 4.0)
         try:
-            arme_cible = int(request.GET.get("arme_cible") or max(hero_actif["arme"], 4))
+            arme_cible = int(
+                request.GET.get("arme_cible") or max(hero_actif["arme"], 4)
+            )
         except ValueError:
             arme_cible = max(hero_actif["arme"], 4)
 
@@ -1311,8 +1533,7 @@ def heros_academy(request):
         tr_ent = sixiemes % 6
         f["etoiles_label"] = f"{et_ent}★ · T{tr_ent}" if tr_ent > 0 else f"{et_ent}★"
         f["etoiles_visuel"] = [
-            6 if i < et_ent else (tr_ent if i == et_ent else 0)
-            for i in range(5)
+            6 if i < et_ent else (tr_ent if i == et_ent else 0) for i in range(5)
         ]
 
     if hero_actif:
@@ -1333,8 +1554,8 @@ def heros_academy(request):
             "afficher_futurs": afficher_futurs,
             "simu_objectif": simu_objectif,
         },
-
     )
+
 
 @login_required
 def troupes_academy(request):
@@ -1360,7 +1581,10 @@ def troupes_academy(request):
                 t.effectif_total = max(0, int(request.POST.get(f"eff_{t.id}") or 0))
                 t.qte_a_promouvoir = max(0, int(request.POST.get(f"prom_{t.id}") or 0))
                 t.save()
-            messages.success(request, "✅ Effectifs des 3 casernes et files de promotion enregistrés !")
+            messages.success(
+                request,
+                "✅ Effectifs des 3 casernes et files de promotion enregistrés !",
+            )
             return redirect(request.path)
 
         elif action == "save_stocks":
@@ -1399,9 +1623,11 @@ def troupes_academy(request):
     except ValueError:
         nb_marches = 6
     try:
-        bonus_vitesse_pct = max(0.0, float(str(request.GET.get("vitesse") or "120").replace(",", ".")))
+        bonus_vitesse_pct = max(
+            0.0, float(str(request.GET.get("vitesse") or "120").replace(",", "."))
+        )
     except ValueError:
-        bonus_vitesse_pct = 120.
+        bonus_vitesse_pct = 120.0
 
     try:
         capacite_rallye_hq = max(150_000, int(request.GET.get("cap_hq") or 1_200_000))
@@ -1413,9 +1639,12 @@ def troupes_academy(request):
     except ValueError:
         difficulte_vikings = 21
 
-
     ministre_education = request.GET.get("ministre", "1") == "1"
-    tier_entrainement = request.GET.get("tier_train") if request.GET.get("tier_train") in TIERS_TROUPES else "T10"
+    tier_entrainement = (
+        request.GET.get("tier_train")
+        if request.GET.get("tier_train") in TIERS_TROUPES
+        else "T10"
+    )
 
     qte_train_raw = request.GET.get("qte_train", "").strip()
     qte_custom = int(qte_train_raw) if qte_train_raw.isdigit() else None
@@ -1457,7 +1686,6 @@ def troupes_academy(request):
     )
 
 
-
 from core.pet_engine import (
     CATALOGUE_14_PETS,
     STRATEGIES_PETS,
@@ -1496,11 +1724,16 @@ def pets_academy(request):
             meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
             if pet_obj and meta_p:
                 pet_obj.debloque = request.POST.get("capture") == "on"
-                niv_val = max(1, min(meta_p["niv_max"], int(request.POST.get("niveau_actuel") or 1)))
+                niv_val = max(
+                    1,
+                    min(meta_p["niv_max"], int(request.POST.get("niveau_actuel") or 1)),
+                )
                 pet_obj.niveau_actuel = niv_val
                 pet_obj.palier_avancement = (niv_val // 10) * 10
                 pet_obj.save()
-                messages.success(request, f"✅ Fiche du familier « {pet_obj.nom_fr} » mise à jour !")
+                messages.success(
+                    request, f"✅ Fiche du familier « {pet_obj.nom_fr} » mise à jour !"
+                )
             return redirect(f"{request.path}?sel={pid}")
 
         elif action == "save_stocks":
@@ -1520,24 +1753,36 @@ def pets_academy(request):
                 )
             messages.success(request, "✅ Stocks Familiers enregistrés !")
             return redirect(request.path)
-        
+
         elif action == "advance_pet_10":
             pid = request.POST.get("pet_id", "").strip()
-            pet_obj = PetJoueur.objects.filter(joueur=request.user, pet_id=pid, debloque=True).first()
+            pet_obj = PetJoueur.objects.filter(
+                joueur=request.user, pet_id=pid, debloque=True
+            ).first()
             meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
             if pet_obj and meta_p:
                 prochain_palier = ((pet_obj.niveau_actuel // 10) + 1) * 10
                 if prochain_palier <= meta_p["niv_max"]:
                     from core.pet_engine import COUTS_AVANCEMENT_PAR_PALIER
-                    couts = COUTS_AVANCEMENT_PAR_PALIER.get(prochain_palier, {"manuals": 10, "potions": 0, "medallions": 0})
-                    inv_man = request.user.inventaire_items.filter(item="Manuels de Croissance (Growth Manuals)").first()
-                    inv_pot = request.user.inventaire_items.filter(item="Potions Nutritives (Nutrient Potions)").first()
-                    inv_med = request.user.inventaire_items.filter(item="Médaillons de Promotion (Promotion Medallions)").first()
+
+                    couts = COUTS_AVANCEMENT_PAR_PALIER.get(
+                        prochain_palier, {"manuals": 10, "potions": 0, "medallions": 0}
+                    )
+                    inv_man = request.user.inventaire_items.filter(
+                        item="Manuels de Croissance (Growth Manuals)"
+                    ).first()
+                    inv_pot = request.user.inventaire_items.filter(
+                        item="Potions Nutritives (Nutrient Potions)"
+                    ).first()
+                    inv_med = request.user.inventaire_items.filter(
+                        item="Médaillons de Promotion (Promotion Medallions)"
+                    ).first()
 
                     if (
                         (inv_man.stock_actuel if inv_man else 0) >= couts["manuals"]
                         and (inv_pot.stock_actuel if inv_pot else 0) >= couts["potions"]
-                        and (inv_med.stock_actuel if inv_med else 0) >= couts["medallions"]
+                        and (inv_med.stock_actuel if inv_med else 0)
+                        >= couts["medallions"]
                     ):
                         if inv_man and couts["manuals"] > 0:
                             inv_man.stock_actuel -= couts["manuals"]
@@ -1551,21 +1796,44 @@ def pets_academy(request):
 
                         pet_obj.niveau_actuel = prochain_palier
                         pet_obj.palier_avancement = prochain_palier
-                        pet_obj.save(update_fields=["niveau_actuel", "palier_avancement"])
-                        messages.success(request, f"🎉 {pet_obj.nom_fr} avancé au Niv. {prochain_palier} (Compétence Niv. {(prochain_palier // 10) + 1}) !")
+                        pet_obj.save(
+                            update_fields=["niveau_actuel", "palier_avancement"]
+                        )
+                        messages.success(
+                            request,
+                            f"🎉 {pet_obj.nom_fr} avancé au Niv. {prochain_palier} (Compétence Niv. {(prochain_palier // 10) + 1}) !",
+                        )
                     else:
-                        messages.error(request, f"❌ Matériaux d'avancement insuffisants pour le Niv. {prochain_palier}.")
+                        messages.error(
+                            request,
+                            f"❌ Matériaux d'avancement insuffisants pour le Niv. {prochain_palier}.",
+                        )
             return redirect(f"{request.path}?sel={pid}")
 
         elif action == "save_refinement":
             pid = request.POST.get("pet_id", "").strip()
-            pet_obj = PetJoueur.objects.filter(joueur=request.user, pet_id=pid, debloque=True).first()
+            pet_obj = PetJoueur.objects.filter(
+                joueur=request.user, pet_id=pid, debloque=True
+            ).first()
             meta_p = next((m for m in CATALOGUE_14_PETS if m["id"] == pid), None)
             if pet_obj and meta_p:
-                max_leg = float(str(meta_p["caps_raffinage"]["legendary"]).replace("%", "").replace(",", "."))
+                max_leg = float(
+                    str(meta_p["caps_raffinage"]["legendary"])
+                    .replace("%", "")
+                    .replace(",", ".")
+                )
                 nouveau_raff = {}
-                for cle in ("inf_hp", "inf_leth", "cav_hp", "cav_leth", "arc_hp", "arc_leth"):
-                    raw_val = str(request.POST.get(f"raff_{cle}") or "0").replace(",", ".")
+                for cle in (
+                    "inf_hp",
+                    "inf_leth",
+                    "cav_hp",
+                    "cav_leth",
+                    "arc_hp",
+                    "arc_leth",
+                ):
+                    raw_val = str(request.POST.get(f"raff_{cle}") or "0").replace(
+                        ",", "."
+                    )
                     try:
                         val_f = max(0.0, min(max_leg, round(float(raw_val), 2)))
                     except ValueError:
@@ -1573,9 +1841,11 @@ def pets_academy(request):
                     nouveau_raff[cle] = val_f
                 pet_obj.raffinage_json = nouveau_raff
                 pet_obj.save(update_fields=["raffinage_json"])
-                messages.success(request, f"🎲 Stats de raffinage enregistrées pour {pet_obj.nom_fr} !")
+                messages.success(
+                    request,
+                    f"🎲 Stats de raffinage enregistrées pour {pet_obj.nom_fr} !",
+                )
             return redirect(f"{request.path}?sel={pid}")
-
 
     # 3. Lecture de la timeline serveur et des stocks
     config_srv = ConfigurationServeur.objects.first()
@@ -1594,7 +1864,10 @@ def pets_academy(request):
         "potions": inv_map.get("Potions Nutritives (Nutrient Potions)", 0),
         "medallions": inv_map.get("Médaillons de Promotion (Promotion Medallions)", 0),
         "common_marks": inv_map.get("Marques de Dressage Communes (Common Marks)", 0),
-        "adv_marks": inv_map.get("Marques de Dressage Avancées (Advanced Marks)", inv_map.get("Wild Marks", 0)),
+        "adv_marks": inv_map.get(
+            "Marques de Dressage Avancées (Advanced Marks)",
+            inv_map.get("Wild Marks", 0),
+        ),
     }
 
     bilan = construire_tableau_bord_pets(
@@ -1627,6 +1900,7 @@ def pets_academy(request):
         },
     )
 
+
 @login_required
 def batiments_academy(request):
     """Page dédiée aux Bâtiments (TC 1–30), Truegold (TG1–TG8) & War Academy (T11)."""
@@ -1641,12 +1915,20 @@ def batiments_academy(request):
 
         if action == "save_batiments":
             for b in request.user.batiments.all():
-                niv_val = max(1, min(30, int(request.POST.get(f"niv_{b.id}") or b.niveau_actuel)))
-                tg_val = max(0, min(8, int(request.POST.get(f"tg_{b.id}") or 0))) if niv_val >= 30 else 0
+                niv_val = max(
+                    1, min(30, int(request.POST.get(f"niv_{b.id}") or b.niveau_actuel))
+                )
+                tg_val = (
+                    max(0, min(8, int(request.POST.get(f"tg_{b.id}") or 0)))
+                    if niv_val >= 30
+                    else 0
+                )
                 b.niveau_actuel = niv_val
                 b.niveau_truegold = tg_val
                 b.save()
-            messages.success(request, "✅ Niveaux des bâtiments et paliers Truegold enregistrés !")
+            messages.success(
+                request, "✅ Niveaux des bâtiments et paliers Truegold enregistrés !"
+            )
             return redirect(request.path)
 
         elif action == "save_stocks":
@@ -1660,9 +1942,14 @@ def batiments_academy(request):
                 InventaireItem.objects.update_or_create(
                     joueur=request.user,
                     item=nom_it,
-                    defaults={"categorie": "Bâtiments & Truegold", "stock_actuel": val_s},
+                    defaults={
+                        "categorie": "Bâtiments & Truegold",
+                        "stock_actuel": val_s,
+                    },
                 )
-            messages.success(request, "✅ Stocks Truegold & Accélérateurs enregistrés !")
+            messages.success(
+                request, "✅ Stocks Truegold & Accélérateurs enregistrés !"
+            )
             return redirect(request.path)
 
         elif action == "upgrade_batiment_step":
@@ -1672,14 +1959,23 @@ def batiments_academy(request):
                 if bat_obj.niveau_actuel < 30:
                     bat_obj.niveau_actuel += 1
                     bat_obj.save(update_fields=["niveau_actuel"])
-                    messages.success(request, f"🏰 {bat_obj.nom} passé au Niveau {bat_obj.niveau_actuel} !")
+                    messages.success(
+                        request,
+                        f"🏰 {bat_obj.nom} passé au Niveau {bat_obj.niveau_actuel} !",
+                    )
                 elif bat_obj.niveau_truegold < 8:
                     cout_tg = max(0, int(request.POST.get("cout_tg") or 0))
                     cout_ttg = max(0, int(request.POST.get("cout_ttg") or 0))
-                    inv_tg = request.user.inventaire_items.filter(item="Truegold (Or Pur)").first()
-                    inv_ttg = request.user.inventaire_items.filter(item="Tempered Truegold (TTG)").first()
+                    inv_tg = request.user.inventaire_items.filter(
+                        item="Truegold (Or Pur)"
+                    ).first()
+                    inv_ttg = request.user.inventaire_items.filter(
+                        item="Tempered Truegold (TTG)"
+                    ).first()
 
-                    if (inv_tg.stock_actuel if inv_tg else 0) >= cout_tg and (inv_ttg.stock_actuel if inv_ttg else 0) >= cout_ttg:
+                    if (inv_tg.stock_actuel if inv_tg else 0) >= cout_tg and (
+                        inv_ttg.stock_actuel if inv_ttg else 0
+                    ) >= cout_ttg:
                         if inv_tg and cout_tg > 0:
                             inv_tg.stock_actuel -= cout_tg
                             inv_tg.save(update_fields=["stock_actuel"])
@@ -1688,18 +1984,26 @@ def batiments_academy(request):
                             inv_ttg.save(update_fields=["stock_actuel"])
                         bat_obj.niveau_truegold += 1
                         bat_obj.save(update_fields=["niveau_truegold"])
-                        messages.success(request, f"✨ {bat_obj.nom} promu au palier TG {bat_obj.niveau_truegold} !")
+                        messages.success(
+                            request,
+                            f"✨ {bat_obj.nom} promu au palier TG {bat_obj.niveau_truegold} !",
+                        )
                     else:
-                        messages.error(request, "❌ Stock Truegold / Tempered Truegold insuffisant.")
+                        messages.error(
+                            request,
+                            "❌ Stock Truegold / Tempered Truegold insuffisant.",
+                        )
             return redirect(request.path)
-
 
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
     kid_srv = config_srv.kingdom_id if config_srv else 2236
     radar_tg = evaluer_timeline_truegold(age_srv, kid_srv)
 
-    profil_jeu = request.GET.get("profil") or "F2P / Équilibré (Infanterie → Archers → Cavalerie)"
+    profil_jeu = (
+        request.GET.get("profil")
+        or "F2P / Équilibré (Infanterie → Archers → Cavalerie)"
+    )
     inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
     stocks = {
         "truegold": inv_map.get("Truegold (Or Pur)", 0),
@@ -1725,6 +2029,7 @@ def batiments_academy(request):
             "profil_jeu": profil_jeu,
         },
     )
+
 
 @login_required
 def routine_quotidienne(request):
@@ -1788,6 +2093,7 @@ def routine_quotidienne(request):
         },
     )
 
+
 @login_required
 def recherches_academy(request):
     """Planificateur de Recherches Académie (Control Panel, Optimal Search Order, Growth/Economy/Battle)."""
@@ -1818,15 +2124,32 @@ def recherches_academy(request):
         action = request.POST.get("action")
 
         if action == "save_control_panel":
-            etat.angle_recherche = request.POST.get("angle_recherche", "CROISSANCE_VITESSE")
-            etat.bonus_vitesse_pct = max(0.0, float(str(request.POST.get("bonus_vitesse_pct") or 0).replace(",", ".")))
-            etat.niveau_academie = max(1, min(30, int(request.POST.get("niveau_academie") or 1)))
+            etat.angle_recherche = request.POST.get(
+                "angle_recherche", "CROISSANCE_VITESSE"
+            )
+            etat.bonus_vitesse_pct = max(
+                0.0,
+                float(
+                    str(request.POST.get("bonus_vitesse_pct") or 0).replace(",", ".")
+                ),
+            )
+            etat.niveau_academie = max(
+                1, min(30, int(request.POST.get("niveau_academie") or 1))
+            )
             cibles = request.POST.getlist("arbres_cibles")
-            etat.arbres_cibles_json = cibles if cibles else ["GROWTH", "ECONOMY", "BATTLE"]
-            etat.prio_vitesse_recherche = request.POST.get("prio_vitesse_recherche") == "on"
-            etat.prio_vitesse_construction = request.POST.get("prio_vitesse_construction") == "on"
+            etat.arbres_cibles_json = (
+                cibles if cibles else ["GROWTH", "ECONOMY", "BATTLE"]
+            )
+            etat.prio_vitesse_recherche = (
+                request.POST.get("prio_vitesse_recherche") == "on"
+            )
+            etat.prio_vitesse_construction = (
+                request.POST.get("prio_vitesse_construction") == "on"
+            )
             etat.mode_kvk = request.POST.get("mode_kvk") == "on"
-            etat.limiter_par_ressources = request.POST.get("limiter_par_ressources") == "on"
+            etat.limiter_par_ressources = (
+                request.POST.get("limiter_par_ressources") == "on"
+            )
             etat.auto_prerequis = request.POST.get("auto_prerequis") == "on"
             etat.save()
 
@@ -1838,7 +2161,10 @@ def recherches_academy(request):
                 InventaireItem.objects.update_or_create(
                     joueur=request.user,
                     item="Accélérateurs Recherche (min)",
-                    defaults={"categorie": "Accélérateurs", "stock_actuel": total_min_rech},
+                    defaults={
+                        "categorie": "Accélérateurs",
+                        "stock_actuel": total_min_rech,
+                    },
                 )
 
             messages.success(request, "✅ Réglages du Control Panel enregistrés !")
@@ -1873,8 +2199,16 @@ def recherches_academy(request):
 
         elif action == "reset_tree":
             code_arbre = request.POST.get("arbre_code", "").strip()
-            prefixe = "g_" if code_arbre == "GROWTH" else ("e_" if code_arbre == "ECONOMY" else "b_")
-            etat.niveaux_tech_json = {k: v for k, v in (etat.niveaux_tech_json or {}).items() if not k.startswith(prefixe)}
+            prefixe = (
+                "g_"
+                if code_arbre == "GROWTH"
+                else ("e_" if code_arbre == "ECONOMY" else "b_")
+            )
+            etat.niveaux_tech_json = {
+                k: v
+                for k, v in (etat.niveaux_tech_json or {}).items()
+                if not k.startswith(prefixe)
+            }
             etat.save(update_fields=["niveaux_tech_json"])
             messages.info(request, f"🔄 Arbre {code_arbre} réinitialisé.")
             return redirect(f"{request.path}?tab={onglet_actif}")
@@ -1886,7 +2220,9 @@ def recherches_academy(request):
             return redirect(f"{request.path}?tab={onglet_actif}")
 
     inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
-    total_acc_min = inv_map.get("Accélérateurs Recherche (min)", 0) + inv_map.get("Accélérateurs Universels (min)", 0)
+    total_acc_min = inv_map.get("Accélérateurs Recherche (min)", 0) + inv_map.get(
+        "Accélérateurs Universels (min)", 0
+    )
     acc_jours = total_acc_min // 1440
     acc_heures = (total_acc_min % 1440) // 60
 
@@ -1964,20 +2300,24 @@ def _construire_paliers_etoiles() -> list[dict]:
         for tier in range(0, 6):
             val = round(etoile + (tier / 6.0), 4)
             label = f"{etoile}★ · Tier {tier}" if tier > 0 else f"{etoile}★ · Tier 0"
-            paliers.append({
-                "valeur": val,
-                "valeur_str": f"{val:.4f}",
-                "label": label,
-                "etoile": etoile,
-                "tier": tier,
-            })
-    paliers.append({
-        "valeur": 5.0,
-        "valeur_str": "5.0000",
-        "label": "5★ · Tier 0 (Max)",
-        "etoile": 5,
-        "tier": 0,
-    })
+            paliers.append(
+                {
+                    "valeur": val,
+                    "valeur_str": f"{val:.4f}",
+                    "label": label,
+                    "etoile": etoile,
+                    "tier": tier,
+                }
+            )
+    paliers.append(
+        {
+            "valeur": 5.0,
+            "valeur_str": "5.0000",
+            "label": "5★ · Tier 0 (Max)",
+            "etoile": 5,
+            "tier": 0,
+        }
+    )
     return paliers
 
 

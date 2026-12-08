@@ -6,7 +6,9 @@ from core.db import lundi_de_la_semaine
 
 
 class PieceGovGear(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gov_gear")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="gov_gear"
+    )
     piece = models.CharField(max_length=40)
     classe = models.CharField(max_length=30)
     palier_actuel = models.CharField(max_length=40, default="Purple 0★")
@@ -16,7 +18,11 @@ class PieceGovGear(models.Model):
 
 
 class QuotaEchangeGovGear(models.Model):
-    joueur = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="quotas_gov_gear")
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="quotas_gov_gear",
+    )
     semaine_lundi = models.DateField(default=lundi_de_la_semaine)
     q100_sat_vis = models.PositiveIntegerField(default=20)
     q100_fil_vis = models.PositiveIntegerField(default=20)
@@ -29,7 +35,9 @@ class QuotaEchangeGovGear(models.Model):
 
 
 class CharmeGovGear(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="charmes")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="charmes"
+    )
     piece = models.CharField(max_length=40)
     classe = models.CharField(max_length=30)
     slot_num = models.PositiveIntegerField()
@@ -40,7 +48,9 @@ class CharmeGovGear(models.Model):
 
 
 class PieceHeroGear(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="hero_gear")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="hero_gear"
+    )
     classe = models.CharField(max_length=30)
     piece = models.CharField(max_length=40)
     stat_type = models.CharField(max_length=40)
@@ -65,12 +75,34 @@ def init_gear_joueur(sender, instance, created, **kwargs):
         ("Bottes", "Archers"),
         ("Gants", "Archers"),
     ]
-    PieceGovGear.objects.bulk_create([PieceGovGear(joueur=instance, piece=pc, classe=cl) for pc, cl in pieces_liste])
+    PieceGovGear.objects.bulk_create(
+        [PieceGovGear(joueur=instance, piece=pc, classe=cl) for pc, cl in pieces_liste]
+    )
     QuotaEchangeGovGear.objects.create(joueur=instance)
-    CharmeGovGear.objects.bulk_create([CharmeGovGear(joueur=instance, piece=pc, classe=cl, slot_num=sl) for pc, cl in pieces_liste for sl in (1, 2, 3)])
+    CharmeGovGear.objects.bulk_create(
+        [
+            CharmeGovGear(joueur=instance, piece=pc, classe=cl, slot_num=sl)
+            for pc, cl in pieces_liste
+            for sl in (1, 2, 3)
+        ]
+    )
     sets_hero = [
-        ("Infanterie", "Gants", "Défense"), ("Infanterie", "Bottes", "Défense"), ("Infanterie", "Casque", "Attaque"), ("Infanterie", "Plastron", "Attaque"),
-        ("Archers", "Casque", "Attaque"), ("Archers", "Plastron", "Attaque"), ("Archers", "Gants", "Défense"), ("Archers", "Bottes", "Défense"),
-        ("Cavalerie", "Casque", "Attaque"), ("Cavalerie", "Plastron", "Attaque"), ("Cavalerie", "Gants", "Défense"), ("Cavalerie", "Bottes", "Défense"),
+        ("Infanterie", "Gants", "Défense"),
+        ("Infanterie", "Bottes", "Défense"),
+        ("Infanterie", "Casque", "Attaque"),
+        ("Infanterie", "Plastron", "Attaque"),
+        ("Archers", "Casque", "Attaque"),
+        ("Archers", "Plastron", "Attaque"),
+        ("Archers", "Gants", "Défense"),
+        ("Archers", "Bottes", "Défense"),
+        ("Cavalerie", "Casque", "Attaque"),
+        ("Cavalerie", "Plastron", "Attaque"),
+        ("Cavalerie", "Gants", "Défense"),
+        ("Cavalerie", "Bottes", "Défense"),
     ]
-    PieceHeroGear.objects.bulk_create([PieceHeroGear(joueur=instance, classe=cl, piece=pc, stat_type=st) for cl, pc, st in sets_hero])
+    PieceHeroGear.objects.bulk_create(
+        [
+            PieceHeroGear(joueur=instance, classe=cl, piece=pc, stat_type=st)
+            for cl, pc, st in sets_hero
+        ]
+    )

@@ -38,13 +38,33 @@ PHASES_SWORDLAND = (
 )
 
 BATIMENTS_SWORDLAND = (
-    ("Swordshrine (Central)", "Points (Phase 2 · 15m)", "1 800 pts/min (+9 000 1ère capture)"),
+    (
+        "Swordshrine (Central)",
+        "Points (Phase 2 · 15m)",
+        "1 800 pts/min (+9 000 1ère capture)",
+    ),
     ("2× Sanctums", "Points (Phase 1 · 0m)", "1 200 pts/min chacun"),
     ("4× Abbeys", "Points (Phase 1 · 0m)", "600 pts/min chacun"),
-    ("Bell Tower", "Buff Prioritaire", "Divise par 2 le temps de capture (-50%) · 240 pts/min"),
-    ("Royal Stables", "Buff Prioritaire", "Divise par 2 le cooldown TP gratuit (6 min) · 240 pts/min"),
-    ("Hall of Reformation", "Buff Combat (15m)", "+15% Attaque & -15% Dégâts subis · 240 pts/min"),
-    ("Mercenary Camp", "Attaque (15m)", "Lance un raid mercenaire avant un rallye · 240 pts/min"),
+    (
+        "Bell Tower",
+        "Buff Prioritaire",
+        "Divise par 2 le temps de capture (-50%) · 240 pts/min",
+    ),
+    (
+        "Royal Stables",
+        "Buff Prioritaire",
+        "Divise par 2 le cooldown TP gratuit (6 min) · 240 pts/min",
+    ),
+    (
+        "Hall of Reformation",
+        "Buff Combat (15m)",
+        "+15% Attaque & -15% Dégâts subis · 240 pts/min",
+    ),
+    (
+        "Mercenary Camp",
+        "Attaque (15m)",
+        "Lance un raid mercenaire avant un rallye · 240 pts/min",
+    ),
 )
 
 CHECKLIST_SWORDLAND = (
@@ -72,6 +92,7 @@ def generer_plan_action_swordland(
     Construit une feuille de route minutée (00:00 -> 60:00) avec les joueurs assignés
     à chaque bâtiment et objectif selon le scénario choisi.
     """
+
     def noms(liste, debut=0, fin=None):
         extrait = liste[debut:fin]
         return ", ".join(j["nom"] for j in extrait) if extrait else "À désigner"
@@ -178,7 +199,7 @@ def generer_plan_swordland(
     remplacants: list[dict],
     legion_num: int = 1,
     lead_caller_uid: str = "",
-    scenario: str = "EQUILIBRE"
+    scenario: str = "EQUILIBRE",
 ) -> dict:
     """
     Répartit les 30 combattants Swordland Showdown en 3 rôles (Tanks, Attackers, Support/Joiners),
@@ -188,7 +209,9 @@ def generer_plan_swordland(
     remp_tries = sorted(remplacants, key=lambda x: x["puissance_m"], reverse=True)[:10]
 
     # Matchmaking basé sur le Top 20 parmi titulaires + remplaçants
-    pool_matchmaking = sorted(tit_tries + remp_tries, key=lambda x: x["puissance_m"], reverse=True)[:20]
+    pool_matchmaking = sorted(
+        tit_tries + remp_tries, key=lambda x: x["puissance_m"], reverse=True
+    )[:20]
     score_matchmaking_top20 = round(sum(j["puissance_m"] for j in pool_matchmaking), 1)
 
     if not tit_tries:
@@ -204,10 +227,12 @@ def generer_plan_swordland(
             "supports": [],
             "remplacants": remp_tries,
             "message_discord": "",
-            "message_plan_action": ""
+            "message_plan_action": "",
         }
 
-    lead_caller = next((j for j in tit_tries if j["uid"] == lead_caller_uid), tit_tries[0])
+    lead_caller = next(
+        (j for j in tit_tries if j["uid"] == lead_caller_uid), tit_tries[0]
+    )
 
     # Répartition des 3 rôles :
     # - Tanks (30% les plus solides) : tiennent Swordshrine, Sanctums & Abbeys (30 min bonus)
@@ -230,18 +255,24 @@ def generer_plan_swordland(
         "🛡️ TANKS / GARNISONS (Swordshrine, Sanctums & Abbeys · Howard+Quinn) :",
         "  • " + ", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in tanks),
         "🔥 ATTACKERS / RALLY LEADERS (Royal Stables ➡️ Bell Tower ➡️ Reformation) :",
-        "  • " + (", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in attackers) or "—"),
+        "  • "
+        + (", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in attackers) or "—"),
         "🎒 SUPPORT / JOINERS (Renforts, Baggage Trains & Undercellars 15m/20m) :",
-        "  • " + (", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in supports) or "—"),
+        "  • "
+        + (", ".join(f"{j['nom']} ({j['puissance_m']:g}M)" for j in supports) or "—"),
     ]
     if remp_tries:
-        lignes.append("🔄 REMPLAÇANTS (Auto-entrée dans les 3 premières minutes si absent) :")
+        lignes.append(
+            "🔄 REMPLAÇANTS (Auto-entrée dans les 3 premières minutes si absent) :"
+        )
         lignes.append("  • " + ", ".join(j["nom"] for j in remp_tries))
 
-    lignes.extend([
-        "----------------------------------------",
-        "⚠️ INFIRMERIE VIDE OBLIGATOIRE · Aucune perte définitive (Exit-to-Heal gratuit, CD 12m) · Visez le Top Points Perso !",
-    ])
+    lignes.extend(
+        [
+            "----------------------------------------",
+            "⚠️ INFIRMERIE VIDE OBLIGATOIRE · Aucune perte définitive (Exit-to-Heal gratuit, CD 12m) · Visez le Top Points Perso !",
+        ]
+    )
 
     plan_action = generer_plan_action_swordland(
         tanks=tanks,
@@ -268,7 +299,9 @@ def generer_plan_swordland(
         lignes_action.append(f"   👥 {etape['escouade']}")
         lignes_action.append(f"   👉 {etape['consigne']}")
     lignes_action.append("----------------------------------------")
-    lignes_action.append("🔊 Tous en vocal 15 min avant · Infirmerie vide obligatoire !")
+    lignes_action.append(
+        "🔊 Tous en vocal 15 min avant · Infirmerie vide obligatoire !"
+    )
 
     return {
         "legion_num": legion_num,
@@ -284,5 +317,5 @@ def generer_plan_swordland(
         "message_discord": "\n".join(lignes),
         "plan_action": plan_action,
         "scenario": scenario,
-        "message_plan_action": "\n".join(lignes_action)
+        "message_plan_action": "\n".join(lignes_action),
     }

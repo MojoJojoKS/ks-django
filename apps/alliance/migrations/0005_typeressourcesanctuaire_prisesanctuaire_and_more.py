@@ -6,57 +6,147 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('alliance', '0004_configurationserveur'),
+        ("alliance", "0004_configurationserveur"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='TypeRessourceSanctuaire',
+            name="TypeRessourceSanctuaire",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('nom', models.CharField(help_text='Ex: Coffre Sanctuaire, Coffre Forteresse, Truegold...', max_length=100, unique=True)),
-                ('plafond_par_joueur', models.PositiveIntegerField(default=2, help_text='Quantité maximale cumulable par joueur sur le cycle en cours')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "nom",
+                    models.CharField(
+                        help_text="Ex: Coffre Sanctuaire, Coffre Forteresse, Truegold...",
+                        max_length=100,
+                        unique=True,
+                    ),
+                ),
+                (
+                    "plafond_par_joueur",
+                    models.PositiveIntegerField(
+                        default=2,
+                        help_text="Quantité maximale cumulable par joueur sur le cycle en cours",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Type de Ressource (Cap)',
-                'verbose_name_plural': 'Types de Ressources & Caps',
-                'ordering': ['nom'],
+                "verbose_name": "Type de Ressource (Cap)",
+                "verbose_name_plural": "Types de Ressources & Caps",
+                "ordering": ["nom"],
             },
         ),
         migrations.CreateModel(
-            name='PriseSanctuaire',
+            name="PriseSanctuaire",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('type_batiment', models.CharField(choices=[('SANCTUAIRE', '⛩️ Sanctuaire'), ('FORTERESSE', '🏰 Forteresse')], default='SANCTUAIRE', max_length=15)),
-                ('nom', models.CharField(help_text='Ex: Sanctuaire de Combat #1', max_length=100)),
-                ('date_prise', models.DateField(default=django.utils.timezone.localdate)),
-                ('notes', models.CharField(blank=True, default='', max_length=200)),
-                ('participants', models.ManyToManyField(blank=True, related_name='prises_sanctuaires', to='alliance.joueuralliance')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "type_batiment",
+                    models.CharField(
+                        choices=[
+                            ("SANCTUAIRE", "⛩️ Sanctuaire"),
+                            ("FORTERESSE", "🏰 Forteresse"),
+                        ],
+                        default="SANCTUAIRE",
+                        max_length=15,
+                    ),
+                ),
+                (
+                    "nom",
+                    models.CharField(
+                        help_text="Ex: Sanctuaire de Combat #1", max_length=100
+                    ),
+                ),
+                (
+                    "date_prise",
+                    models.DateField(default=django.utils.timezone.localdate),
+                ),
+                ("notes", models.CharField(blank=True, default="", max_length=200)),
+                (
+                    "participants",
+                    models.ManyToManyField(
+                        blank=True,
+                        related_name="prises_sanctuaires",
+                        to="alliance.joueuralliance",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Prise de Sanctuaire / Forteresse',
-                'verbose_name_plural': 'Historique des Prises',
-                'ordering': ['-date_prise', '-id'],
+                "verbose_name": "Prise de Sanctuaire / Forteresse",
+                "verbose_name_plural": "Historique des Prises",
+                "ordering": ["-date_prise", "-id"],
             },
         ),
         migrations.CreateModel(
-            name='DistributionRessourceSanctuaire',
+            name="DistributionRessourceSanctuaire",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('quantite', models.PositiveIntegerField(default=0)),
-                ('detail_calcul', models.CharField(blank=True, default='', max_length=120)),
-                ('cycle_actif', models.BooleanField(default=True)),
-                ('date_distribution', models.DateField(default=django.utils.timezone.localdate)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='ressources_sanctuaires_recues', to='alliance.joueuralliance')),
-                ('prise', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='distributions', to='alliance.prisesanctuaire')),
-                ('type_ressource', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='distributions', to='alliance.typeressourcesanctuaire')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("quantite", models.PositiveIntegerField(default=0)),
+                (
+                    "detail_calcul",
+                    models.CharField(blank=True, default="", max_length=120),
+                ),
+                ("cycle_actif", models.BooleanField(default=True)),
+                (
+                    "date_distribution",
+                    models.DateField(default=django.utils.timezone.localdate),
+                ),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="ressources_sanctuaires_recues",
+                        to="alliance.joueuralliance",
+                    ),
+                ),
+                (
+                    "prise",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="distributions",
+                        to="alliance.prisesanctuaire",
+                    ),
+                ),
+                (
+                    "type_ressource",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="distributions",
+                        to="alliance.typeressourcesanctuaire",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Distribution de Ressource',
-                'verbose_name_plural': 'Distributions de Ressources',
-                'ordering': ['-date_distribution', '-id'],
+                "verbose_name": "Distribution de Ressource",
+                "verbose_name_plural": "Distributions de Ressources",
+                "ordering": ["-date_distribution", "-id"],
             },
         ),
     ]

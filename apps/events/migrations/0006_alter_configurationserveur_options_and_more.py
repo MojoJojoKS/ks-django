@@ -5,49 +5,56 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0005_configurationserveur'),
+        ("events", "0005_configurationserveur"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='configurationserveur',
-            options={'verbose_name': 'Configuration du Serveur'},
+            name="configurationserveur",
+            options={"verbose_name": "Configuration du Serveur"},
         ),
         migrations.RemoveField(
-            model_name='configurationserveur',
-            name='alliance_tag',
+            model_name="configurationserveur",
+            name="alliance_tag",
         ),
         migrations.RemoveField(
-            model_name='configurationserveur',
-            name='derniere_synchro_utc',
+            model_name="configurationserveur",
+            name="derniere_synchro_utc",
         ),
         migrations.RemoveField(
-            model_name='configurationserveur',
-            name='est_cle_mighty',
+            model_name="configurationserveur",
+            name="est_cle_mighty",
         ),
         migrations.RemoveField(
-            model_name='configurationserveur',
-            name='kingdom_id',
+            model_name="configurationserveur",
+            name="kingdom_id",
         ),
         migrations.RemoveField(
-            model_name='configurationserveur',
-            name='mightpulse_api_key',
+            model_name="configurationserveur",
+            name="mightpulse_api_key",
         ),
         migrations.AddField(
-            model_name='configurationserveur',
-            name='numero_serveur',
-            field=models.PositiveIntegerField(default=1, help_text='Numéro de votre royaume / serveur'),
+            model_name="configurationserveur",
+            name="numero_serveur",
+            field=models.PositiveIntegerField(
+                default=1, help_text="Numéro de votre royaume / serveur"
+            ),
         ),
         migrations.AlterField(
-            model_name='configurationserveur',
-            name='date_ouverture_serveur',
-            field=models.DateField(default=django.utils.timezone.localdate, help_text='Date exacte du Jour 1 du serveur (calculée automatiquement si vous saisissez son âge en jours).'),
+            model_name="configurationserveur",
+            name="date_ouverture_serveur",
+            field=models.DateField(
+                default=django.utils.timezone.localdate,
+                help_text="Date exacte du Jour 1 du serveur (calculée automatiquement si vous saisissez son âge en jours).",
+            ),
         ),
         migrations.AlterField(
-            model_name='configurationserveur',
-            name='decalage_cycle_jours',
-            field=models.IntegerField(default=0, help_text='Ajustement fin (-27 à +27 jours) si le KvK de votre serveur est décalé par rapport au Jour 1.'),
+            model_name="configurationserveur",
+            name="decalage_cycle_jours",
+            field=models.IntegerField(
+                default=0,
+                help_text="Ajustement fin (-27 à +27 jours) si le KvK de votre serveur est décalé par rapport au Jour 1.",
+            ),
         ),
     ]

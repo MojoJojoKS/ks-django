@@ -6,26 +6,67 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0008_suivimobilisationalliance'),
+        ("events", "0008_suivimobilisationalliance"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='ProgrammationEvenementAlliance',
+            name="ProgrammationEvenementAlliance",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('type_event', models.CharField(choices=[('MOBILIZATION', "⚔️ Mobilisation d'Alliance"), ('ARMAMENT_SHARD', "🏆 Compétition d'Armement — Version Éclats de Héros (20k)"), ('ARMAMENT_GEAR', "🔨 Compétition d'Armement — Version Équipement Héros (38k)"), ('BEAR_HUNT', "🐻 Chasse à l'Ours (Bear Hunt)"), ('KVK_PREP', '👑 KvK — Phase de Préparation'), ('KVK_BATTLE', '🔥 KvK — Bataille du Château'), ('FOUNDRY', '⚙️ Bataille de la Fonderie (Foundry)'), ('CANYON', '🏜️ Choc du Canyon (Canyon Clash)'), ('HALL_OF_GOVERNORS', '🏛️ Hall des Gouverneurs (HoG)'), ('HERO_ROULETTE', '🎡 Roulette des Héros')], max_length=30)),
-                ('date_debut', models.DateTimeField()),
-                ('date_fin', models.DateTimeField()),
-                ('actif', models.BooleanField(default=True)),
-                ('consigne_officiers', models.CharField(blank=True, default='', max_length=255)),
-                ('cree_par', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "type_event",
+                    models.CharField(
+                        choices=[
+                            ("MOBILIZATION", "⚔️ Mobilisation d'Alliance"),
+                            (
+                                "ARMAMENT_SHARD",
+                                "🏆 Compétition d'Armement — Version Éclats de Héros (20k)",
+                            ),
+                            (
+                                "ARMAMENT_GEAR",
+                                "🔨 Compétition d'Armement — Version Équipement Héros (38k)",
+                            ),
+                            ("BEAR_HUNT", "🐻 Chasse à l'Ours (Bear Hunt)"),
+                            ("KVK_PREP", "👑 KvK — Phase de Préparation"),
+                            ("KVK_BATTLE", "🔥 KvK — Bataille du Château"),
+                            ("FOUNDRY", "⚙️ Bataille de la Fonderie (Foundry)"),
+                            ("CANYON", "🏜️ Choc du Canyon (Canyon Clash)"),
+                            ("HALL_OF_GOVERNORS", "🏛️ Hall des Gouverneurs (HoG)"),
+                            ("HERO_ROULETTE", "🎡 Roulette des Héros"),
+                        ],
+                        max_length=30,
+                    ),
+                ),
+                ("date_debut", models.DateTimeField()),
+                ("date_fin", models.DateTimeField()),
+                ("actif", models.BooleanField(default=True)),
+                (
+                    "consigne_officiers",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                (
+                    "cree_par",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ['date_debut'],
+                "ordering": ["date_debut"],
             },
         ),
     ]

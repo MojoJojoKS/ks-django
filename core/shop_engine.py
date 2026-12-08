@@ -50,7 +50,6 @@ CATALOGUE_BOUTIQUES = [
         "score_base": 80,
         "condition": "Si Coffres Mythiques déjà achetés",
     },
-
     # --- BOUTIQUE MYSTÈRE ---
     {
         "boutique": "Boutique Mystère",
@@ -82,7 +81,6 @@ CATALOGUE_BOUTIQUES = [
         "score_base": 75,
         "condition": "Uniquement avec étiquette -50 %",
     },
-
     # --- BOUTIQUE D'ALLIANCE ---
     {
         "boutique": "Boutique d'Alliance",
@@ -114,7 +112,6 @@ CATALOGUE_BOUTIQUES = [
         "score_base": 78,
         "condition": "Pour débloquer les paliers de raffinage Familiers",
     },
-
     # --- BOUTIQUES ÉVÉNEMENTS / KVK / CHAMPIONNAT ---
     {
         "boutique": "Boutique Championnat / KvK",
@@ -148,11 +145,15 @@ CATALOGUE_BOUTIQUES = [
     },
 ]
 
+
 def _charger_offres_depuis_admin() -> list[dict]:
     try:
         from apps.events.models import RessourceBoutiqueEvenement
+
         qs = (
-            RessourceBoutiqueEvenement.objects.filter(disponible=True, boutique__actif=True)
+            RessourceBoutiqueEvenement.objects.filter(
+                disponible=True, boutique__actif=True
+            )
             .select_related("boutique")
             .order_by("boutique__ordre", "ordre", "-score_base")
         )
@@ -214,9 +215,7 @@ def generer_priorites_boutiques(
             "achetables": achetables,
             "budget_manque": budget_manque,
             "verdict": (
-                f"🔥 URGENT (Manque {manque:,})"
-                if manque > 0
-                else "✅ Stock préventif"
+                f"🔥 URGENT (Manque {manque:,})" if manque > 0 else "✅ Stock préventif"
             ),
         }
         par_boutique.setdefault(offre["boutique"], []).append(entree)

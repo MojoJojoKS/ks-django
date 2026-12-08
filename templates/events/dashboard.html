@@ -38,6 +38,14 @@
       </a>
       {% endif %}
 
+      {% if event_officer_project_actif %}
+      <a href="{% url 'events:officer_project' %}?type={{ officer_project_type_actif }}"
+         style="background-color: #0369a1; color: #ffffff;"
+         class="px-4 py-2.5 rounded-xl text-xs font-bold hover:opacity-90 border border-sky-400/50">
+        🎖️ Officer Project (Type {{ officer_project_type_actif }})
+      </a>
+      {% endif %}
+
       <a href="{% url 'events:synergies' %}"
          class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700">
         🔀 Matrice Synergies
@@ -50,48 +58,62 @@
     </div>
   </header>
 
-  <!-- Calendrier des 4 Prochains Jours -->
+  <!-- Calendrier des 4 Prochains Jours (Cliquables) -->
   <section class="event-calendar">
     <div class="event-calendar__heading">
       <div>
         <p class="section-kicker">Vos ressources ont plus de valeur au bon moment</p>
         <h2>Les 4 prochains jours</h2>
       </div>
-      <p>Retrouvez les objectifs partagés grâce aux couleurs communes et à leurs libellés.</p>
+      <p>Cliquez sur une journée pour afficher son récapitulatif et ses objectifs détaillés.</p>
     </div>
 
     <div class="day-grid">
       {% for day in upcoming_days %}
-      <article class="day-card {% if day.is_today %}day-card--active{% endif %}">
+      <a href="{% url 'events:dashboard' %}?idx={{ day.idx }}#recap-jour"
+         class="day-card {% if day.is_selected %}day-card--active{% endif %} hover:border-amber-400/60 transition block"
+         style="text-decoration: none; cursor: pointer;">
         <div class="day-card__date">
           <span>{{ day.weekday }}</span>
           <strong>{{ day.day }}</strong>
           <small>{{ day.month }}</small>
         </div>
         <div class="day-card__content">
-          {% if day.is_today %}<span class="today-badge">Actif</span>{% endif %}
+          {% if day.is_today %}<span class="today-badge">Aujourd'hui</span>{% endif %}
+          {% if day.is_selected and not day.is_today %}<span class="today-badge">Sélectionné</span>{% endif %}
           <span class="event-type event-type--{{ day.color_class }}">{{ day.category }}</span>
           <h3>{{ day.title }}</h3>
+
+          {% if day.secondaires %}
+          <div class="flex flex-wrap gap-1 mb-1.5">
+            {% for sec in day.secondaires %}
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-950 text-purple-200 border border-purple-700/70">
+              + {{ sec }}
+            </span>
+            {% endfor %}
+          </div>
+          {% endif %}
+
           <p>{{ day.description }}</p>
           <div class="day-card__footer">
             <span>{{ day.start_time }}</span>
             <strong>{{ day.bonus }}</strong>
           </div>
         </div>
-      </article>
+      </a>
       {% endfor %}
     </div>
   </section>
 
-  <!-- Grille Principale (2 colonnes : Événement en cours + Colonne latérale Ressources) -->
-  <div class="event-content-grid">
+  <!-- Grille Principale (2 colonnes : Récapitulatif de la journée + Colonne latérale Ressources) -->
+  <div class="event-content-grid" id="recap-jour">
 
-    <!-- Panneau Gauche : Événement en cours & Objectifs du jour -->
+    <!-- Panneau Gauche : Récapitulatif de la journée sélectionnée -->
     <section class="today-panel">
       <div class="today-panel__header">
         <div class="today-panel__title">
           <div>
-            <p class="section-kicker">Événement en cours</p>
+            <p class="section-kicker">{{ current_event.kicker|default:"Événement en cours" }}</p>
             <h2>{{ current_event.title }}</h2>
           </div>
           <div class="event-timer">
@@ -100,6 +122,7 @@
           </div>
         </div>
 
+        {% if current_event.paliers %}
         <div class="milestones">
           <div class="milestones__summary">
             <span>Progression des paliers (estimation selon votre sac)</span>
@@ -115,6 +138,16 @@
             {% endfor %}
           </div>
         </div>
+        {% else %}
+        <div class="mt-4 p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+          <span>{{ current_event.subtitle|default:"En attente du lancement officiel de l'événement." }}</span>
+          {% if est_officier %}
+          <a href="{% url 'events:centre_evenements' %}" class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold hover:bg-amber-500/30">
+            📅 Programmer un événement (R4/R5)
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
       </div>
 
       <div class="instructions-heading">
@@ -128,26 +161,56 @@
         </div>
       </div>
 
-      <div class="instruction-list">
+            <div class="instruction-list">
         {% for instruction in instructions %}
-        <div class="instruction {% if instruction.synergy_class %}instruction--{{ instruction.synergy_class }}{% endif %}">
-          <div class="instruction__number">{{ forloop.counter }}</div>
-          <div class="instruction__copy">
-            <div>
-              <h4>{{ instruction.title }}</h4>
-              {% if instruction.synergy_label %}
-              <span class="synergy-badge">Également : {{ instruction.synergy_label }}</span>
-              {% endif %}
+        <details class="instruction {% if instruction.synergy_class %}instruction--{{ instruction.synergy_class }}{% endif %}" style="display: block;">
+          <summary class="list-none cursor-pointer flex items-center gap-3 select-none">
+            <div class="instruction__number">{{ forloop.counter }}</div>
+            <div class="instruction__copy">
+              <div>
+                <h4>{{ instruction.title }}</h4>
+                {% if instruction.synergy_label %}
+                <span class="synergy-badge">Également : {{ instruction.synergy_label }}</span>
+                {% endif %}
+                {% if instruction.sub_actions %}
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  📋 {{ instruction.sub_actions|length }} action(s) ▾
+                </span>
+                {% endif %}
+              </div>
+              <p>{{ instruction.description }}</p>
             </div>
-            <p>{{ instruction.description }}</p>
+            <div class="instruction__points">
+              <strong>{{ instruction.points }}</strong>
+              <small>points</small>
+            </div>
+          </summary>
+
+          {% if instruction.sub_actions %}
+          <div class="mt-3 pt-2.5 border-t border-slate-800/80 pl-11 space-y-1.5">
+            <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
+              Actions concrètes recommandées pour cet objectif :
+            </div>
+            {% for act in instruction.sub_actions %}
+            <a href="{{ act.url }}"
+               class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-slate-950/90 border {% if act.faisable %}border-emerald-700/50 hover:border-emerald-400{% else %}border-slate-800 hover:border-slate-600{% endif %} text-xs transition"
+               style="text-decoration: none;">
+              <span class="font-semibold text-slate-100">{{ act.titre }}</span>
+              <span class="text-[11px] font-bold {% if act.faisable %}text-emerald-300{% else %}text-amber-300{% endif %}">
+                {{ act.cout }} →
+              </span>
+            </a>
+            {% endfor %}
           </div>
-          <div class="instruction__points">
-            <strong>{{ instruction.points }}</strong>
-            <small>points</small>
+          {% else %}
+          <div class="mt-2.5 pt-2 border-t border-slate-800/80 pl-11 text-[11px] text-slate-400">
+            Exécutez cette action directement en jeu lors de l'événement (aucun prérequis de stock bloquant).
           </div>
-        </div>
+          {% endif %}
+        </details>
         {% endfor %}
       </div>
+
 
       <div class="strategy-note">
         <span>!</span>
@@ -210,7 +273,7 @@
         <p class="text-xs text-slate-400 mt-1">Ajustez librement les quantités : votre inventaire se met à jour en un clic.</p>
       </div>
       {% if est_officier %}
-      <a href="/admin/events/boutiqueevenement/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+            <a href="/admin/events/boutiqueevenement/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
         ⚙️ Gérer les boutiques (Admin)
       </a>
       {% endif %}
@@ -240,7 +303,7 @@
           </div>
         </div>
 
-                <div class="overflow-x-auto">
+        <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-slate-800 text-slate-400">
@@ -268,7 +331,7 @@
                 <td class="py-1.5 px-1.5 text-center whitespace-nowrap">
                   <input type="hidden" name="res_id_{{ forloop.counter0 }}" value="{{ l.ressource.id }}">
                   <input type="number" name="qte_{{ forloop.counter0 }}" value="{{ l.qte_recommandee }}"
-                         min="0" {% if l.ressource.limite_achat_max > 0 %}max="{{ l.ressource.limite_achat_max }}"{% endif %}
+                         min="0"
                          data-prix="{{ l.prix_unitaire }}"
                          class="inp-qte-panier w-16 px-1.5 py-1 text-center rounded bg-slate-900 border border-slate-700 text-emerald-300 font-bold">
                 </td>
@@ -299,7 +362,6 @@
 </div>
 
 <script>
-// Horloge serveur UTC & compte à rebours jusqu'à 00:00 UTC
 function updateUtcTimers() {
   const now = new Date();
   const pad = n => String(n).padStart(2, "0");
@@ -317,7 +379,6 @@ function updateUtcTimers() {
 setInterval(updateUtcTimers, 1000);
 updateUtcTimers();
 
-// Recalcul dynamique des paniers de boutiques
 function recalculerPanierForm(form) {
   const soldeInitial = parseInt(form.dataset.soldeInitial || "0", 10);
   let total = 0;
@@ -361,4 +422,3 @@ document.querySelectorAll(".form-panier-boutique").forEach(form => {
 });
 </script>
 {% endblock %}
-

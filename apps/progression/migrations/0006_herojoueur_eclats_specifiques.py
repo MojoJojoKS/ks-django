@@ -4,15 +4,20 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('progression', '0005_expertjoueur_skill_1_xp_expertjoueur_skill_2_xp_and_more'),
+        (
+            "progression",
+            "0005_expertjoueur_skill_1_xp_expertjoueur_skill_2_xp_and_more",
+        ),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='herojoueur',
-            name='eclats_specifiques',
-            field=models.PositiveIntegerField(default=0, help_text='Éclats nominatifs propres à ce héros (complétés par les éclats génériques de sa rareté).'),
+            model_name="herojoueur",
+            name="eclats_specifiques",
+            field=models.PositiveIntegerField(
+                default=0,
+                help_text="Éclats nominatifs propres à ce héros (complétés par les éclats génériques de sa rareté).",
+            ),
         ),
     ]

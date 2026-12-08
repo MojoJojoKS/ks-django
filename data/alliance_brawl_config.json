@@ -1,0 +1,46 @@
+{
+    "jours": [
+        {
+            "nom": "Jour 1",
+            "score_min": 1000,
+            "score_max": 5000,
+            "charmes": {
+                "niv1": 10,
+                "niv11": 50
+            },
+            "familiers": {
+                "niv10": 20,
+                "niv100": 100
+            },
+            "equipements": {
+                "rarete1": 50,
+                "rarete2": 100
+            },
+            "troupes": {
+                "L1": 100,
+                "L11": 500
+            }
+        },
+        {
+            "nom": "Jour 2",
+            "score_min": 2000,
+            "score_max": 6000,
+            "charmes": {
+                "niv1": 15,
+                "niv11": 60
+            },
+            "familiers": {
+                "niv10": 25,
+                "niv100": 120
+            },
+            "equipements": {
+                "rarete1": 60,
+                "rarete2": 120
+            },
+            "troupes": {
+                "L1": 120,
+                "L11": 600
+            }
+        }
+    ]
+}

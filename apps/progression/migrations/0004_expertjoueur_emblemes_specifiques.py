@@ -4,15 +4,17 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('progression', '0003_seuilserveurpilier_and_more'),
+        ("progression", "0003_seuilserveurpilier_and_more"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='expertjoueur',
-            name='emblemes_specifiques',
-            field=models.PositiveIntegerField(default=0, help_text="Emblèmes d'affinité propres à ce Maître (complétés par les Emblèmes Génériques)."),
+            model_name="expertjoueur",
+            name="emblemes_specifiques",
+            field=models.PositiveIntegerField(
+                default=0,
+                help_text="Emblèmes d'affinité propres à ce Maître (complétés par les Emblèmes Génériques).",
+            ),
         ),
     ]

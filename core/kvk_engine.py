@@ -32,11 +32,31 @@ JOURS_KVK_PREP = (
         ),
         "items_cibles": (
             {"slug": "truegold", "nom": "Truegold (Or Pur)", "points_unitaire": 2000},
-            {"slug": "tempered_tg", "nom": "Tempered Truegold (TTG)", "points_unitaire": 30000},
-            {"slug": "speedup_construction_1h", "nom": "Speedup Construction (1h · 30 pts/min)", "points_unitaire": 1800},
-            {"slug": "speedup_general_1h", "nom": "Speedup Général (1h · 30 pts/min)", "points_unitaire": 1800},
-            {"slug": "charm_design", "nom": "Charm Design (Plan de Charme)", "points_unitaire": 4900},
-            {"slug": "charm_guide", "nom": "Charm Guide (Guide de Charme)", "points_unitaire": 4900},
+            {
+                "slug": "tempered_tg",
+                "nom": "Tempered Truegold (TTG)",
+                "points_unitaire": 30000,
+            },
+            {
+                "slug": "speedup_construction_1h",
+                "nom": "Speedup Construction (1h · 30 pts/min)",
+                "points_unitaire": 1800,
+            },
+            {
+                "slug": "speedup_general_1h",
+                "nom": "Speedup Général (1h · 30 pts/min)",
+                "points_unitaire": 1800,
+            },
+            {
+                "slug": "charm_design",
+                "nom": "Charm Design (Plan de Charme)",
+                "points_unitaire": 4900,
+            },
+            {
+                "slug": "charm_guide",
+                "nom": "Charm Guide (Guide de Charme)",
+                "points_unitaire": 4900,
+            },
         ),
         "conseil_r4": "Déclenchez Loup Gris (+15%) et Double Temps (5 min) juste avant de lancer le chantier, puis demandez l'Aide d'Alliance !",
     },
@@ -49,13 +69,41 @@ JOURS_KVK_PREP = (
             "Lancer les longues recherches Académie avec Truegold Dust (1 000 pts) et Speedups Recherche (30 pts/min).",
         ),
         "items_cibles": (
-            {"slug": "roulette_spin", "nom": "Tirage Hero Roulette (1 500 gemmes)", "points_unitaire": 8000},
-            {"slug": "mythic_hero_shard", "nom": "Éclat de Héros Mythique (Or)", "points_unitaire": 3040},
-            {"slug": "epic_hero_shard", "nom": "Éclat de Héros Épique (Violet)", "points_unitaire": 1220},
-            {"slug": "master_emblem", "nom": "Emblème d'Affinité Master", "points_unitaire": 6000},
-            {"slug": "master_manuscript", "nom": "Manuscrit d'Expert", "points_unitaire": 60},
-            {"slug": "speedup_research_1h", "nom": "Speedup Recherche (1h · 30 pts/min)", "points_unitaire": 1800},
-            {"slug": "truegold_dust", "nom": "Truegold Dust (War Academy)", "points_unitaire": 1000},
+            {
+                "slug": "roulette_spin",
+                "nom": "Tirage Hero Roulette (1 500 gemmes)",
+                "points_unitaire": 8000,
+            },
+            {
+                "slug": "mythic_hero_shard",
+                "nom": "Éclat de Héros Mythique (Or)",
+                "points_unitaire": 3040,
+            },
+            {
+                "slug": "epic_hero_shard",
+                "nom": "Éclat de Héros Épique (Violet)",
+                "points_unitaire": 1220,
+            },
+            {
+                "slug": "master_emblem",
+                "nom": "Emblème d'Affinité Master",
+                "points_unitaire": 6000,
+            },
+            {
+                "slug": "master_manuscript",
+                "nom": "Manuscrit d'Expert",
+                "points_unitaire": 60,
+            },
+            {
+                "slug": "speedup_research_1h",
+                "nom": "Speedup Recherche (1h · 30 pts/min)",
+                "points_unitaire": 1800,
+            },
+            {
+                "slug": "truegold_dust",
+                "nom": "Truegold Dust (War Academy)",
+                "points_unitaire": 1000,
+            },
         ),
         "conseil_r4": "Attention : seuls les éclats spécifiques / compatibles selon les règles du serveur comptent (vérifiez l'onglet événement en jeu).",
     },
@@ -68,9 +116,21 @@ JOURS_KVK_PREP = (
             "Compléter le coffre de 300k avec les missions Intel (6 000 pts), Roulette ou Charmes si nécessaire.",
         ),
         "items_cibles": (
-            {"slug": "adv_taming_mark", "nom": "Advanced Taming Mark (Familiers)", "points_unitaire": 15000},
-            {"slug": "common_taming_mark", "nom": "Common Taming Mark (Familiers)", "points_unitaire": 1150},
-            {"slug": "pet_adv_materials", "nom": "Matériaux Avancement Pet (Manual/Potion/Medallion)", "points_unitaire": 2500},
+            {
+                "slug": "adv_taming_mark",
+                "nom": "Advanced Taming Mark (Familiers)",
+                "points_unitaire": 15000,
+            },
+            {
+                "slug": "common_taming_mark",
+                "nom": "Common Taming Mark (Familiers)",
+                "points_unitaire": 1150,
+            },
+            {
+                "slug": "pet_adv_materials",
+                "nom": "Matériaux Avancement Pet (Manual/Potion/Medallion)",
+                "points_unitaire": 2500,
+            },
         ),
         "conseil_r4": "Journée décisive pour les joueurs F2P : chaque Advanced Mark rapporte 15 000 pts (même si vous annulez le roll !).",
     },
@@ -83,9 +143,21 @@ JOURS_KVK_PREP = (
             "Consommer le Mithril (40 000 pts/u) — Gardez vos Forgehammers et Widgets pour le Jour 5 !",
         ),
         "items_cibles": (
-            {"slug": "troops_to_promote", "nom": "Troupes prêtes à promouvoir (T9→T10 / T10→T11)", "points_unitaire": 25},
-            {"slug": "speedup_training_1h", "nom": "Speedup Entraînement (1h · ~35 troupes T10)", "points_unitaire": 2100},
-            {"slug": "mithril", "nom": "Mithril (Ascension Red Gear)", "points_unitaire": 40000},
+            {
+                "slug": "troops_to_promote",
+                "nom": "Troupes prêtes à promouvoir (T9→T10 / T10→T11)",
+                "points_unitaire": 25,
+            },
+            {
+                "slug": "speedup_training_1h",
+                "nom": "Speedup Entraînement (1h · ~35 troupes T10)",
+                "points_unitaire": 2100,
+            },
+            {
+                "slug": "mithril",
+                "nom": "Mithril (Ascension Red Gear)",
+                "points_unitaire": 40000,
+            },
         ),
         "conseil_r4": "Ne dépensez PAS vos Speedups Généraux sur les troupes : réservez-les pour la Recherche / Construction (J1, J2, J5).",
     },
@@ -98,10 +170,26 @@ JOURS_KVK_PREP = (
             "Écouler le reste de Truegold, Mithril, Advanced Marks, Intel (6 000 pts) et Speedups selon l'écart du royaume.",
         ),
         "items_cibles": (
-            {"slug": "artisan_vision", "nom": "Vision d'Artisan (Gov Gear)", "points_unitaire": 126000},
-            {"slug": "gilded_threads", "nom": "Fils Dorés (Gov Gear)", "points_unitaire": 2520},
-            {"slug": "forgehammer", "nom": "Hero Gear Forgehammer", "points_unitaire": 4000},
-            {"slug": "exclusive_widget", "nom": "Widget Équipement Exclusif", "points_unitaire": 8000},
+            {
+                "slug": "artisan_vision",
+                "nom": "Vision d'Artisan (Gov Gear)",
+                "points_unitaire": 126000,
+            },
+            {
+                "slug": "gilded_threads",
+                "nom": "Fils Dorés (Gov Gear)",
+                "points_unitaire": 2520,
+            },
+            {
+                "slug": "forgehammer",
+                "nom": "Hero Gear Forgehammer",
+                "points_unitaire": 4000,
+            },
+            {
+                "slug": "exclusive_widget",
+                "nom": "Widget Équipement Exclusif",
+                "points_unitaire": 8000,
+            },
         ),
         "conseil_r4": "Gardez vos améliorations de Governor Gear uniquement pour le Jour 5 (elles alourdissent aussi le matchmaking).",
     },
@@ -117,7 +205,9 @@ def simuler_points_kvk_joueur(
     Calcule le potentiel de points KvK Prep par jour avec les barèmes officiels 2026
     et le bonus d'Olander (Oration Niv. 1 à 10).
     """
-    oration_info = OLANDER_ORATION_PALIERS.get(max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0])
+    oration_info = OLANDER_ORATION_PALIERS.get(
+        max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0]
+    )
     mult_olander = 1.0 + (oration_info["bonus_pct"] / 100.0)
     coffre_olander = oration_info["coffre_bonus"]
 
@@ -134,13 +224,15 @@ def simuler_points_kvk_joueur(
             qte = max(0, int(stocks_joueur.get(item["slug"], 0)))
             pts = int(round(qte * item["points_unitaire"] * mult_olander))
             total_brut_jour += pts
-            details_items.append({
-                "slug": item["slug"],
-                "nom": item["nom"],
-                "qte": qte,
-                "points_unitaire": item["points_unitaire"],
-                "points_total": pts,
-            })
+            details_items.append(
+                {
+                    "slug": item["slug"],
+                    "nom": item["nom"],
+                    "qte": qte,
+                    "points_unitaire": item["points_unitaire"],
+                    "points_total": pts,
+                }
+            )
 
         meta_obj = OBJECTIFS_KVK_OFFICIELS[num_j]
         cible_base = coffre_olander if coffre_olander else meta_obj["cible_standard"]
@@ -152,24 +244,30 @@ def simuler_points_kvk_joueur(
         total_general += total_brut_jour
         total_objectifs += obj_jour
 
-        bilan_jours.append({
-            "jour": num_j,
-            "nom": j_data["nom"],
-            "actions_cles": j_data["actions_cles"],
-            "conseil_r4": j_data["conseil_r4"],
-            "items": details_items,
-            "total_jour": total_brut_jour,
-            "coffres_standards": meta_obj["coffres"],
-            "coffre_olander": coffre_olander,
-            "objectif_points": obj_jour,
-            "pct_objectif": pct_obj,
-            "pct_barre": min(100, int(pct_obj)),
-            "objectif_atteint": atteint,
-            "manque_points": max(0, obj_jour - total_brut_jour),
-            "surplus_points": max(0, total_brut_jour - obj_jour),
-        })
+        bilan_jours.append(
+            {
+                "jour": num_j,
+                "nom": j_data["nom"],
+                "actions_cles": j_data["actions_cles"],
+                "conseil_r4": j_data["conseil_r4"],
+                "items": details_items,
+                "total_jour": total_brut_jour,
+                "coffres_standards": meta_obj["coffres"],
+                "coffre_olander": coffre_olander,
+                "objectif_points": obj_jour,
+                "pct_objectif": pct_obj,
+                "pct_barre": min(100, int(pct_obj)),
+                "objectif_atteint": atteint,
+                "manque_points": max(0, obj_jour - total_brut_jour),
+                "surplus_points": max(0, total_brut_jour - obj_jour),
+            }
+        )
 
-    pct_global = round((total_general / total_objectifs) * 100, 1) if total_objectifs > 0 else 0.0
+    pct_global = (
+        round((total_general / total_objectifs) * 100, 1)
+        if total_objectifs > 0
+        else 0.0
+    )
 
     return {
         "jours": bilan_jours,

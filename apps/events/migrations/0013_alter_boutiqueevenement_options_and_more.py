@@ -4,76 +4,127 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0012_boutiqueevenement_ressourceboutiqueevenement'),
+        ("events", "0012_boutiqueevenement_ressourceboutiqueevenement"),
     ]
 
     operations = [
         migrations.AlterModelOptions(
-            name='boutiqueevenement',
-            options={'ordering': ['ordre', 'nom'], 'verbose_name': 'Boutique & Monnaie', 'verbose_name_plural': 'Gestionnaire des Boutiques & Monnaies'},
+            name="boutiqueevenement",
+            options={
+                "ordering": ["ordre", "nom"],
+                "verbose_name": "Boutique & Monnaie",
+                "verbose_name_plural": "Gestionnaire des Boutiques & Monnaies",
+            },
         ),
         migrations.AlterModelOptions(
-            name='ressourceboutiqueevenement',
-            options={'ordering': ['ordre', '-score_base', 'cout_monnaie'], 'verbose_name': 'Ressource disponible', 'verbose_name_plural': 'Ressources disponibles en boutique'},
+            name="ressourceboutiqueevenement",
+            options={
+                "ordering": ["ordre", "-score_base", "cout_monnaie"],
+                "verbose_name": "Ressource disponible",
+                "verbose_name_plural": "Ressources disponibles en boutique",
+            },
         ),
         migrations.RemoveField(
-            model_name='boutiqueevenement',
-            name='notes',
+            model_name="boutiqueevenement",
+            name="notes",
         ),
         migrations.RemoveField(
-            model_name='ressourceboutiqueevenement',
-            name='item_inventaire_lie',
+            model_name="ressourceboutiqueevenement",
+            name="item_inventaire_lie",
         ),
         migrations.AddField(
-            model_name='boutiqueevenement',
-            name='ordre',
+            model_name="boutiqueevenement",
+            name="ordre",
             field=models.PositiveIntegerField(default=1),
         ),
         migrations.AddField(
-            model_name='ressourceboutiqueevenement',
-            name='cle_deficit',
-            field=models.CharField(blank=True, choices=[('', 'Aucune (achat libre / événement)'), ('mythic_gear', 'mythic_gear — Coffres Équipement Mythique Héros'), ('mithril', 'mithril — Mithril (Ascension Red Gear)'), ('hammers', 'hammers — Forgehammer (Marteau de Forge)'), ('vision', "vision — Visions d'Artisan (Artisan's Vision)"), ('designs', 'designs — Charm Design (Plan de Charme)'), ('threads', 'threads — Fils Dorés (Gilded Threads)'), ('secrets', 'secrets — Charm Secret (Joyau de Charme)'), ('food', 'food — Nourriture de Familier (Pet Food)'), ('adv_marks', 'adv_marks — Marques de Dressage Avancées'), ('tp_avance', 'tp_avance — Téléporteur Avancé'), ('accel', 'accel — Accélérateurs Universels (min)')], default='', max_length=30, verbose_name='Clé déficit / Inventaire'),
+            model_name="ressourceboutiqueevenement",
+            name="cle_deficit",
+            field=models.CharField(
+                blank=True,
+                choices=[
+                    ("", "Aucune (achat libre / événement)"),
+                    ("mythic_gear", "mythic_gear — Coffres Équipement Mythique Héros"),
+                    ("mithril", "mithril — Mithril (Ascension Red Gear)"),
+                    ("hammers", "hammers — Forgehammer (Marteau de Forge)"),
+                    ("vision", "vision — Visions d'Artisan (Artisan's Vision)"),
+                    ("designs", "designs — Charm Design (Plan de Charme)"),
+                    ("threads", "threads — Fils Dorés (Gilded Threads)"),
+                    ("secrets", "secrets — Charm Secret (Joyau de Charme)"),
+                    ("food", "food — Nourriture de Familier (Pet Food)"),
+                    ("adv_marks", "adv_marks — Marques de Dressage Avancées"),
+                    ("tp_avance", "tp_avance — Téléporteur Avancé"),
+                    ("accel", "accel — Accélérateurs Universels (min)"),
+                ],
+                default="",
+                max_length=30,
+                verbose_name="Clé déficit / Inventaire",
+            ),
         ),
         migrations.AddField(
-            model_name='ressourceboutiqueevenement',
-            name='condition',
-            field=models.CharField(blank=True, default='', max_length=255, verbose_name="Condition / Conseil d'achat"),
+            model_name="ressourceboutiqueevenement",
+            name="condition",
+            field=models.CharField(
+                blank=True,
+                default="",
+                max_length=255,
+                verbose_name="Condition / Conseil d'achat",
+            ),
         ),
         migrations.AddField(
-            model_name='ressourceboutiqueevenement',
-            name='score_base',
-            field=models.PositiveIntegerField(default=80, verbose_name='Priorité (0-100)'),
+            model_name="ressourceboutiqueevenement",
+            name="score_base",
+            field=models.PositiveIntegerField(
+                default=80, verbose_name="Priorité (0-100)"
+            ),
         ),
         migrations.AlterField(
-            model_name='boutiqueevenement',
-            name='nom',
-            field=models.CharField(help_text="Ex: Boutique d'Arène, Boutique Mystère...", max_length=120, unique=True),
+            model_name="boutiqueevenement",
+            name="nom",
+            field=models.CharField(
+                help_text="Ex: Boutique d'Arène, Boutique Mystère...",
+                max_length=120,
+                unique=True,
+            ),
         ),
         migrations.AlterField(
-            model_name='boutiqueevenement',
-            name='nom_monnaie',
-            field=models.CharField(default="Jetons d'Arène", help_text="Nom exact de la monnaie dans l'Inventaire", max_length=100),
+            model_name="boutiqueevenement",
+            name="nom_monnaie",
+            field=models.CharField(
+                default="Jetons d'Arène",
+                help_text="Nom exact de la monnaie dans l'Inventaire",
+                max_length=100,
+            ),
         ),
         migrations.AlterField(
-            model_name='ressourceboutiqueevenement',
-            name='cout_monnaie',
-            field=models.PositiveIntegerField(default=1000, verbose_name='Prix unitaire'),
+            model_name="ressourceboutiqueevenement",
+            name="cout_monnaie",
+            field=models.PositiveIntegerField(
+                default=1000, verbose_name="Prix unitaire"
+            ),
         ),
         migrations.AlterField(
-            model_name='ressourceboutiqueevenement',
-            name='limite_achat_max',
-            field=models.PositiveIntegerField(default=1, help_text='0 = illimité', verbose_name='Limite hebdo / max'),
+            model_name="ressourceboutiqueevenement",
+            name="limite_achat_max",
+            field=models.PositiveIntegerField(
+                default=1, help_text="0 = illimité", verbose_name="Limite hebdo / max"
+            ),
         ),
         migrations.AlterField(
-            model_name='ressourceboutiqueevenement',
-            name='nom_ressource',
-            field=models.CharField(help_text='Ex: Coffres Équipement Mythique Héros', max_length=150),
+            model_name="ressourceboutiqueevenement",
+            name="nom_ressource",
+            field=models.CharField(
+                help_text="Ex: Coffres Équipement Mythique Héros", max_length=150
+            ),
         ),
         migrations.AlterField(
-            model_name='ressourceboutiqueevenement',
-            name='quantite_par_achat',
-            field=models.PositiveIntegerField(default=1, help_text='Ex: 1 (ou 480 pour un accélérateur 8h = 480 min)', verbose_name='Qté créditée / achat'),
+            model_name="ressourceboutiqueevenement",
+            name="quantite_par_achat",
+            field=models.PositiveIntegerField(
+                default=1,
+                help_text="Ex: 1 (ou 480 pour un accélérateur 8h = 480 min)",
+                verbose_name="Qté créditée / achat",
+            ),
         ),
     ]

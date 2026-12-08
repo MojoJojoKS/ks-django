@@ -39,7 +39,9 @@ def _formater_duree(secondes: float) -> str:
     return " ".join(parts) if parts else "0s"
 
 
-def extraire_catalogue_technologies(referentiel: list[dict], niveaux_actuels: dict) -> list[dict]:
+def extraire_catalogue_technologies(
+    referentiel: list[dict], niveaux_actuels: dict
+) -> list[dict]:
     """Retourne la liste des technologies uniques avec leur niveau actuel et niveau max."""
     catalogue = {}
     for node in referentiel:
@@ -108,16 +110,18 @@ def simuler_roadmap_recherches(
         b_type = node.get("Buff Type", "")
         buff_txt = f"+{b_val}{b_unit} {b_type}".strip() if b_type else ""
 
-        candidats.append({
-            "score": score,
-            "arbre": arbre,
-            "name_en": nom_en,
-            "name_fr": node.get("Fr Name", nom_en),
-            "vers_lvl": lvl,
-            "buff_txt": buff_txt,
-            "duree_reelle": _formater_duree(duree_reelle),
-            "duree_sec": duree_reelle,
-        })
+        candidats.append(
+            {
+                "score": score,
+                "arbre": arbre,
+                "name_en": nom_en,
+                "name_fr": node.get("Fr Name", nom_en),
+                "vers_lvl": lvl,
+                "buff_txt": buff_txt,
+                "duree_reelle": _formater_duree(duree_reelle),
+                "duree_sec": duree_reelle,
+            }
+        )
 
     candidats.sort(key=lambda x: (-x["score"], x["duree_sec"]))
     return candidats[:max_etapes]

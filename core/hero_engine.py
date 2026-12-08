@@ -1,9 +1,24 @@
 BAREME_ETOILES = (
     {"de": 0.0, "vers": 1.0, "total_eclats": 10, "debloque": "Compétence Passive 1"},
     {"de": 1.0, "vers": 2.0, "total_eclats": 40, "debloque": "Compétence Passive 2"},
-    {"de": 2.0, "vers": 3.0, "total_eclats": 115, "debloque": "Compétences Niv. 3 (Seuil Viable)"},
-    {"de": 3.0, "vers": 4.0, "total_eclats": 300, "debloque": "Compétences Niv. 4 (Seuil Compétitif · Joiner S+)"},
-    {"de": 4.0, "vers": 5.0, "total_eclats": 600, "debloque": "Stats Max & Compétences Niv. 5"},
+    {
+        "de": 2.0,
+        "vers": 3.0,
+        "total_eclats": 115,
+        "debloque": "Compétences Niv. 3 (Seuil Viable)",
+    },
+    {
+        "de": 3.0,
+        "vers": 4.0,
+        "total_eclats": 300,
+        "debloque": "Compétences Niv. 4 (Seuil Compétitif · Joiner S+)",
+    },
+    {
+        "de": 4.0,
+        "vers": 5.0,
+        "total_eclats": 600,
+        "debloque": "Stats Max & Compétences Niv. 5",
+    },
 )
 
 COUT_ARME_EXCL = {
@@ -81,51 +96,421 @@ JALONS_GENERATIONS_SERVEUR = (
 
 CATALOGUE_37_HEROS = (
     # --- GÉNÉRATION 1 (Jours 0–49) ---
-    {"nom": "Amadeus", "gen": 1, "rarete": "Mythique", "classe": "Infanterie", "rally": "S", "garrison": "B", "bear": "S+", "widget": "Offensif (Rally ATK)", "source": "Packs VIP 7+"},
-    {"nom": "Jabel", "gen": 1, "rarete": "Mythique", "classe": "Cavalerie", "rally": "B", "garrison": "S", "bear": "D", "widget": "Défensif (Garnison)", "source": "Connexion 7j / Hall"},
-    {"nom": "Helga", "gen": 1, "rarete": "Mythique", "classe": "Infanterie", "rally": "A", "garrison": "B", "bear": "D", "widget": "Offensif (Rally ATK)", "source": "Premier Achat"},
-    {"nom": "Saul", "gen": 1, "rarete": "Mythique", "classe": "Archers", "rally": "B", "garrison": "A", "bear": "D", "widget": "Défensif (Garnison)", "source": "Roulette Gen 1 / Swordland"},
+    {
+        "nom": "Amadeus",
+        "gen": 1,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "S",
+        "garrison": "B",
+        "bear": "S+",
+        "widget": "Offensif (Rally ATK)",
+        "source": "Packs VIP 7+",
+    },
+    {
+        "nom": "Jabel",
+        "gen": 1,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Garnison)",
+        "source": "Connexion 7j / Hall",
+    },
+    {
+        "nom": "Helga",
+        "gen": 1,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "A",
+        "garrison": "B",
+        "bear": "D",
+        "widget": "Offensif (Rally ATK)",
+        "source": "Premier Achat",
+    },
+    {
+        "nom": "Saul",
+        "gen": 1,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "B",
+        "garrison": "A",
+        "bear": "D",
+        "widget": "Défensif (Garnison)",
+        "source": "Roulette Gen 1 / Swordland",
+    },
     # --- GÉNÉRATION 2 (Jours 50–112) ---
-    {"nom": "Zoe", "gen": 2, "rarete": "Mythique", "classe": "Infanterie", "rally": "B", "garrison": "S", "bear": "D", "widget": "Défensif (Defender ATK)", "source": "Hero Roulette Gen 2 (F2P)"},
-    {"nom": "Hilde", "gen": 2, "rarete": "Mythique", "classe": "Cavalerie", "rally": "B", "garrison": "S", "bear": "A", "widget": "Défensif (Defender HP)", "source": "Hall of Governors / SG"},
-    {"nom": "Marlin", "gen": 2, "rarete": "Mythique", "classe": "Archers", "rally": "S", "garrison": "B", "bear": "D", "widget": "Offensif (Rally Lethality)", "source": "Hall of Heroes (F2P)"},
+    {
+        "nom": "Zoe",
+        "gen": 2,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Defender ATK)",
+        "source": "Hero Roulette Gen 2 (F2P)",
+    },
+    {
+        "nom": "Hilde",
+        "gen": 2,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "A",
+        "widget": "Défensif (Defender HP)",
+        "source": "Hall of Governors / SG",
+    },
+    {
+        "nom": "Marlin",
+        "gen": 2,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "S",
+        "garrison": "B",
+        "bear": "D",
+        "widget": "Offensif (Rally Lethality)",
+        "source": "Hall of Heroes (F2P)",
+    },
     # --- GÉNÉRATION 3 (Jours 113–196) ---
-    {"nom": "Petra", "gen": 3, "rarete": "Mythique", "classe": "Cavalerie", "rally": "S", "garrison": "B", "bear": "D", "widget": "Offensif (Rally ATK)", "source": "Hero Roulette Gen 3"},
-    {"nom": "Eric", "gen": 3, "rarete": "Mythique", "classe": "Infanterie", "rally": "B", "garrison": "S", "bear": "D", "widget": "Défensif (Defender DEF)", "source": "Hall of Heroes / Swordland"},
-    {"nom": "Jaeger", "gen": 3, "rarete": "Mythique", "classe": "Archers", "rally": "B", "garrison": "S", "bear": "D", "widget": "Défensif (Garnison)", "source": "Daily Deals / Swordland"},
+    {
+        "nom": "Petra",
+        "gen": 3,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "S",
+        "garrison": "B",
+        "bear": "D",
+        "widget": "Offensif (Rally ATK)",
+        "source": "Hero Roulette Gen 3",
+    },
+    {
+        "nom": "Eric",
+        "gen": 3,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Defender DEF)",
+        "source": "Hall of Heroes / Swordland",
+    },
+    {
+        "nom": "Jaeger",
+        "gen": 3,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Garnison)",
+        "source": "Daily Deals / Swordland",
+    },
     # --- GÉNÉRATION 4 (Jours 197–280) ---
-    {"nom": "Rosa", "gen": 4, "rarete": "Mythique", "classe": "Archers", "rally": "A", "garrison": "B", "bear": "D", "widget": "Offensif (Rally Lethality)", "source": "Hero Roulette Gen 4 (Host Bear)"},
-    {"nom": "Alcar", "gen": 4, "rarete": "Mythique", "classe": "Infanterie", "rally": "B", "garrison": "S", "bear": "D", "widget": "Défensif (Garnison)", "source": "Hero Rally / SG"},
-    {"nom": "Margot", "gen": 4, "rarete": "Mythique", "classe": "Cavalerie", "rally": "B", "garrison": "S", "bear": "S+", "widget": "Défensif (Garnison)", "source": "Hall of Heroes / Swordland"},
+    {
+        "nom": "Rosa",
+        "gen": 4,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "A",
+        "garrison": "B",
+        "bear": "D",
+        "widget": "Offensif (Rally Lethality)",
+        "source": "Hero Roulette Gen 4 (Host Bear)",
+    },
+    {
+        "nom": "Alcar",
+        "gen": 4,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Garnison)",
+        "source": "Hero Rally / SG",
+    },
+    {
+        "nom": "Margot",
+        "gen": 4,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "S+",
+        "widget": "Défensif (Garnison)",
+        "source": "Hall of Heroes / Swordland",
+    },
     # --- GÉNÉRATION 5 (Jours 281–364) ---
-    {"nom": "Vivian", "gen": 5, "rarete": "Mythique", "classe": "Archers", "rally": "S", "garrison": "S", "bear": "S+", "widget": "Défensif (Defender DEF)", "source": "Hall of Heroes / Swordland"},
-    {"nom": "Thrud", "gen": 5, "rarete": "Mythique", "classe": "Cavalerie", "rally": "S", "garrison": "A", "bear": "D", "widget": "Offensif (Rally)", "source": "Hero Rally / KvK"},
-    {"nom": "Long Fei", "gen": 5, "rarete": "Mythique", "classe": "Infanterie", "rally": "A", "garrison": "S", "bear": "D", "widget": "Défensif (Garnison)", "source": "Hero Roulette Gen 5"},
+    {
+        "nom": "Vivian",
+        "gen": 5,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "S",
+        "garrison": "S",
+        "bear": "S+",
+        "widget": "Défensif (Defender DEF)",
+        "source": "Hall of Heroes / Swordland",
+    },
+    {
+        "nom": "Thrud",
+        "gen": 5,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "S",
+        "garrison": "A",
+        "bear": "D",
+        "widget": "Offensif (Rally)",
+        "source": "Hero Rally / KvK",
+    },
+    {
+        "nom": "Long Fei",
+        "gen": 5,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "A",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Garnison)",
+        "source": "Hero Roulette Gen 5",
+    },
     # --- GÉNÉRATION 6 (Jours 365–448) ---
-    {"nom": "Yang", "gen": 6, "rarete": "Mythique", "classe": "Archers", "rally": "S", "garrison": "B", "bear": "D", "widget": "Offensif (Rally Lethality)", "source": "Événements Standard (F2P)"},
-    {"nom": "Triton", "gen": 6, "rarete": "Mythique", "classe": "Infanterie", "rally": "A", "garrison": "S", "bear": "D", "widget": "Défensif (Defender DEF)", "source": "Hall of Heroes / Swordland"},
-    {"nom": "Sophia", "gen": 6, "rarete": "Mythique", "classe": "Cavalerie", "rally": "B", "garrison": "A", "bear": "D", "widget": "Défensif (Defender Lethality)", "source": "Hero Roulette Gen 6"},
+    {
+        "nom": "Yang",
+        "gen": 6,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "S",
+        "garrison": "B",
+        "bear": "D",
+        "widget": "Offensif (Rally Lethality)",
+        "source": "Événements Standard (F2P)",
+    },
+    {
+        "nom": "Triton",
+        "gen": 6,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "A",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Defender DEF)",
+        "source": "Hall of Heroes / Swordland",
+    },
+    {
+        "nom": "Sophia",
+        "gen": 6,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "B",
+        "garrison": "A",
+        "bear": "D",
+        "widget": "Défensif (Defender Lethality)",
+        "source": "Hero Roulette Gen 6",
+    },
     # --- GÉNÉRATION 7 (Jours 449–532) ---
-    {"nom": "Ava", "gen": 7, "rarete": "Mythique", "classe": "Cavalerie", "rally": "S", "garrison": "B", "bear": "S+", "widget": "Offensif (Rally Lethality)", "source": "Hall of Heroes Gen 7"},
-    {"nom": "Charles", "gen": 7, "rarete": "Mythique", "classe": "Infanterie", "rally": "B", "garrison": "S", "bear": "D", "widget": "Défensif (Defender HP)", "source": "Mur / Castle Battle"},
-    {"nom": "Wee & Woo", "gen": 7, "rarete": "Mythique", "classe": "Archers", "rally": "A", "garrison": "S", "bear": "S+", "widget": "Défensif (Defender ATK)", "source": "Hero Roulette Gen 7"},
+    {
+        "nom": "Ava",
+        "gen": 7,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "S",
+        "garrison": "B",
+        "bear": "S+",
+        "widget": "Offensif (Rally Lethality)",
+        "source": "Hall of Heroes Gen 7",
+    },
+    {
+        "nom": "Charles",
+        "gen": 7,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "D",
+        "widget": "Défensif (Defender HP)",
+        "source": "Mur / Castle Battle",
+    },
+    {
+        "nom": "Wee & Woo",
+        "gen": 7,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "A",
+        "garrison": "S",
+        "bear": "S+",
+        "widget": "Défensif (Defender ATK)",
+        "source": "Hero Roulette Gen 7",
+    },
     # --- GÉNÉRATION 8 (Jours 533+) ---
-    {"nom": "Luna", "gen": 8, "rarete": "Mythique", "classe": "Archers", "rally": "S", "garrison": "B", "bear": "S+", "widget": "Offensif (Rally ATK)", "source": "Spécialiste Gen 8"},
-    {"nom": "Diego", "gen": 8, "rarete": "Mythique", "classe": "Infanterie", "rally": "B", "garrison": "A", "bear": "D", "widget": "Défensif (Defender DEF)", "source": "Hero Roulette Gen 8 (F2P)"},
-    {"nom": "Liz", "gen": 8, "rarete": "Mythique", "classe": "Cavalerie", "rally": "B", "garrison": "S", "bear": "B", "widget": "Défensif (Defender Lethality)", "source": "Défense Mur Gen 8"},
+    {
+        "nom": "Luna",
+        "gen": 8,
+        "rarete": "Mythique",
+        "classe": "Archers",
+        "rally": "S",
+        "garrison": "B",
+        "bear": "S+",
+        "widget": "Offensif (Rally ATK)",
+        "source": "Spécialiste Gen 8",
+    },
+    {
+        "nom": "Diego",
+        "gen": 8,
+        "rarete": "Mythique",
+        "classe": "Infanterie",
+        "rally": "B",
+        "garrison": "A",
+        "bear": "D",
+        "widget": "Défensif (Defender DEF)",
+        "source": "Hero Roulette Gen 8 (F2P)",
+    },
+    {
+        "nom": "Liz",
+        "gen": 8,
+        "rarete": "Mythique",
+        "classe": "Cavalerie",
+        "rally": "B",
+        "garrison": "S",
+        "bear": "B",
+        "widget": "Défensif (Defender Lethality)",
+        "source": "Défense Mur Gen 8",
+    },
     # --- HÉROS ÉPIQUES & RARES (Roster Spécial) ---
-    {"nom": "Chenko", "gen": 1, "rarete": "Épique", "classe": "Cavalerie", "rally": "C", "garrison": "C", "bear": "S+", "widget": "Aucun", "source": "Recrutement / Événements (F2P)"},
-    {"nom": "Amane", "gen": 1, "rarete": "Épique", "classe": "Archers", "rally": "D", "garrison": "D", "bear": "S+", "widget": "Aucun", "source": "Événements (F2P)"},
-    {"nom": "Yeonwoo", "gen": 1, "rarete": "Épique", "classe": "Archers", "rally": "D", "garrison": "D", "bear": "S+", "widget": "Aucun", "source": "Recrutement / Événements (F2P)"},
-    {"nom": "Howard", "gen": 1, "rarete": "Épique", "classe": "Infanterie", "rally": "C", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Recrutement Standard"},
-    {"nom": "Quinn", "gen": 1, "rarete": "Épique", "classe": "Archers", "rally": "C", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Recrutement Standard"},
-    {"nom": "Gordon", "gen": 1, "rarete": "Épique", "classe": "Cavalerie", "rally": "C", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Recrutement Standard"},
-    {"nom": "Diana", "gen": 1, "rarete": "Épique", "classe": "Archers", "rally": "D", "garrison": "D", "bear": "D", "widget": "Aucun", "source": "Événements Chasse"},
-    {"nom": "Fahd", "gen": 1, "rarete": "Épique", "classe": "Cavalerie", "rally": "D", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Recrutement Standard"},
-    {"nom": "Forrest", "gen": 1, "rarete": "Rare", "classe": "Infanterie", "rally": "D", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Récolte Bois"},
-    {"nom": "Seth", "gen": 1, "rarete": "Rare", "classe": "Infanterie", "rally": "D", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Récolte Fer"},
-    {"nom": "Edwin", "gen": 1, "rarete": "Rare", "classe": "Cavalerie", "rally": "D", "garrison": "C", "bear": "D", "widget": "Aucun", "source": "Récolte Pierre"},
-    {"nom": "Olive", "gen": 1, "rarete": "Rare", "classe": "Archers", "rally": "D", "garrison": "D", "bear": "D", "widget": "Aucun", "source": "Récolte Pain"},
+    {
+        "nom": "Chenko",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Cavalerie",
+        "rally": "C",
+        "garrison": "C",
+        "bear": "S+",
+        "widget": "Aucun",
+        "source": "Recrutement / Événements (F2P)",
+    },
+    {
+        "nom": "Amane",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Archers",
+        "rally": "D",
+        "garrison": "D",
+        "bear": "S+",
+        "widget": "Aucun",
+        "source": "Événements (F2P)",
+    },
+    {
+        "nom": "Yeonwoo",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Archers",
+        "rally": "D",
+        "garrison": "D",
+        "bear": "S+",
+        "widget": "Aucun",
+        "source": "Recrutement / Événements (F2P)",
+    },
+    {
+        "nom": "Howard",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Infanterie",
+        "rally": "C",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Recrutement Standard",
+    },
+    {
+        "nom": "Quinn",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Archers",
+        "rally": "C",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Recrutement Standard",
+    },
+    {
+        "nom": "Gordon",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Cavalerie",
+        "rally": "C",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Recrutement Standard",
+    },
+    {
+        "nom": "Diana",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Archers",
+        "rally": "D",
+        "garrison": "D",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Événements Chasse",
+    },
+    {
+        "nom": "Fahd",
+        "gen": 1,
+        "rarete": "Épique",
+        "classe": "Cavalerie",
+        "rally": "D",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Recrutement Standard",
+    },
+    {
+        "nom": "Forrest",
+        "gen": 1,
+        "rarete": "Rare",
+        "classe": "Infanterie",
+        "rally": "D",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Récolte Bois",
+    },
+    {
+        "nom": "Seth",
+        "gen": 1,
+        "rarete": "Rare",
+        "classe": "Infanterie",
+        "rally": "D",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Récolte Fer",
+    },
+    {
+        "nom": "Edwin",
+        "gen": 1,
+        "rarete": "Rare",
+        "classe": "Cavalerie",
+        "rally": "D",
+        "garrison": "C",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Récolte Pierre",
+    },
+    {
+        "nom": "Olive",
+        "gen": 1,
+        "rarete": "Rare",
+        "classe": "Archers",
+        "rally": "D",
+        "garrison": "D",
+        "bear": "D",
+        "widget": "Aucun",
+        "source": "Récolte Pain",
+    },
 )
 
 
@@ -153,7 +538,9 @@ def evaluer_generation_serveur(age_serveur_jours: int, kid: int = 0) -> dict:
                 jalon_suivant = JALONS_GENERATIONS_SERVEUR[idx + 1]
             break
 
-    jours_avant_suivante = max(0, jalon_suivant["jour_min"] - age) if jalon_suivant else 0
+    jours_avant_suivante = (
+        max(0, jalon_suivant["jour_min"] - age) if jalon_suivant else 0
+    )
 
     return {
         "kid": kid,
@@ -180,7 +567,9 @@ def cout_prochain_demi_palier(etoiles_actuelles: float) -> dict | None:
                 "de": et,
                 "vers": objectif,
                 "eclats": pal["total_eclats"] // 2,
-                "debloque": pal["debloque"] if objectif == pal["vers"] else "Bonus Stats Intermédiaire",
+                "debloque": pal["debloque"]
+                if objectif == pal["vers"]
+                else "Bonus Stats Intermédiaire",
             }
     return None
 
@@ -322,10 +711,20 @@ def construire_tableau_bord_heros(
 
             if "Rally" in strategie:
                 note_role = _SCORE_RANG.get(h["tier_rally"], 0)
-                score = (note_role * 10) + (gen * 80) + (30 if pas["vers"] == 4.0 else 0) - (cout / 20.0)
+                score = (
+                    (note_role * 10)
+                    + (gen * 80)
+                    + (30 if pas["vers"] == 4.0 else 0)
+                    - (cout / 20.0)
+                )
             elif "Garnison" in strategie:
                 note_role = _SCORE_RANG.get(h["tier_garrison"], 0)
-                score = (note_role * 10) + (gen * 80) + (30 if pas["vers"] == 4.0 else 0) - (cout / 20.0)
+                score = (
+                    (note_role * 10)
+                    + (gen * 80)
+                    + (30 if pas["vers"] == 4.0 else 0)
+                    - (cout / 20.0)
+                )
             elif "Bear" in strategie:
                 note_role = _SCORE_RANG.get(h["tier_bear"], 0)
                 bonus_4s = 300 if (h["tier_bear"] == "S+" and et < 4.0) else -200
@@ -339,7 +738,13 @@ def construire_tableau_bord_heros(
                 )
                 bonus_f2p = 120 if "F2P" in h["source"] else 0
                 bonus_seuil = 50 if pas["vers"] in {3.0, 4.0} else 0
-                score = (best_tier * 8) + (gen * 75) + bonus_f2p + bonus_seuil - (cout / 15.0)
+                score = (
+                    (best_tier * 8)
+                    + (gen * 75)
+                    + bonus_f2p
+                    + bonus_seuil
+                    - (cout / 15.0)
+                )
 
             candidats.append((score, idx, h, pas))
 
@@ -367,22 +772,24 @@ def construire_tableau_bord_heros(
                 sim_actifs[best_idx]["eclats_specifiques"] -= spec_pris
 
         sim_actifs[best_idx]["etoiles"] = pas["vers"]
-        etapes.append({
-            "hero_id": best_h["id"],
-            "hero": best_h["nom"],
-            "gen": best_h["gen"],
-            "classe": best_h["classe"],
-            "rarete": best_h["rarete"],
-            "est_mythique": best_h["est_mythique"],
-            "de": pas["de"],
-            "vers": pas["vers"],
-            "cout_eclats": cout_req,
-            "spec_pris": spec_pris,
-            "gen_requis": gen_requis,
-            "faisable": faisable,
-            "manque": manque,
-            "debloque": pas["debloque"],
-        })
+        etapes.append(
+            {
+                "hero_id": best_h["id"],
+                "hero": best_h["nom"],
+                "gen": best_h["gen"],
+                "classe": best_h["classe"],
+                "rarete": best_h["rarete"],
+                "est_mythique": best_h["est_mythique"],
+                "de": pas["de"],
+                "vers": pas["vers"],
+                "cout_eclats": cout_req,
+                "spec_pris": spec_pris,
+                "gen_requis": gen_requis,
+                "faisable": faisable,
+                "manque": manque,
+                "debloque": pas["debloque"],
+            }
+        )
 
     return {
         "fiches": fiches,
@@ -391,6 +798,7 @@ def construire_tableau_bord_heros(
         "etapes": etapes,
         "premiere_etape": etapes[0] if etapes else None,
     }
+
 
 def calculer_formations_tactiques(
     heros_qs=None,
@@ -457,6 +865,7 @@ def simuler_plan_heros(
 ) -> list[dict]:
     """Compatibilité avec le tableau de bord : retourne la liste des étapes de montée d'étoiles."""
     if isinstance(heros_data, list):
+
         class _HeroObj:
             def __init__(self, d: dict):
                 self.id = d.get("id", 0)
@@ -480,4 +889,3 @@ def simuler_plan_heros(
         masquer_futurs=False,
     )
     return bilan["etapes"]
-

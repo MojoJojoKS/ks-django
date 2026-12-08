@@ -20,7 +20,11 @@ from apps.events.models import BoutiqueEvenement, EvenementBoutiqueModele
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
-from apps.events.models import EvenementBoutiqueModele, ProgrammationEvenementAlliance,EvenementAlliance
+from apps.events.models import (
+    EvenementBoutiqueModele,
+    ProgrammationEvenementAlliance,
+    EvenementAlliance,
+)
 from .models import InventaireItem
 
 from apps.alliance.models import (
@@ -53,7 +57,10 @@ def mon_inventaire(request):
             noms_monnaies.append(b.nom_monnaie.strip())
 
     for ev in EvenementBoutiqueModele.objects.filter(actif=True):
-        if ev.monnaie_boutique_nom and ev.monnaie_boutique_nom.strip() not in noms_monnaies:
+        if (
+            ev.monnaie_boutique_nom
+            and ev.monnaie_boutique_nom.strip() not in noms_monnaies
+        ):
             noms_monnaies.append(ev.monnaie_boutique_nom.strip())
 
     for nom_m in noms_monnaies:
@@ -107,7 +114,9 @@ def mon_inventaire(request):
         )
 
     # 3. Lecture finale de tous les items du joueur (les objets ont bien id, item, stock_actuel)
-    items = InventaireItem.objects.filter(joueur=request.user).order_by("categorie", "item")
+    items = InventaireItem.objects.filter(joueur=request.user).order_by(
+        "categorie", "item"
+    )
     monnaies_boutiques = [it for it in items if it.categorie == "Monnaies Boutiques"]
 
     par_categorie = {}
@@ -128,7 +137,9 @@ def mon_inventaire(request):
             "types_events_choices": ProgrammationEvenementAlliance.TYPES_EVENTS,
             "events_programmes_r4": ProgrammationEvenementAlliance.objects.all(),
             "boutiques_r4": EvenementBoutiqueModele.objects.all(),
-            "events_alliance_r4": EvenementAlliance.objects.order_by("-date_event")[:10],
+            "events_alliance_r4": EvenementAlliance.objects.order_by("-date_event")[
+                :10
+            ],
         },
     )
 
@@ -138,13 +149,21 @@ def _est_officier(user):
 
 
 def _estimer_puissance_membre(membre):
-    pwr_bat = sum((b.niveau_actuel * 85000) + (b.niveau_truegold * 450000) for b in membre.batiments.all())
+    pwr_bat = sum(
+        (b.niveau_actuel * 85000) + (b.niveau_truegold * 450000)
+        for b in membre.batiments.all()
+    )
     pwr_trp = 0
     soldats = 0
     for t in membre.troupes.all():
         pwr_trp += t.effectif_total * MULTIPLICATEURS_TIER.get(t.tier_actuel, 55)
         soldats += t.effectif_total
-    pwr_heros = sum(int((h.niveau * 12000) + (h.etoiles * 280000) + (h.equipement_exclusif * 160000)) for h in membre.heros.filter(actif=True))
+    pwr_heros = sum(
+        int(
+            (h.niveau * 12000) + (h.etoiles * 280000) + (h.equipement_exclusif * 160000)
+        )
+        for h in membre.heros.filter(actif=True)
+    )
     return pwr_bat + pwr_trp + pwr_heros, soldats
 
 
@@ -159,14 +178,18 @@ def sauvegarder_inventaire_et_profil(request):
     user.ratio_cavalerie = int(request.POST.get("ratio_cavalerie") or 20)
     user.ratio_archers = int(request.POST.get("ratio_archers") or 30)
     if "mightpulse_api_key" in request.POST:
-        request.user.mightpulse_api_key = request.POST.get("mightpulse_api_key", "").strip()
+        request.user.mightpulse_api_key = request.POST.get(
+            "mightpulse_api_key", ""
+        ).strip()
 
     user.save()
 
     for key, val in request.POST.items():
         if key.startswith("stock_"):
             item_id = int(key.replace("stock_", ""))
-            InventaireItem.objects.filter(id=item_id, joueur=user).update(stock_actuel=max(0, int(val or 0)))
+            InventaireItem.objects.filter(id=item_id, joueur=user).update(
+                stock_actuel=max(0, int(val or 0))
+            )
 
     return redirect("accounts:inventaire")
 
@@ -177,7 +200,9 @@ def vue_officier_alliance(request):
     if not _est_officier(request.user):
         raise PermissionDenied("Accès réservé aux officiers R4 et R5 de l'alliance.")
 
-    membres = MembreAlliance.objects.filter(is_active=True).prefetch_related("batiments", "troupes", "heros", "inventaire_items")
+    membres = MembreAlliance.objects.filter(is_active=True).prefetch_related(
+        "batiments", "troupes", "heros", "inventaire_items"
+    )
 
     roster_data = []
     tot_puissance = 0
@@ -192,22 +217,27 @@ def vue_officier_alliance(request):
         eclats_or = inv_map.get("Éclats Héros Mythique (Or)", 0)
         visions = inv_map.get("Visions d'Artisan (Artisan's Vision)", 0)
 
-        troupes_detail = " / ".join(f"{t.classe[:3]} {t.tier_actuel} ({t.effectif_total // 1000}k)" for t in m.troupes.all())
+        troupes_detail = " / ".join(
+            f"{t.classe[:3]} {t.tier_actuel} ({t.effectif_total // 1000}k)"
+            for t in m.troupes.all()
+        )
 
         tot_puissance += pwr
         tot_soldats += soldats
         tot_truegold += tg
 
-        roster_data.append({
-            "membre": m,
-            "puissance": pwr,
-            "soldats": soldats,
-            "troupes_detail": troupes_detail,
-            "truegold": tg,
-            "acc_univ_h": acc_univ // 60,
-            "eclats_or": eclats_or,
-            "visions": visions,
-        })
+        roster_data.append(
+            {
+                "membre": m,
+                "puissance": pwr,
+                "soldats": soldats,
+                "troupes_detail": troupes_detail,
+                "truegold": tg,
+                "acc_univ_h": acc_univ // 60,
+                "eclats_or": eclats_or,
+                "visions": visions,
+            }
+        )
 
     roster_data.sort(key=lambda x: x["puissance"], reverse=True)
 
@@ -249,9 +279,13 @@ def creer_membre_rapide(request):
                 tag_alliance=request.user.tag_alliance,
                 niveau_tc=niveau_tc,
             )
-            messages.success(request, f"Compte créé pour {pseudo or game_id} (ID: {game_id}).")
+            messages.success(
+                request, f"Compte créé pour {pseudo or game_id} (ID: {game_id})."
+            )
 
     return redirect("accounts:officier")
+
+
 def _format_fr(valeur):
     return f"{int(valeur):,}".replace(",", " ")
 
@@ -263,12 +297,16 @@ def mon_profil_exploits(request):
 
     # Sauvegarde du type de routine et de l'âge du serveur depuis la page Profil / Compte
     if request.method == "POST" and "action_routine" in request.POST:
-        nouveau_mode = request.POST.get("mode_routine_defaut", "STANDARD").strip().upper()
+        nouveau_mode = (
+            request.POST.get("mode_routine_defaut", "STANDARD").strip().upper()
+        )
         modes_valides = dict(RoutineQuotidienneJoueur.MODES_CHOICES).keys()
 
         if nouveau_mode in modes_valides:
             pref_routine.mode_routine_defaut = nouveau_mode
-            pref_routine.age_serveur = max(1, int(request.POST.get("age_serveur") or pref_routine.age_serveur))
+            pref_routine.age_serveur = max(
+                1, int(request.POST.get("age_serveur") or pref_routine.age_serveur)
+            )
             pref_routine.save(update_fields=["mode_routine_defaut", "age_serveur"])
 
             # Synchronise immédiatement la routine du jour (UTC) pour le dashboard
@@ -278,29 +316,32 @@ def mon_profil_exploits(request):
                 date_utc=date_utc,
                 defaults={"mode_routine": nouveau_mode},
             )
-            messages.success(request, "✅ Préférence de routine quotidienne enregistrée !")
+            messages.success(
+                request, "✅ Préférence de routine quotidienne enregistrée !"
+            )
         return redirect("accounts:profil")
 
     # ... votre code existant (action_cle_api, fiche, exploits, context) ...
-
-    
-
 
     fiche = getattr(user, "fiche_roster", None)
     medailles_exploits = []
 
     if fiche:
         pwr_actuelle, soldats_actuels = _puissance_et_soldats_joueur(fiche)
-        participations = fiche.participations_alliance.select_related("evenement").order_by("-evenement__date_event")
+        participations = fiche.participations_alliance.select_related(
+            "evenement"
+        ).order_by("-evenement__date_event")
         releves = list(fiche.releves_puissance.all()[:7])
         for attr in fiche.medailles_recues.select_related("medaille", "attribue_par"):
             desc = attr.motif if attr.motif else attr.medaille.description
-            medailles_exploits.append({
-                "icone": attr.medaille.icone,
-                "titre": attr.medaille.titre,
-                "description": f"{desc} ({attr.date_attribution.strftime('%d/%m/%Y')})",
-                "debloque": True,
-            })
+            medailles_exploits.append(
+                {
+                    "icone": attr.medaille.icone,
+                    "titre": attr.medaille.titre,
+                    "description": f"{desc} ({attr.date_attribution.strftime('%d/%m/%Y')})",
+                    "debloque": True,
+                }
+            )
     else:
         pwr_actuelle, soldats_actuels = int(getattr(user, "puissance", 0) or 0), 0
         participations = []
@@ -314,13 +355,13 @@ def mon_profil_exploits(request):
         default=0,
     )
 
-
     exploits = medailles_exploits + [
         {
             "icone": "🏰",
             "titre": "Bastion Élite (TC 30+)",
             "description": f"Niveau actuel : {user.niveau_tc}",
-            "debloque": "30" in str(user.niveau_tc) or "TG" in str(user.niveau_tc).upper(),
+            "debloque": "30" in str(user.niveau_tc)
+            or "TG" in str(user.niveau_tc).upper(),
         },
         {
             "icone": "⚔️",
@@ -365,6 +406,7 @@ def mon_profil_exploits(request):
     }
     return render(request, "accounts/profil.html", context)
 
+
 @login_required
 def vue_officier_alliance(request):
     """Quartier Général R4/R5 : Roster complet (avec/sans compte), Entrées/Départs, Puissance & Présences."""
@@ -386,7 +428,9 @@ def vue_officier_alliance(request):
                         "pseudo_jeu": pseudo,
                         "role_alliance": request.POST.get("role_alliance", "R2"),
                         "niveau_tc": request.POST.get("niveau_tc", "TC 30").strip(),
-                        "puissance_manuelle": max(0, int(request.POST.get("puissance_manuelle") or 0)),
+                        "puissance_manuelle": max(
+                            0, int(request.POST.get("puissance_manuelle") or 0)
+                        ),
                         "actif_dans_alliance": True,
                         "notes_r4": f"Entrée le {timezone.localdate().strftime('%d/%m/%Y')}",
                     },
@@ -408,10 +452,15 @@ def vue_officier_alliance(request):
             joueur.actif_dans_alliance = not joueur.actif_dans_alliance
             if joueur.actif_dans_alliance:
                 joueur.notes_r4 = motif or f"Réintégré le {date_str}"
-                messages.success(request, f"🟢 {joueur.pseudo_jeu} est de nouveau actif dans l'alliance.")
+                messages.success(
+                    request,
+                    f"🟢 {joueur.pseudo_jeu} est de nouveau actif dans l'alliance.",
+                )
             else:
                 joueur.notes_r4 = motif or f"Départ le {date_str}"
-                messages.info(request, f"🔴 Départ enregistré pour {joueur.pseudo_jeu}.")
+                messages.info(
+                    request, f"🔴 Départ enregistré pour {joueur.pseudo_jeu}."
+                )
             joueur.save(update_fields=["actif_dans_alliance", "notes_r4"])
             return redirect("accounts:officier")
 
@@ -428,11 +477,16 @@ def vue_officier_alliance(request):
                     cree_par=request.user,
                 )
                 actifs = JoueurAlliance.objects.filter(actif_dans_alliance=True)
-                ParticipationMembre.objects.bulk_create([
-                    ParticipationMembre(evenement=ev, joueur=j, statut="ABSENT")
-                    for j in actifs
-                ])
-                messages.success(request, f"📋 Feuille de présence créée pour « {titre} » ({actifs.count()} joueurs).")
+                ParticipationMembre.objects.bulk_create(
+                    [
+                        ParticipationMembre(evenement=ev, joueur=j, statut="ABSENT")
+                        for j in actifs
+                    ]
+                )
+                messages.success(
+                    request,
+                    f"📋 Feuille de présence créée pour « {titre} » ({actifs.count()} joueurs).",
+                )
                 return redirect(f"{request.path}?event_id={ev.id}#participations")
 
         # 4. Sauvegarder les présences & scores d'un événement
@@ -448,14 +502,19 @@ def vue_officier_alliance(request):
                     part.score_degats = max(0, int(score or 0))
                 part.commentaire = rem.strip()
                 part.save()
-            messages.success(request, f"💾 Participations enregistrées pour « {ev.titre} ».")
+            messages.success(
+                request, f"💾 Participations enregistrées pour « {ev.titre} »."
+            )
             return redirect(f"{request.path}?event_id={ev.id}#participations")
 
         # 5. Promouvoir ou rétrograder un joueur (R1 / R2 / R3)
         if action == "changer_grade_joueur":
             joueur = get_object_or_404(JoueurAlliance, id=request.POST.get("joueur_id"))
             nouveau_grade = request.POST.get("nouveau_grade", "").upper()
-            if nouveau_grade in ("R1", "R2", "R3", "R4", "R5") and joueur.role_alliance != nouveau_grade:
+            if (
+                nouveau_grade in ("R1", "R2", "R3", "R4", "R5")
+                and joueur.role_alliance != nouveau_grade
+            ):
                 ancien_grade = joueur.role_alliance
                 joueur.role_alliance = nouveau_grade
                 joueur.save(update_fields=["role_alliance"])
@@ -467,7 +526,6 @@ def vue_officier_alliance(request):
                     f"🎖 Grade mis à jour pour {joueur.pseudo_jeu} : {ancien_grade} → {nouveau_grade}.",
                 )
             return redirect("accounts:officier")
-
 
     # --- SYNCHRONISATION & LECTURE DU ROSTER ---
     # S'assure que tout compte existant a bien sa fiche JoueurAlliance
@@ -501,10 +559,16 @@ def vue_officier_alliance(request):
         .order_by("pseudo_jeu")
     )
 
-    events_alliance = EvenementAlliance.objects.all().prefetch_related("participations", "participations__joueur")
+    events_alliance = EvenementAlliance.objects.all().prefetch_related(
+        "participations", "participations__joueur"
+    )
     total_events = events_alliance.count()
     event_id = request.GET.get("event_id")
-    event_actif = events_alliance.filter(id=event_id).first() if event_id else events_alliance.first()
+    event_actif = (
+        events_alliance.filter(id=event_id).first()
+        if event_id
+        else events_alliance.first()
+    )
 
     roster_data = []
     tot_puissance = 0
@@ -548,25 +612,27 @@ def vue_officier_alliance(request):
         nb_pres = j.participations_alliance.filter(statut="PRESENT").count()
         taux_presence = int((nb_pres / total_events) * 100) if total_events > 0 else 100
 
-        roster_data.append({
-            "joueur": j,
-            "a_un_compte": u is not None,
-            "puissance": pwr,
-            "delta_pwr": delta_pwr,
-            "soldats": soldats,
-            "troupes_detail": troupes_detail,
-            "truegold": tg,
-            "acc_univ_h": acc_univ_h,
-            "eclats_or": eclats_or,
-            "visions": visions,
-            "nb_pres": nb_pres,
-            "total_events": total_events,
-            "taux_presence": taux_presence,
-        })
+        roster_data.append(
+            {
+                "joueur": j,
+                "a_un_compte": u is not None,
+                "puissance": pwr,
+                "delta_pwr": delta_pwr,
+                "soldats": soldats,
+                "troupes_detail": troupes_detail,
+                "truegold": tg,
+                "acc_univ_h": acc_univ_h,
+                "eclats_or": eclats_or,
+                "visions": visions,
+                "nb_pres": nb_pres,
+                "total_events": total_events,
+                "taux_presence": taux_presence,
+            }
+        )
 
     roster_data.sort(key=lambda x: x["puissance"], reverse=True)
 
-        # --- CALCUL DES RECOMMANDATIONS DE GRADE (R2 <-> R3) ---
+    # --- CALCUL DES RECOMMANDATIONS DE GRADE (R2 <-> R3) ---
     puissances_triees = [r["puissance"] for r in roster_data if r["puissance"] > 0]
     if puissances_triees:
         # Seuil R3 = Top 35% de l'alliance ; Seuil maintien = Médiane (Top 50%)
@@ -596,7 +662,9 @@ def vue_officier_alliance(request):
                 "code": "R1_INFO",
                 "label": "⏳ Essai / Blâme / Inactif",
                 "raison": row["joueur"].notes_r4 or "En observation",
-                "cible": "R2" if (total_events > 0 and taux >= 60) or delta > 0 else None,
+                "cible": "R2"
+                if (total_events > 0 and taux >= 60) or delta > 0
+                else None,
             }
         elif grade == "R2":
             if total_events >= 3 and taux == 0 and delta <= 0:
@@ -606,9 +674,9 @@ def vue_officier_alliance(request):
                     "raison": "0% présence & aucune hausse",
                     "cible": "R1",
                 }
-            elif (total_events > 0 and taux >= 75 and pwr >= seuil_puissance_maintien) or (
-                pwr >= seuil_puissance_r3 and (total_events == 0 or taux >= 60)
-            ):
+            elif (
+                total_events > 0 and taux >= 75 and pwr >= seuil_puissance_maintien
+            ) or (pwr >= seuil_puissance_r3 and (total_events == 0 or taux >= 60)):
                 motif = (
                     f"Assiduité {taux}% + {pwr / 1_000_000:.1f}M"
                     if total_events > 0
@@ -635,7 +703,9 @@ def vue_officier_alliance(request):
                     "raison": "0% présence aux events",
                     "cible": "R1",
                 }
-            elif (total_events >= 2 and taux < 50) or (pwr < seuil_puissance_maintien and delta <= 0):
+            elif (total_events >= 2 and taux < 50) or (
+                pwr < seuil_puissance_maintien and delta <= 0
+            ):
                 motif = (
                     f"Présence faible ({taux}%)"
                     if (total_events >= 2 and taux < 50)
@@ -651,7 +721,9 @@ def vue_officier_alliance(request):
                 row["conseil_grade"] = {
                     "code": "MAINTENIR",
                     "label": "✓ Maintenir R3",
-                    "raison": f"Assiduité {taux}%" if total_events > 0 else "Puissance solide",
+                    "raison": f"Assiduité {taux}%"
+                    if total_events > 0
+                    else "Puissance solide",
                     "cible": None,
                 }
 
@@ -669,7 +741,11 @@ def vue_officier_alliance(request):
             "tot_truegold": tot_truegold,
             "events_alliance": events_alliance[:15],
             "event_actif": event_actif,
-            "participations_actives": event_actif.participations.select_related("joueur") if event_actif else [],
+            "participations_actives": event_actif.participations.select_related(
+                "joueur"
+            )
+            if event_actif
+            else [],
             "types_event_alliance": EvenementAlliance.TYPES_CHOICES,
         },
     )

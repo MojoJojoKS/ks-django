@@ -6,28 +6,63 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('progression', '0007_routinequotidiennejoueur'),
+        ("progression", "0007_routinequotidiennejoueur"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='EtatAcademieJoueur',
+            name="EtatAcademieJoueur",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('niveau_academie', models.PositiveIntegerField(default=25)),
-                ('bonus_vitesse_pct', models.FloatField(default=110.0)),
-                ('angle_recherche', models.CharField(choices=[('CROISSANCE_VITESSE', '🚀 Croissance & Vitesse (Rush Académie / Construction)'), ('EQUILIBRE', '⚖️ Équilibré (Vitesse + Économie + Combat)'), ('COMBAT_RALLYE', '⚔️ Combat & Rallye (Capacité Marche, Létalité & Santé)'), ('ECONOMIE_RECOLTE', '🌾 Économie & Récolte (Or & Ressources)')], default='CROISSANCE_VITESSE', max_length=30)),
-                ('arbres_cibles_json', models.JSONField(blank=True, default=list)),
-                ('prio_vitesse_recherche', models.BooleanField(default=True)),
-                ('prio_vitesse_construction', models.BooleanField(default=True)),
-                ('mode_kvk', models.BooleanField(default=False)),
-                ('limiter_par_ressources', models.BooleanField(default=False)),
-                ('auto_prerequis', models.BooleanField(default=True)),
-                ('niveaux_tech_json', models.JSONField(blank=True, default=dict)),
-                ('joueur', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='etat_academie', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("niveau_academie", models.PositiveIntegerField(default=25)),
+                ("bonus_vitesse_pct", models.FloatField(default=110.0)),
+                (
+                    "angle_recherche",
+                    models.CharField(
+                        choices=[
+                            (
+                                "CROISSANCE_VITESSE",
+                                "🚀 Croissance & Vitesse (Rush Académie / Construction)",
+                            ),
+                            ("EQUILIBRE", "⚖️ Équilibré (Vitesse + Économie + Combat)"),
+                            (
+                                "COMBAT_RALLYE",
+                                "⚔️ Combat & Rallye (Capacité Marche, Létalité & Santé)",
+                            ),
+                            (
+                                "ECONOMIE_RECOLTE",
+                                "🌾 Économie & Récolte (Or & Ressources)",
+                            ),
+                        ],
+                        default="CROISSANCE_VITESSE",
+                        max_length=30,
+                    ),
+                ),
+                ("arbres_cibles_json", models.JSONField(blank=True, default=list)),
+                ("prio_vitesse_recherche", models.BooleanField(default=True)),
+                ("prio_vitesse_construction", models.BooleanField(default=True)),
+                ("mode_kvk", models.BooleanField(default=False)),
+                ("limiter_par_ressources", models.BooleanField(default=False)),
+                ("auto_prerequis", models.BooleanField(default=True)),
+                ("niveaux_tech_json", models.JSONField(blank=True, default=dict)),
+                (
+                    "joueur",
+                    models.OneToOneField(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="etat_academie",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
         ),
     ]

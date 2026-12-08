@@ -6,48 +6,93 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0006_alter_configurationserveur_options_and_more'),
+        ("events", "0006_alter_configurationserveur_options_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='EvenementBoutiqueModele',
+            name="EvenementBoutiqueModele",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('slug', models.SlugField(max_length=100, unique=True)),
-                ('nom_en', models.CharField(max_length=150)),
-                ('nom_fr', models.CharField(max_length=150)),
-                ('date_debut', models.DateTimeField(blank=True, null=True)),
-                ('date_fin', models.DateTimeField(blank=True, null=True)),
-                ('duree_jours', models.PositiveSmallIntegerField(default=3)),
-                ('monnaie_boutique_nom', models.CharField(default="Bons d'Alchimie", max_length=100)),
-                ('monnaie_action_nom', models.CharField(default='Breuvages Magiques', max_length=100)),
-                ('actif', models.BooleanField(default=True)),
-                ('config_json', models.JSONField(default=dict)),
-                ('date_import', models.DateTimeField(auto_now=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("slug", models.SlugField(max_length=100, unique=True)),
+                ("nom_en", models.CharField(max_length=150)),
+                ("nom_fr", models.CharField(max_length=150)),
+                ("date_debut", models.DateTimeField(blank=True, null=True)),
+                ("date_fin", models.DateTimeField(blank=True, null=True)),
+                ("duree_jours", models.PositiveSmallIntegerField(default=3)),
+                (
+                    "monnaie_boutique_nom",
+                    models.CharField(default="Bons d'Alchimie", max_length=100),
+                ),
+                (
+                    "monnaie_action_nom",
+                    models.CharField(default="Breuvages Magiques", max_length=100),
+                ),
+                ("actif", models.BooleanField(default=True)),
+                ("config_json", models.JSONField(default=dict)),
+                ("date_import", models.DateTimeField(auto_now=True)),
             ],
             options={
-                'verbose_name': "Modèle d'Événement / Boutique",
-                'verbose_name_plural': "Modèles d'Événements & Boutiques",
-                'ordering': ['-date_debut', 'nom_fr'],
+                "verbose_name": "Modèle d'Événement / Boutique",
+                "verbose_name_plural": "Modèles d'Événements & Boutiques",
+                "ordering": ["-date_debut", "nom_fr"],
             },
         ),
         migrations.CreateModel(
-            name='ProgressionEvenementJoueur',
+            name="ProgressionEvenementJoueur",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('actions_utilisees', models.PositiveIntegerField(default=0, help_text='Ex: Breuvages Magiques utilisés')),
-                ('commandes_terminees', models.PositiveIntegerField(default=0, help_text='Ex: Commandes Atelier terminées')),
-                ('packs_selectionnes_json', models.JSONField(blank=True, default=dict)),
-                ('items_inclus_json', models.JSONField(blank=True, default=list)),
-                ('evenement', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='progressions', to='events.evenementboutiquemodele')),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='events_progress', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "actions_utilisees",
+                    models.PositiveIntegerField(
+                        default=0, help_text="Ex: Breuvages Magiques utilisés"
+                    ),
+                ),
+                (
+                    "commandes_terminees",
+                    models.PositiveIntegerField(
+                        default=0, help_text="Ex: Commandes Atelier terminées"
+                    ),
+                ),
+                ("packs_selectionnes_json", models.JSONField(blank=True, default=dict)),
+                ("items_inclus_json", models.JSONField(blank=True, default=list)),
+                (
+                    "evenement",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="progressions",
+                        to="events.evenementboutiquemodele",
+                    ),
+                ),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="events_progress",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'unique_together': {('joueur', 'evenement')},
+                "unique_together": {("joueur", "evenement")},
             },
         ),
     ]

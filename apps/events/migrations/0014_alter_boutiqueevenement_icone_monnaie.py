@@ -4,15 +4,34 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('events', '0013_alter_boutiqueevenement_options_and_more'),
+        ("events", "0013_alter_boutiqueevenement_options_and_more"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='boutiqueevenement',
-            name='icone_monnaie',
-            field=models.CharField(choices=[('🪙', '🪙 Pièce / Jeton'), ('⚔️', '⚔️ Arène / Combat'), ('🛡️', '🛡️ Alliance / Bouclier'), ('🔮', '🔮 Mystère / Divination'), ('👑', '👑 KvK / Royaume'), ('🎟️', '🎟️ Ticket / Événement'), ('💎', '💎 Gemmes / VIP'), ('🏅', '🏅 Médaille / Championnat'), ('⚙️', '⚙️ Fonderie / Engrenage'), ('🧪', '🧪 Alchimie / Atelier'), ('🏴\u200d☠️', '🏴\u200d☠️ Buccaneer / Trésor'), ('⛵', '⛵ Voyage of Light'), ('🐻', '🐻 Bear Trap'), ('🏰', '🏰 Truegold / Château')], default='🪙', max_length=15, verbose_name='Icône'),
+            model_name="boutiqueevenement",
+            name="icone_monnaie",
+            field=models.CharField(
+                choices=[
+                    ("🪙", "🪙 Pièce / Jeton"),
+                    ("⚔️", "⚔️ Arène / Combat"),
+                    ("🛡️", "🛡️ Alliance / Bouclier"),
+                    ("🔮", "🔮 Mystère / Divination"),
+                    ("👑", "👑 KvK / Royaume"),
+                    ("🎟️", "🎟️ Ticket / Événement"),
+                    ("💎", "💎 Gemmes / VIP"),
+                    ("🏅", "🏅 Médaille / Championnat"),
+                    ("⚙️", "⚙️ Fonderie / Engrenage"),
+                    ("🧪", "🧪 Alchimie / Atelier"),
+                    ("🏴\u200d☠️", "🏴\u200d☠️ Buccaneer / Trésor"),
+                    ("⛵", "⛵ Voyage of Light"),
+                    ("🐻", "🐻 Bear Trap"),
+                    ("🏰", "🏰 Truegold / Château"),
+                ],
+                default="🪙",
+                max_length=15,
+                verbose_name="Icône",
+            ),
         ),
     ]

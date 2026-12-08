@@ -4,27 +4,47 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('alliance', '0006_aliasjoueuralliance'),
+        ("alliance", "0006_aliasjoueuralliance"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='PlanBearTrap',
+            name="PlanBearTrap",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('nom', models.CharField(default='Plan Officiel Bear Trap', max_length=100)),
-                ('largeur_grille', models.PositiveIntegerField(default=44)),
-                ('hauteur_grille', models.PositiveIntegerField(default=44)),
-                ('origine_x', models.IntegerField(default=500, help_text='Coordonnée X en jeu du bord gauche')),
-                ('origine_y', models.IntegerField(default=500, help_text='Coordonnée Y en jeu du bord haut')),
-                ('layout_json', models.JSONField(blank=True, default=dict)),
-                ('modifie_le', models.DateTimeField(auto_now=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "nom",
+                    models.CharField(default="Plan Officiel Bear Trap", max_length=100),
+                ),
+                ("largeur_grille", models.PositiveIntegerField(default=44)),
+                ("hauteur_grille", models.PositiveIntegerField(default=44)),
+                (
+                    "origine_x",
+                    models.IntegerField(
+                        default=500, help_text="Coordonnée X en jeu du bord gauche"
+                    ),
+                ),
+                (
+                    "origine_y",
+                    models.IntegerField(
+                        default=500, help_text="Coordonnée Y en jeu du bord haut"
+                    ),
+                ),
+                ("layout_json", models.JSONField(blank=True, default=dict)),
+                ("modifie_le", models.DateTimeField(auto_now=True)),
             ],
             options={
-                'verbose_name': 'Plan de placement Bear Trap',
-                'verbose_name_plural': 'Plans de placement Bear Trap',
+                "verbose_name": "Plan de placement Bear Trap",
+                "verbose_name_plural": "Plans de placement Bear Trap",
             },
         ),
     ]

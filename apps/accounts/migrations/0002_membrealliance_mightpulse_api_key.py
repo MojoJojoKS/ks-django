@@ -4,15 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('accounts', '0001_initial'),
+        ("accounts", "0001_initial"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='membrealliance',
-            name='mightpulse_api_key',
-            field=models.CharField(blank=True, default='', help_text="Clé API personnelle MightPulse (kss_...) pour synchroniser votre compte sans consommer le quota de l'alliance.", max_length=120),
+            model_name="membrealliance",
+            name="mightpulse_api_key",
+            field=models.CharField(
+                blank=True,
+                default="",
+                help_text="Clé API personnelle MightPulse (kss_...) pour synchroniser votre compte sans consommer le quota de l'alliance.",
+                max_length=120,
+            ),
         ),
     ]

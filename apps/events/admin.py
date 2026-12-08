@@ -26,15 +26,21 @@ from django.utils.dateparse import parse_datetime
 from .models import EvenementBoutiqueModele, ProgressionEvenementJoueur
 
 
-
 # ==============================================================================
 # 1. INLINES POUR LES GABARITS (MODÈLES RÉCURRENTS)
 # ==============================================================================
 
+
 class ModeleTacheDailyDrillInline(admin.TabularInline):
     model = ModeleTacheDailyDrill
     extra = 1
-    fields = ("jour_numero", "libelle", "type_objectif", "valeur_num", "recompense_jetons")
+    fields = (
+        "jour_numero",
+        "libelle",
+        "type_objectif",
+        "valeur_num",
+        "recompense_jetons",
+    )
     ordering = ("jour_numero", "id")
     verbose_name = "Tâche quotidienne (gabarit)"
     verbose_name_plural = "Tâches quotidiennes par jour (Jours 1 à 7)"
@@ -69,27 +75,37 @@ class ModeleEvenementAdmin(admin.ModelAdmin):
         "nb_taches",
         "nb_paliers",
     )
-    list_filter = ("actif", "recurrence_jours", "a_daily_drill", "a_milestones", "a_boutique")
+    list_filter = (
+        "actif",
+        "recurrence_jours",
+        "a_daily_drill",
+        "a_milestones",
+        "a_boutique",
+    )
     search_fields = ("nom", "description")
     list_editable = ("prochaine_date_debut", "actif")
     actions = ["deployer_pour_tous_les_membres"]
 
     fieldsets = (
-        ("Informations générales", {
-            "fields": ("nom", "description", "actif")
-        }),
-        ("Planification & Récurrence", {
-            "fields": ("duree_jours", "recurrence_jours", "prochaine_date_debut"),
-            "description": "Définissez l'intervalle en jours (ex: 28 pour Strongest Governor)."
-        }),
-        ("Mécaniques actives de l'événement", {
-            "fields": (
-                ("a_daily_drill", "a_milestones"),
-                ("a_progression_continue", "nom_jeton_progression"),
-                ("a_boutique", "nom_monnaie_boutique"),
-                "a_grille",
-            )
-        }),
+        ("Informations générales", {"fields": ("nom", "description", "actif")}),
+        (
+            "Planification & Récurrence",
+            {
+                "fields": ("duree_jours", "recurrence_jours", "prochaine_date_debut"),
+                "description": "Définissez l'intervalle en jours (ex: 28 pour Strongest Governor).",
+            },
+        ),
+        (
+            "Mécaniques actives de l'événement",
+            {
+                "fields": (
+                    ("a_daily_drill", "a_milestones"),
+                    ("a_progression_continue", "nom_jeton_progression"),
+                    ("a_boutique", "nom_monnaie_boutique"),
+                    "a_grille",
+                )
+            },
+        ),
     )
 
     inlines = [
@@ -126,6 +142,7 @@ class ModeleEvenementAdmin(admin.ModelAdmin):
 # ==============================================================================
 # 2. ADMINISTRATION DES INSTANCES JOUEURS (SUIVI INDIVIDUEL)
 # ==============================================================================
+
 
 class TacheDailyDrillInline(admin.TabularInline):
     model = TacheDailyDrill
@@ -172,7 +189,9 @@ class EvenementAdmin(admin.ModelAdmin):
 
 
 class ImportEvenementJsonForm(forms.Form):
-    fichier_json = forms.FileField(label="Fichier JSON de l'événement (ex: brewmaster_stall.json)")
+    fichier_json = forms.FileField(
+        label="Fichier JSON de l'événement (ex: brewmaster_stall.json)"
+    )
     monnaie_boutique_nom = forms.CharField(
         label="Nom de la monnaie de boutique",
         initial="Bons d'Alchimie",
@@ -182,7 +201,14 @@ class ImportEvenementJsonForm(forms.Form):
 
 @admin.register(EvenementBoutiqueModele)
 class EvenementBoutiqueModeleAdmin(admin.ModelAdmin):
-    list_display = ("nom_fr", "slug", "date_debut", "date_fin", "monnaie_boutique_nom", "actif")
+    list_display = (
+        "nom_fr",
+        "slug",
+        "date_debut",
+        "date_fin",
+        "monnaie_boutique_nom",
+        "actif",
+    )
     list_filter = ("actif",)
     search_fields = ("nom_fr", "nom_en", "slug")
     change_list_template = "admin/events/evenement_changelist.html"
@@ -190,7 +216,11 @@ class EvenementBoutiqueModeleAdmin(admin.ModelAdmin):
     def get_urls(self):
         urls = super().get_urls()
         custom = [
-            path("import-json/", self.admin_site.admin_view(self.importer_json_view), name="import_event_json"),
+            path(
+                "import-json/",
+                self.admin_site.admin_view(self.importer_json_view),
+                name="import_event_json",
+            ),
         ]
         return custom + urls
 
@@ -199,10 +229,14 @@ class EvenementBoutiqueModeleAdmin(admin.ModelAdmin):
             form = ImportEvenementJsonForm(request.POST, request.FILES)
             if form.is_valid():
                 try:
-                    data = json.loads(form.cleaned_data["fichier_json"].read().decode("utf-8"))
+                    data = json.loads(
+                        form.cleaned_data["fichier_json"].read().decode("utf-8")
+                    )
                     meta = data.get("_meta", {})
                     slug = meta.get("slug") or meta.get("event", "event").lower()
-                    explore_fr = (meta.get("exploreName") or {}).get("FR", "Actions utilisées")
+                    explore_fr = (meta.get("exploreName") or {}).get(
+                        "FR", "Actions utilisées"
+                    )
                     monnaie_boutique = form.cleaned_data["monnaie_boutique_nom"].strip()
 
                     obj, created = EvenementBoutiqueModele.objects.update_or_create(
@@ -210,8 +244,12 @@ class EvenementBoutiqueModeleAdmin(admin.ModelAdmin):
                         defaults={
                             "nom_en": meta.get("event", slug),
                             "nom_fr": meta.get("event", slug).replace("_", " "),
-                            "date_debut": parse_datetime(meta["startsAt"]) if meta.get("startsAt") else None,
-                            "date_fin": parse_datetime(meta["endsAt"]) if meta.get("endsAt") else None,
+                            "date_debut": parse_datetime(meta["startsAt"])
+                            if meta.get("startsAt")
+                            else None,
+                            "date_fin": parse_datetime(meta["endsAt"])
+                            if meta.get("endsAt")
+                            else None,
                             "duree_jours": int(meta.get("days") or 3),
                             "monnaie_action_nom": explore_fr,
                             "monnaie_boutique_nom": monnaie_boutique,
@@ -220,19 +258,27 @@ class EvenementBoutiqueModeleAdmin(admin.ModelAdmin):
                         },
                     )
                     action_txt = "importé" if created else "mis à jour"
-                    messages.success(request, f"✅ Modèle « {obj.nom_fr} » {action_txt} avec succès !")
+                    messages.success(
+                        request,
+                        f"✅ Modèle « {obj.nom_fr} » {action_txt} avec succès !",
+                    )
                     return redirect("..")
                 except Exception as exc:
                     messages.error(request, f"❌ Erreur de lecture JSON : {exc}")
         else:
             form = ImportEvenementJsonForm()
 
-        return render(request, "admin/events/import_json.html", {"form": form, "title": "Importer un modèle JSON"})
+        return render(
+            request,
+            "admin/events/import_json.html",
+            {"form": form, "title": "Importer un modèle JSON"},
+        )
 
 
 @admin.register(ProgressionEvenementJoueur)
 class ProgressionEvenementJoueurAdmin(admin.ModelAdmin):
     list_display = ("joueur", "evenement", "actions_utilisees", "commandes_terminees")
+
 
 # ==============================================================================
 # 3. GESTIONNAIRE DES BOUTIQUES (MONNAIES & RESSOURCES DISPONIBLES)
@@ -242,6 +288,7 @@ from django.utils.safestring import mark_safe
 
 class BoutonsIconeWidget(forms.TextInput):
     """Affiche une rangée de boutons cliquables pour choisir l'icône de la boutique."""
+
     ICONES = [
         ("🪙", "Pièce"),
         ("⚔️", "Arène"),
@@ -265,7 +312,7 @@ class BoutonsIconeWidget(forms.TextInput):
         boutons_html = []
 
         for emoji, label in self.ICONES:
-            actif = (emoji == val_actuelle)
+            actif = emoji == val_actuelle
             style = (
                 "border: 2px solid #f59e0b; background: #451a03; color: #fde68a;"
                 if actif
@@ -273,10 +320,10 @@ class BoutonsIconeWidget(forms.TextInput):
             )
             boutons_html.append(
                 f'<button type="button" data-emoji="{emoji}" '
-                f'onclick="selectionnerIconeBoutique(this, \'{input_id}\')" '
+                f"onclick=\"selectionnerIconeBoutique(this, '{input_id}')\" "
                 f'style="{style} padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 4px;">'
                 f'<span>{emoji}</span><span style="font-size: 11px;">{label}</span>'
-                f'</button>'
+                f"</button>"
             )
 
         hidden_input = f'<input type="hidden" name="{name}" id="{input_id}" value="{val_actuelle}">'
@@ -299,7 +346,7 @@ class BoutonsIconeWidget(forms.TextInput):
         """
         return mark_safe(
             f'{hidden_input}<div style="display: flex; flex-wrap: wrap; gap: 6px; max-width: 650px;">'
-            f'{"".join(boutons_html)}</div>{script}'
+            f"{''.join(boutons_html)}</div>{script}"
         )
 
 
@@ -310,6 +357,7 @@ class BoutiqueEvenementAdminForm(forms.ModelForm):
         widgets = {
             "icone_monnaie": BoutonsIconeWidget(),
         }
+
 
 class RessourceBoutiqueEvenementInline(admin.TabularInline):
     model = RessourceBoutiqueEvenement
@@ -326,7 +374,6 @@ class RessourceBoutiqueEvenementInline(admin.TabularInline):
         "disponible",
     )
     ordering = ("ordre", "-score_base")
-
 
 
 @admin.register(BoutiqueEvenement)
@@ -351,13 +398,16 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
     inlines = [RessourceBoutiqueEvenementInline]
 
     fieldsets = (
-        ("Configuration de la Boutique & Monnaie", {
-            "fields": (
-                ("ordre", "nom", "actif"),
-                ("nom_monnaie", "icone_monnaie"),
-                "evenement_lie",
-            ),
-        }),
+        (
+            "Configuration de la Boutique & Monnaie",
+            {
+                "fields": (
+                    ("ordre", "nom", "actif"),
+                    ("nom_monnaie", "icone_monnaie"),
+                    "evenement_lie",
+                ),
+            },
+        ),
     )
 
     def changelist_view(self, request, extra_context=None):
@@ -459,29 +509,147 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
 
         # Catalogue complet issu de votre fichier
         catalogue_defaut = [
-            ("Boutique d'Arène", "Jetons d'Arène", "⚔️", [
-                ("Coffres Équipement Mythique Héros", "mythic_gear", 1, 12000, 1, 100, "Toujours (goulot n°1 Mastery & Ascension Rouge)"),
-                ("Mithril (Ascension Red Gear)", "mithril", 1, 10000, 2, 92, "Dès TC 30 + Serveur J40 (paliers Expédition 120/160/200)"),
-                ("Forgehammer (Marteau de Forge)", "hammers", 1, 1500, 10, 80, "Si Coffres Mythiques déjà achetés"),
-            ]),
-            ("Boutique Mystère", "Badges Mystère", "🔮", [
-                ("Visions d'Artisan (-50 %)", "vision", 1, 250, 0, 95, "Uniquement avec étiquette -50 %"),
-                ("Charm Design / Charm Guide (-50 %)", "designs", 1, 150, 0, 90, "Uniquement avec étiquette -50 %"),
-                ("Pet Food / Potions Nutritives (-50 %)", "food", 1, 120, 0, 75, "Uniquement avec étiquette -50 %"),
-            ]),
-            ("Boutique d'Alliance", "Jetons d'Alliance", "🛡️", [
-                ("Téléporteur Avancé (70 %)", "tp_avance", 1, 24000, 2, 94, "Stock de sécurité minimum : 5 à 10 en sac"),
-                ("Accélérateurs 8h (70 %)", "accel", 480, 12000, 5, 85, "À stocker pour les jours de points KvK"),
-                ("Marques de Dressage Avancées", "adv_marks", 1, 8000, 5, 78, "Pour débloquer les paliers de raffinage Familiers"),
-            ]),
-            ("Boutique Championnat / KvK", "Jetons Championnat / KvK", "👑", [
-                ("Charm Secret (Joyau de Charme)", "secrets", 1, 3000, 5, 98, "Indispensable à partir des Charmes Niv. 12+"),
-                ("Visions d'Artisan (Artisan's Vision)", "vision", 1, 1500, 10, 91, "Goulot principal du Governor Gear"),
-                ("Fils Dorés (Gilded Threads)", "threads", 1, 500, 20, 82, "Si vous avez déjà un surplus de Visions d'Artisan"),
-            ]),
+            (
+                "Boutique d'Arène",
+                "Jetons d'Arène",
+                "⚔️",
+                [
+                    (
+                        "Coffres Équipement Mythique Héros",
+                        "mythic_gear",
+                        1,
+                        12000,
+                        1,
+                        100,
+                        "Toujours (goulot n°1 Mastery & Ascension Rouge)",
+                    ),
+                    (
+                        "Mithril (Ascension Red Gear)",
+                        "mithril",
+                        1,
+                        10000,
+                        2,
+                        92,
+                        "Dès TC 30 + Serveur J40 (paliers Expédition 120/160/200)",
+                    ),
+                    (
+                        "Forgehammer (Marteau de Forge)",
+                        "hammers",
+                        1,
+                        1500,
+                        10,
+                        80,
+                        "Si Coffres Mythiques déjà achetés",
+                    ),
+                ],
+            ),
+            (
+                "Boutique Mystère",
+                "Badges Mystère",
+                "🔮",
+                [
+                    (
+                        "Visions d'Artisan (-50 %)",
+                        "vision",
+                        1,
+                        250,
+                        0,
+                        95,
+                        "Uniquement avec étiquette -50 %",
+                    ),
+                    (
+                        "Charm Design / Charm Guide (-50 %)",
+                        "designs",
+                        1,
+                        150,
+                        0,
+                        90,
+                        "Uniquement avec étiquette -50 %",
+                    ),
+                    (
+                        "Pet Food / Potions Nutritives (-50 %)",
+                        "food",
+                        1,
+                        120,
+                        0,
+                        75,
+                        "Uniquement avec étiquette -50 %",
+                    ),
+                ],
+            ),
+            (
+                "Boutique d'Alliance",
+                "Jetons d'Alliance",
+                "🛡️",
+                [
+                    (
+                        "Téléporteur Avancé (70 %)",
+                        "tp_avance",
+                        1,
+                        24000,
+                        2,
+                        94,
+                        "Stock de sécurité minimum : 5 à 10 en sac",
+                    ),
+                    (
+                        "Accélérateurs 8h (70 %)",
+                        "accel",
+                        480,
+                        12000,
+                        5,
+                        85,
+                        "À stocker pour les jours de points KvK",
+                    ),
+                    (
+                        "Marques de Dressage Avancées",
+                        "adv_marks",
+                        1,
+                        8000,
+                        5,
+                        78,
+                        "Pour débloquer les paliers de raffinage Familiers",
+                    ),
+                ],
+            ),
+            (
+                "Boutique Championnat / KvK",
+                "Jetons Championnat / KvK",
+                "👑",
+                [
+                    (
+                        "Charm Secret (Joyau de Charme)",
+                        "secrets",
+                        1,
+                        3000,
+                        5,
+                        98,
+                        "Indispensable à partir des Charmes Niv. 12+",
+                    ),
+                    (
+                        "Visions d'Artisan (Artisan's Vision)",
+                        "vision",
+                        1,
+                        1500,
+                        10,
+                        91,
+                        "Goulot principal du Governor Gear",
+                    ),
+                    (
+                        "Fils Dorés (Gilded Threads)",
+                        "threads",
+                        1,
+                        500,
+                        20,
+                        82,
+                        "Si vous avez déjà un surplus de Visions d'Artisan",
+                    ),
+                ],
+            ),
         ]
 
-        for idx_b, (nom_b, monnaie, icone, offres) in enumerate(catalogue_defaut, start=creees + 1):
+        for idx_b, (nom_b, monnaie, icone, offres) in enumerate(
+            catalogue_defaut, start=creees + 1
+        ):
             boutique, created = BoutiqueEvenement.objects.get_or_create(
                 nom=nom_b,
                 defaults={
@@ -494,7 +662,9 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
             if created:
                 creees += 1
 
-            for idx_r, (item_nom, cle, qte, prix, lim, score, cond) in enumerate(offres, start=1):
+            for idx_r, (item_nom, cle, qte, prix, lim, score, cond) in enumerate(
+                offres, start=1
+            ):
                 RessourceBoutiqueEvenement.objects.get_or_create(
                     boutique=boutique,
                     nom_ressource=item_nom,
@@ -528,7 +698,9 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
             form = ImportBoutiquesJsonForm(request.POST, request.FILES)
             if form.is_valid():
                 try:
-                    raw_data = json.loads(form.cleaned_data["fichier_json"].read().decode("utf-8"))
+                    raw_data = json.loads(
+                        form.cleaned_data["fichier_json"].read().decode("utf-8")
+                    )
                     remplacer = form.cleaned_data["remplacer_ressources"]
 
                     if isinstance(raw_data, dict) and "boutiques" in raw_data:
@@ -538,7 +710,9 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
                     elif isinstance(raw_data, dict) and "nom" in raw_data:
                         liste_boutiques = [raw_data]
                     else:
-                        raise ValueError("Structure JSON invalide : clé 'boutiques' attendue.")
+                        raise ValueError(
+                            "Structure JSON invalide : clé 'boutiques' attendue."
+                        )
 
                     nb_boutiques = 0
                     nb_ressources = 0
@@ -548,8 +722,12 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
                         boutique, _ = BoutiqueEvenement.objects.update_or_create(
                             nom=nom_b,
                             defaults={
-                                "nom_monnaie": str(b_data.get("nom_monnaie") or "Jetons").strip(),
-                                "icone_monnaie": str(b_data.get("icone_monnaie") or "🪙").strip(),
+                                "nom_monnaie": str(
+                                    b_data.get("nom_monnaie") or "Jetons"
+                                ).strip(),
+                                "icone_monnaie": str(
+                                    b_data.get("icone_monnaie") or "🪙"
+                                ).strip(),
                                 "ordre": int(b_data.get("ordre") or idx_b),
                                 "actif": True,
                             },
@@ -559,19 +737,33 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
                         if remplacer:
                             boutique.ressources.update(disponible=False)
 
-                        for idx_r, r_data in enumerate(b_data.get("ressources", []), start=1):
-                            nom_r = str(r_data.get("nom_ressource") or f"Article #{idx_r}").strip()
+                        for idx_r, r_data in enumerate(
+                            b_data.get("ressources", []), start=1
+                        ):
+                            nom_r = str(
+                                r_data.get("nom_ressource") or f"Article #{idx_r}"
+                            ).strip()
                             RessourceBoutiqueEvenement.objects.update_or_create(
                                 boutique=boutique,
                                 nom_ressource=nom_r,
                                 defaults={
                                     "ordre": int(r_data.get("ordre") or idx_r),
                                     "cle_deficit": str(r_data.get("cle_deficit") or ""),
-                                    "quantite_par_achat": int(r_data.get("quantite_par_achat") or 1),
-                                    "cout_monnaie": int(r_data.get("cout_monnaie") or 100),
-                                    "limite_achat_max": int(r_data.get("limite_achat_max") or 0),
+                                    "quantite_par_achat": int(
+                                        r_data.get("quantite_par_achat") or 1
+                                    ),
+                                    "cout_monnaie": int(
+                                        r_data.get("cout_monnaie") or 100
+                                    ),
+                                    "limite_achat_max": int(
+                                        r_data.get("limite_achat_max") or 0
+                                    ),
                                     "score_base": int(r_data.get("score_base") or 80),
-                                    "condition": str(r_data.get("condition") or r_data.get("note") or ""),
+                                    "condition": str(
+                                        r_data.get("condition")
+                                        or r_data.get("note")
+                                        or ""
+                                    ),
                                     "disponible": True,
                                 },
                             )
@@ -593,6 +785,7 @@ class BoutiqueEvenementAdmin(admin.ModelAdmin):
             {"form": form, "title": "Importer des Boutiques (JSON)"},
         )
 
+
 class ImportBoutiquesJsonForm(forms.Form):
     fichier_json = forms.FileField(
         label="Fichier JSON des boutiques (ex: boutiques_captures.json)",
@@ -603,3 +796,12 @@ class ImportBoutiquesJsonForm(forms.Form):
         required=False,
         initial=False,
     )
+
+
+from .models import CategorieEvenement
+
+
+@admin.register(CategorieEvenement)
+class CategorieEvenementAdmin(admin.ModelAdmin):
+    list_display = ("nom", "code", "duree_defaut", "url_simulateur", "actif", "ordre")
+    list_editable = ("duree_defaut", "url_simulateur", "actif", "ordre")

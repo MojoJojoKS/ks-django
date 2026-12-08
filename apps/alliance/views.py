@@ -71,42 +71,170 @@ BEAR_OCR_TMP_DIR = Path(tempfile.gettempdir()) / "kingshot_bear_ocr"
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
 PRESETS_DEFAUT_R4 = (
-    ("BEAR", "🐻 Bear Trap", "🐻 Bear Trap — Chasse à l'Ours", "BEAR", "", 0, "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).", 1),
-    ("CHAMPIONSHIP", "🏆 Championship", "🏆 Alliance Championship (Inscription & Voies)", "CHAMPIONSHIP", "", 5, "Activez vos buffs (Pets, Marshal, ATK%) AVANT de valider votre inscription (50% Inf / 20% Cav / 30% Arch). Suivez la voie attribuée.", 2),
-    ("SWORDLAND", "⚔️ Swordland", "⚔️ Swordland Showdown", "SWORDLAND", "", 1, "Présence vocale recommandée 15 min avant le début. Priorité aux sanctuaires et téléportations coordonnées.", 3),
-    ("KVK", "👑 KvK", "👑 Kingdom of Power (KvK Prep & Castle)", "KVK", "", 6, "Gardez tous vos accélérateurs, Truegold, Forgehammers et éclats de héros pour les jours correspondants de la semaine KvK.", 4),
-    ("VOYAGE", "⛵ Voyage", "⛵ Voyage of Light", "SPECIAL", "voyage-of-light", 3, "Utilisez le simulateur lié pour optimiser vos itinéraires et vos pièces d'événement.", 5),
-    ("BREW", "🧪 Brew", "🧪 Brew Workshop", "SPECIAL", "brew-workshop", 3, "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.", 6),
-    ("BUCCANEER", "🏴‍☠️ Buccaneer", "🏴‍☠️ Buccaneer Bounty", "SPECIAL", "buccaneer-bounty", 3, "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.", 7),
+    (
+        "BEAR",
+        "🐻 Bear Trap",
+        "🐻 Bear Trap — Chasse à l'Ours",
+        "BEAR",
+        "",
+        0,
+        "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).",
+        1,
+    ),
+    (
+        "CHAMPIONSHIP",
+        "🏆 Championship",
+        "🏆 Alliance Championship (Inscription & Voies)",
+        "CHAMPIONSHIP",
+        "",
+        5,
+        "Activez vos buffs (Pets, Marshal, ATK%) AVANT de valider votre inscription (50% Inf / 20% Cav / 30% Arch). Suivez la voie attribuée.",
+        2,
+    ),
+    (
+        "SWORDLAND",
+        "⚔️ Swordland",
+        "⚔️ Swordland Showdown",
+        "SWORDLAND",
+        "",
+        1,
+        "Présence vocale recommandée 15 min avant le début. Priorité aux sanctuaires et téléportations coordonnées.",
+        3,
+    ),
+    (
+        "KVK",
+        "👑 KvK",
+        "👑 Kingdom of Power (KvK Prep & Castle)",
+        "KVK",
+        "",
+        6,
+        "Gardez tous vos accélérateurs, Truegold, Forgehammers et éclats de héros pour les jours correspondants de la semaine KvK.",
+        4,
+    ),
+    (
+        "VOYAGE",
+        "⛵ Voyage",
+        "⛵ Voyage of Light",
+        "SPECIAL",
+        "voyage-of-light",
+        3,
+        "Utilisez le simulateur lié pour optimiser vos itinéraires et vos pièces d'événement.",
+        5,
+    ),
+    (
+        "BREW",
+        "🧪 Brew",
+        "🧪 Brew Workshop",
+        "SPECIAL",
+        "brew-workshop",
+        3,
+        "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.",
+        6,
+    ),
+    (
+        "BUCCANEER",
+        "🏴‍☠️ Buccaneer",
+        "🏴‍☠️ Buccaneer Bounty",
+        "SPECIAL",
+        "buccaneer-bounty",
+        3,
+        "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.",
+        7,
+    ),
 )
 
 PRESETS_DEFAUT_R4 = (
-    ("BEAR", "🐻 Bear Trap", "🐻 Bear Trap — Chasse à l'Ours", "BEAR", "", 0, "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).", 1),
-    ("CHAMPIONSHIP", "🏆 Championship", "🏆 Alliance Championship (Inscription & Voies)", "CHAMPIONSHIP", "", 5, "Activez vos buffs (Pets, Marshal, ATK%) AVANT de valider votre inscription (50% Inf / 20% Cav / 30% Arch). Suivez la voie attribuée.", 2),
-    ("SWORDLAND", "⚔️ Swordland", "⚔️ Swordland Showdown", "SWORDLAND", "", 1, "Présence vocale recommandée 15 min avant le début. Priorité aux sanctuaires et téléportations coordonnées.", 3),
-    ("KVK", "👑 KvK", "👑 Kingdom of Power (KvK Prep & Castle)", "KVK", "", 6, "Gardez tous vos accélérateurs, Truegold, Forgehammers et éclats de héros pour les jours correspondants de la semaine KvK.", 4),
-    ("VOYAGE", "⛵ Voyage", "⛵ Voyage of Light", "SPECIAL", "voyage-of-light", 3, "Utilisez le simulateur lié pour optimiser vos itinéraires et vos pièces d'événement.", 5),
-    ("BREW", "🧪 Brew", "🧪 Brew Workshop", "SPECIAL", "brew-workshop", 3, "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.", 6),
-    ("BUCCANEER", "🏴‍☠️ Buccaneer", "🏴‍☠️ Buccaneer Bounty", "SPECIAL", "buccaneer-bounty", 3, "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.", 7),
+    (
+        "BEAR",
+        "🐻 Bear Trap",
+        "🐻 Bear Trap — Chasse à l'Ours",
+        "BEAR",
+        "",
+        0,
+        "Ralliements lancés par les R4/R5 uniquement. Rejoignez avec Chen / Yeonwoo / Amadeus en 1er slot (ratio 10/10/80).",
+        1,
+    ),
+    (
+        "CHAMPIONSHIP",
+        "🏆 Championship",
+        "🏆 Alliance Championship (Inscription & Voies)",
+        "CHAMPIONSHIP",
+        "",
+        5,
+        "Activez vos buffs (Pets, Marshal, ATK%) AVANT de valider votre inscription (50% Inf / 20% Cav / 30% Arch). Suivez la voie attribuée.",
+        2,
+    ),
+    (
+        "SWORDLAND",
+        "⚔️ Swordland",
+        "⚔️ Swordland Showdown",
+        "SWORDLAND",
+        "",
+        1,
+        "Présence vocale recommandée 15 min avant le début. Priorité aux sanctuaires et téléportations coordonnées.",
+        3,
+    ),
+    (
+        "KVK",
+        "👑 KvK",
+        "👑 Kingdom of Power (KvK Prep & Castle)",
+        "KVK",
+        "",
+        6,
+        "Gardez tous vos accélérateurs, Truegold, Forgehammers et éclats de héros pour les jours correspondants de la semaine KvK.",
+        4,
+    ),
+    (
+        "VOYAGE",
+        "⛵ Voyage",
+        "⛵ Voyage of Light",
+        "SPECIAL",
+        "voyage-of-light",
+        3,
+        "Utilisez le simulateur lié pour optimiser vos itinéraires et vos pièces d'événement.",
+        5,
+    ),
+    (
+        "BREW",
+        "🧪 Brew",
+        "🧪 Brew Workshop",
+        "SPECIAL",
+        "brew-workshop",
+        3,
+        "Ouvrez le solveur Brew Workshop pour trouver les combinaisons exactes sans gaspiller d'ingrédients.",
+        6,
+    ),
+    (
+        "BUCCANEER",
+        "🏴‍☠️ Buccaneer",
+        "🏴‍☠️ Buccaneer Bounty",
+        "SPECIAL",
+        "buccaneer-bounty",
+        3,
+        "Consultez le simulateur Buccaneer Bounty avant d'ouvrir vos coffres.",
+        7,
+    ),
 )
 
 
 def obtenir_presets_evenements() -> tuple[list[PresetEvenementAlliance], dict]:
     """Charge les modèles rapides depuis la base et initialise ceux par défaut au premier lancement."""
     if not PresetEvenementAlliance.objects.exists():
-        PresetEvenementAlliance.objects.bulk_create([
-            PresetEvenementAlliance(
-                code=c,
-                bouton_label=btn,
-                titre=t,
-                categorie=cat,
-                outil_slug=slug,
-                duree_jours=d,
-                consignes=cons,
-                ordre=o,
-            )
-            for c, btn, t, cat, slug, d, cons, o in PRESETS_DEFAUT_R4
-        ])
+        PresetEvenementAlliance.objects.bulk_create(
+            [
+                PresetEvenementAlliance(
+                    code=c,
+                    bouton_label=btn,
+                    titre=t,
+                    categorie=cat,
+                    outil_slug=slug,
+                    duree_jours=d,
+                    consignes=cons,
+                    ordre=o,
+                )
+                for c, btn, t, cat, slug, d, cons, o in PRESETS_DEFAUT_R4
+            ]
+        )
 
     presets_qs = list(PresetEvenementAlliance.objects.all())
     presets_dict = {
@@ -120,6 +248,7 @@ def obtenir_presets_evenements() -> tuple[list[PresetEvenementAlliance], dict]:
         for p in presets_qs
     }
     return presets_qs, presets_dict
+
 
 def _est_officier(user):
     return user.is_staff or user.is_superuser or user.role_alliance in ("R4", "R5")
@@ -137,14 +266,21 @@ def _normaliser_grade(grade_brut):
 def _puissance_et_soldats_joueur(joueur_roster):
     u = joueur_roster.compte_utilisateur
     if u is not None:
-        pwr_bat = sum((b.niveau_actuel * 85000) + (b.niveau_truegold * 450000) for b in u.batiments.all())
+        pwr_bat = sum(
+            (b.niveau_actuel * 85000) + (b.niveau_truegold * 450000)
+            for b in u.batiments.all()
+        )
         pwr_trp = 0
         soldats = 0
         for t in u.troupes.all():
             pwr_trp += t.effectif_total * MULTIPLICATEURS_TIER.get(t.tier_actuel, 55)
             soldats += t.effectif_total
         pwr_heros = sum(
-            int((h.niveau * 12000) + (h.etoiles * 280000) + (h.equipement_exclusif * 160000))
+            int(
+                (h.niveau * 12000)
+                + (h.etoiles * 280000)
+                + (h.equipement_exclusif * 160000)
+            )
             for h in u.heros.filter(actif=True)
         )
         pwr_calc = pwr_bat + pwr_trp + pwr_heros
@@ -169,11 +305,17 @@ def dashboard_alliance(request):
             "participations_alliance",
         )
     )
-    events_alliance = EvenementAlliance.objects.all().prefetch_related("participations", "participations__joueur")
+    events_alliance = EvenementAlliance.objects.all().prefetch_related(
+        "participations", "participations__joueur"
+    )
     total_events = events_alliance.count()
 
     event_id = request.GET.get("event_id")
-    event_actif = events_alliance.filter(id=event_id).first() if event_id else events_alliance.first()
+    event_actif = (
+        events_alliance.filter(id=event_id).first()
+        if event_id
+        else events_alliance.first()
+    )
 
     suivi_membres = []
     for j in joueurs:
@@ -192,17 +334,19 @@ def dashboard_alliance(request):
         nb_pres = j.participations_alliance.filter(statut="PRESENT").count()
         taux_presence = int((nb_pres / total_events) * 100) if total_events > 0 else 100
 
-        suivi_membres.append({
-            "joueur": j,
-            "utilise_app": j.compte_utilisateur is not None,
-            "puissance": pwr_actuelle,
-            "delta_pwr": delta_pwr,
-            "soldats": soldats_actuels,
-            "delta_trp": delta_trp,
-            "nb_pres": nb_pres,
-            "total_events": total_events,
-            "taux_presence": taux_presence,
-        })
+        suivi_membres.append(
+            {
+                "joueur": j,
+                "utilise_app": j.compte_utilisateur is not None,
+                "puissance": pwr_actuelle,
+                "delta_pwr": delta_pwr,
+                "soldats": soldats_actuels,
+                "delta_trp": delta_trp,
+                "nb_pres": nb_pres,
+                "total_events": total_events,
+                "taux_presence": taux_presence,
+            }
+        )
 
     suivi_membres.sort(key=lambda x: x["puissance"], reverse=True)
 
@@ -213,7 +357,11 @@ def dashboard_alliance(request):
             "suivi_membres": suivi_membres,
             "events_alliance": events_alliance[:15],
             "event_actif": event_actif,
-            "participations_actives": event_actif.participations.select_related("joueur") if event_actif else [],
+            "participations_actives": event_actif.participations.select_related(
+                "joueur"
+            )
+            if event_actif
+            else [],
             "medailles_catalogue": MedailleAlliance.objects.all(),
         },
     )
@@ -229,11 +377,17 @@ def activer_acces_joueur_roster(request, joueur_id):
     joueur = get_object_or_404(JoueurAlliance, id=joueur_id)
 
     if joueur.compte_utilisateur is not None:
-        messages.info(request, f"ℹ️ {joueur.pseudo_jeu} possède déjà un accès actif (ID : {joueur.game_id}).")
+        messages.info(
+            request,
+            f"ℹ️ {joueur.pseudo_jeu} possède déjà un accès actif (ID : {joueur.game_id}).",
+        )
         return redirect("alliance:dashboard")
 
     if not joueur.game_id:
-        messages.error(request, f"⚠️ Impossible de créer un accès pour {joueur.pseudo_jeu} : aucun Game ID renseigné.")
+        messages.error(
+            request,
+            f"⚠️ Impossible de créer un accès pour {joueur.pseudo_jeu} : aucun Game ID renseigné.",
+        )
         return redirect("alliance:dashboard")
 
     mdp_genere = f"KS-{secrets.randbelow(900000) + 100000}"
@@ -242,7 +396,10 @@ def activer_acces_joueur_roster(request, joueur_id):
     if compte_existant:
         joueur.compte_utilisateur = compte_existant
         joueur.save(update_fields=["compte_utilisateur"])
-        messages.success(request, f"✅ Compte existant relié pour {joueur.pseudo_jeu} (ID : {joueur.game_id}).")
+        messages.success(
+            request,
+            f"✅ Compte existant relié pour {joueur.pseudo_jeu} (ID : {joueur.game_id}).",
+        )
         return redirect("alliance:dashboard")
 
     nouveau_compte = MembreAlliance.objects.create_user(
@@ -262,6 +419,7 @@ def activer_acces_joueur_roster(request, joueur_id):
     )
     return redirect("alliance:dashboard")
 
+
 @login_required
 @require_POST
 def reinitialiser_mdp_joueur(request, joueur_id):
@@ -273,7 +431,9 @@ def reinitialiser_mdp_joueur(request, joueur_id):
     compte = joueur.compte_utilisateur
 
     if compte is None:
-        messages.error(request, f"⚠️ {joueur.pseudo_jeu} n'a pas encore de compte actif.")
+        messages.error(
+            request, f"⚠️ {joueur.pseudo_jeu} n'a pas encore de compte actif."
+        )
         return redirect("alliance:dashboard")
 
     nouveau_mdp = f"KS-{secrets.randbelow(900000) + 100000}"
@@ -285,8 +445,6 @@ def reinitialiser_mdp_joueur(request, joueur_id):
         f"🔄 Mot de passe réinitialisé pour {joueur.pseudo_jeu} — Identifiant (Game ID) : {compte.game_id} | Nouveau mot de passe : {nouveau_mdp}",
     )
     return redirect("alliance:dashboard")
-
-
 
 
 @login_required
@@ -306,8 +464,14 @@ def ajouter_membre_roster_sans_compte(request):
         ids_ou_pseudos_presents = set()
 
         for row in lecteur:
-            row_clean = {str(k).strip().lower(): str(v or "").replace("\xa0", " ").strip() for k, v in row.items() if k}
-            pseudo = row_clean.get("name") or row_clean.get("nom") or row_clean.get("pseudo")
+            row_clean = {
+                str(k).strip().lower(): str(v or "").replace("\xa0", " ").strip()
+                for k, v in row.items()
+                if k
+            }
+            pseudo = (
+                row_clean.get("name") or row_clean.get("nom") or row_clean.get("pseudo")
+            )
             if not pseudo:
                 continue
 
@@ -341,7 +505,6 @@ def ajouter_membre_roster_sans_compte(request):
                 or "TC 30"
             )
 
-
             defaults_data = {
                 "pseudo_jeu": pseudo,
                 "role_alliance": grade,
@@ -352,7 +515,10 @@ def ajouter_membre_roster_sans_compte(request):
 
             if gid:
                 defaults_data["game_id"] = gid
-                joueur_obj = JoueurAlliance.objects.filter(game_id=gid).first() or JoueurAlliance.objects.filter(pseudo_jeu__iexact=pseudo).first()
+                joueur_obj = (
+                    JoueurAlliance.objects.filter(game_id=gid).first()
+                    or JoueurAlliance.objects.filter(pseudo_jeu__iexact=pseudo).first()
+                )
                 if joueur_obj:
                     for k_attr, v_attr in defaults_data.items():
                         setattr(joueur_obj, k_attr, v_attr)
@@ -360,7 +526,9 @@ def ajouter_membre_roster_sans_compte(request):
                 else:
                     joueur_obj = JoueurAlliance.objects.create(**defaults_data)
             else:
-                joueur_obj, _ = JoueurAlliance.objects.update_or_create(pseudo_jeu=pseudo, defaults=defaults_data)
+                joueur_obj, _ = JoueurAlliance.objects.update_or_create(
+                    pseudo_jeu=pseudo, defaults=defaults_data
+                )
 
             if joueur_obj.compte_utilisateur:
                 u = joueur_obj.compte_utilisateur
@@ -372,15 +540,24 @@ def ajouter_membre_roster_sans_compte(request):
             RelevePuissanceMembre.objects.update_or_create(
                 joueur=joueur_obj,
                 date_releve=aujourd_hui,
-                defaults={"puissance_estimee": puissance, "soldats_totaux": joueur_obj.soldats_manuels, "niveau_tc": tg_level},
+                defaults={
+                    "puissance_estimee": puissance,
+                    "soldats_totaux": joueur_obj.soldats_manuels,
+                    "niveau_tc": tg_level,
+                },
             )
             ids_ou_pseudos_presents.add(joueur_obj.id)
             ajouts += 1
 
         if request.POST.get("desactiver_absents") == "on" and ids_ou_pseudos_presents:
-            JoueurAlliance.objects.exclude(id__in=ids_ou_pseudos_presents).update(actif_dans_alliance=False)
+            JoueurAlliance.objects.exclude(id__in=ids_ou_pseudos_presents).update(
+                actif_dans_alliance=False
+            )
 
-        messages.success(request, f"✅ {ajouts} membre(s) importé(s) depuis le CSV (IDs, Grades, Puissances & Niveaux TG mis à jour).")
+        messages.success(
+            request,
+            f"✅ {ajouts} membre(s) importé(s) depuis le CSV (IDs, Grades, Puissances & Niveaux TG mis à jour).",
+        )
 
     pseudo_uniq = request.POST.get("pseudo_jeu", "").replace("\xa0", " ").strip()
     if pseudo_uniq:
@@ -389,7 +566,9 @@ def ajouter_membre_roster_sans_compte(request):
             pseudo_jeu=pseudo_uniq,
             defaults={
                 "game_id": gid,
-                "role_alliance": _normaliser_grade(request.POST.get("role_alliance", "R2")),
+                "role_alliance": _normaliser_grade(
+                    request.POST.get("role_alliance", "R2")
+                ),
                 "niveau_tc": request.POST.get("niveau_tc", "TC 30").strip(),
                 "puissance_manuelle": int(request.POST.get("puissance_manuelle") or 0),
                 "actif_dans_alliance": True,
@@ -399,22 +578,33 @@ def ajouter_membre_roster_sans_compte(request):
 
     return redirect("alliance:dashboard")
 
+
 @login_required
 @require_POST
 def capturer_releve_puissance(request):
     if not _est_officier(request.user):
         raise PermissionDenied("Action réservée aux officiers R4/R5.")
     aujourd_hui = timezone.localdate()
-    joueurs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
+    joueurs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related(
+        "compte_utilisateur"
+    )
     for j in joueurs:
         pwr, soldats = _puissance_et_soldats_joueur(j)
         RelevePuissanceMembre.objects.update_or_create(
             joueur=j,
             date_releve=aujourd_hui,
-            defaults={"puissance_estimee": pwr, "soldats_totaux": soldats, "niveau_tc": j.niveau_tc},
+            defaults={
+                "puissance_estimee": pwr,
+                "soldats_totaux": soldats,
+                "niveau_tc": j.niveau_tc,
+            },
         )
-    messages.success(request, f"📸 Relevé capturé pour les {joueurs.count()} membres du roster au {aujourd_hui}.")
+    messages.success(
+        request,
+        f"📸 Relevé capturé pour les {joueurs.count()} membres du roster au {aujourd_hui}.",
+    )
     return redirect("alliance:dashboard")
+
 
 @login_required
 @require_POST
@@ -422,44 +612,58 @@ def creer_evenement_alliance(request):
     if not _est_officier(request.user):
         raise PermissionDenied("Action réservée aux officiers R4/R5.")
 
+    from datetime import timedelta
+    from django.utils.text import slugify
+    from apps.events.models import CategorieEvenement, ProgrammationEvenementAlliance
+
     titre = request.POST.get("titre", "").strip()
-    categorie = request.POST.get("categorie", "SPECIAL")
-    outil_slug = request.POST.get("outil_slug", "").strip()
-    duree_jours = max(0, int(request.POST.get("duree_jours") or 3))
+    categorie = request.POST.get("categorie", "AUTRE").strip()
+    url_outil = request.POST.get("outil_slug", "").strip()
+    duree_jours = max(0, int(request.POST.get("duree_jours") or 0))
     consignes = request.POST.get("consignes", "").strip()
     d_str = request.POST.get("date_heure_utc", "").strip()
 
     dt = parse_datetime(d_str)
     if not titre or not dt:
-        messages.error(request, "⚠️ Veuillez renseigner un titre et une date/heure UTC valides.")
+        messages.error(
+            request, "⚠️ Veuillez renseigner un titre et une date/heure UTC valides."
+        )
         return redirect("alliance:commandement_r4")
 
     if timezone.is_naive(dt):
         dt = timezone.make_aware(dt, dt_timezone.utc)
 
-    EvenementAgenda.objects.create(
-        titre=titre,
-        categorie=categorie,
-        outil_slug=outil_slug,
-        date_heure_utc=dt,
-        duree_jours=duree_jours,
-        consignes=consignes,
-        actif=True,
+    dt_fin = dt + timedelta(
+        days=duree_jours,
+        hours=23 if duree_jours == 0 else 0,
+        minutes=59 if duree_jours == 0 else 0,
     )
 
-    if request.POST.get("memoriser_preset") == "on":
-        code_gen = f"custom-{uuid.uuid4().hex[:6]}"
-        PresetEvenementAlliance.objects.create(
+    ProgrammationEvenementAlliance.objects.create(
+        type_event=categorie,
+        titre_personnalise=titre,
+        url_outil=url_outil,
+        date_debut=dt,
+        date_fin=dt_fin,
+        consignes=consignes,
+    )
+
+    if request.POST.get("memoriser_preset"):
+        code_gen = slugify(titre)[:50] or f"evt-{uuid.uuid4().hex[:6]}"
+        CategorieEvenement.objects.update_or_create(
             code=code_gen,
-            bouton_label=f"📌 {titre[:22]}",
-            titre=titre,
-            categorie=categorie,
-            outil_slug=outil_slug,
-            duree_jours=duree_jours,
-            consignes=consignes,
+            defaults={
+                "nom": titre,
+                "duree_defaut": duree_jours,
+                "url_simulateur": url_outil,
+                "actif": True,
+            },
         )
 
-    messages.success(request, f"📅 Événement « {titre} » publié dans l'Agenda Officiel !")
+    messages.success(
+        request,
+        f"📅 Événement « {titre} » publié dans l'Agenda Officiel et synchronisé sur /events/ !",
+    )
     return redirect("alliance:commandement_r4")
 
 
@@ -481,31 +685,114 @@ def sauvegarder_participations(request, event_id):
         part.save()
     return redirect(f"/alliance/?event_id={ev.id}")
 
+
 @login_required
 def commandement_r4_r5(request):
-    """Centre de commandement unifié R4/R5 : gestion des événements et accès au roster."""
+    """Centre de commandement unifié R4/R5 : Agenda officiel, Simulateurs et Roster."""
     if not _est_officier(request.user):
         raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
 
-    presets_qs, presets_dict = obtenir_presets_evenements()
-    modeles_events = ModeleEvenement.objects.all().order_by("prochaine_date_debut", "nom")
-    membres_actifs = JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
+    from apps.events.models import CategorieEvenement, ProgrammationEvenementAlliance
+
+    if not CategorieEvenement.objects.exists():
+        presets_init = [
+            ("bear-trap", "🐻 Bear Trap", 0, "/alliance/bear-trap/", 1),
+            ("mobilisation", "📌 Mobilisation d'Alliance", 6, "", 2),
+            ("championship", "🏆 Championship", 5, "", 3),
+            ("swordland", "⚔️ Swordland", 1, "/alliance/swordland/", 4),
+            ("kvk", "👑 KvK Prep", 5, "/events/kvk/", 5),
+            ("officer-project", "🎖️ Officer Project", 1, "/events/officer-project/", 6),
+            ("hero-roulette", "🎡 Hero Roulette", 2, "/events/roulette/", 7),
+            (
+                "mystic-divination",
+                "🔮 Mystic Divination",
+                2,
+                "/events/mystic-divination/",
+                8,
+            ),
+        ]
+        for code, nom, duree, url_sim, ordre in presets_init:
+            CategorieEvenement.objects.get_or_create(
+                code=code,
+                defaults={
+                    "nom": nom,
+                    "duree_defaut": duree,
+                    "url_simulateur": url_sim,
+                    "ordre": ordre,
+                },
+            )
+
+    categories = list(CategorieEvenement.objects.filter(actif=True))
+    presets_dict = {
+        c.code: {
+            "titre": c.nom,
+            "categorie": c.code,
+            "outil_slug": c.url_simulateur,
+            "duree_jours": c.duree_defaut,
+            "consignes": "",
+        }
+        for c in categories
+    }
+
+    simulateurs_disponibles = [
+        ("", "Aucun outil lié (Annonce simple)"),
+        ("/events/kvk/", "👑 Planificateur KvK Prep (J1–J5)"),
+        ("/events/officer-project/", "🎖️ Calculateur Officer Project (Type 1 & 2)"),
+        ("/events/roulette/", "🎡 Simulateur Hero Roulette (Lucky Wheel)"),
+        ("/events/mystic-divination/", "🔮 Simulateur Mystic Divination"),
+        ("/events/synergies/", "🔀 Matrice Multi-Événements"),
+        ("/alliance/bear-trap/", "🐻 Bear Trap & OCR"),
+    ]
+
+    membres_actifs = JoueurAlliance.objects.filter(
+        actif_dans_alliance=True
+    ).select_related("compte_utilisateur")
     config_serveur, _ = ConfigurationServeur.objects.get_or_create(id=1)
+    evenements_agenda = ProgrammationEvenementAlliance.objects.order_by("-date_debut")
+
+    from datetime import timedelta
+    from core.supercycle_engine import evaluer_jour_supercycle
+
+    now_utc = timezone.now()
+    decalage_cycle = int(getattr(config_serveur, "decalage_cycle_jours", 0) or 0)
+    sc_auj = evaluer_jour_supercycle(now_utc.date(), decalage_jours=decalage_cycle)
+    lundi_semaine = now_utc.replace(
+        hour=0, minute=0, second=0, microsecond=0
+    ) - timedelta(days=now_utc.weekday())
+    dimanche_semaine = lundi_semaine + timedelta(days=6, hours=23, minutes=59)
+
+    semaine_deja_programmee = ProgrammationEvenementAlliance.objects.filter(
+        date_fin__gte=lundi_semaine,
+        date_debut__lte=dimanche_semaine,
+        type_event__icontains=sc_auj["semaine_code"],
+    ).exists()
+
+    kvk_auto_info = None
+    if not semaine_deja_programmee:
+        kvk_auto_info = {
+            "semaine_nom": sc_auj["semaine_nom"],
+            "semaine_code": sc_auj["semaine_code"],
+            "outil": sc_auj["outil"],
+            "debut_iso": lundi_semaine.strftime("%Y-%m-%dT%H:%M"),
+            "debut_str": lundi_semaine.strftime("%d/%m/%Y %H:%M"),
+            "fin_str": dimanche_semaine.strftime("%d/%m/%Y %H:%M"),
+            "jour_actuel": now_utc.weekday() + 1,
+        }
 
     return render(
         request,
         "alliance/commandement_r4.html",
         {
-            "modeles_events": modeles_events,
             "membres_actifs": membres_actifs,
             "config_serveur": config_serveur,
-            "evenements_agenda": EvenementAgenda.objects.all(),
-            "categories_evt": EvenementAgenda.CATEGORIES,
-            "outils_evt": EvenementAgenda.OUTILS_DISPONIBLES,
-            "presets_liste": presets_qs,
+            "evenements_agenda": evenements_agenda,
+            "categories": categories,
+            "simulateurs_disponibles": simulateurs_disponibles,
             "presets_json": presets_dict,
+            "kvk_auto_info": kvk_auto_info,
         },
     )
+
 
 @login_required
 @require_POST
@@ -516,7 +803,11 @@ def deployer_modele_alliance(request, modele_id):
 
     modele = get_object_or_404(ModeleEvenement, id=modele_id)
     date_debut_str = request.POST.get("date_debut")
-    date_cible = timezone.datetime.fromisoformat(date_debut_str).date() if date_debut_str else modele.prochaine_date_debut
+    date_cible = (
+        timezone.datetime.fromisoformat(date_debut_str).date()
+        if date_debut_str
+        else modele.prochaine_date_debut
+    )
 
     comptes = MembreAlliance.objects.filter(is_active=True)
     for compte in comptes:
@@ -539,7 +830,9 @@ def creer_modele_ponctuel_r4(request):
     nom = request.POST.get("nom", "").strip()
     duree = max(1, int(request.POST.get("duree_jours") or 3))
     recurrence = max(0, int(request.POST.get("recurrence_jours") or 0))
-    date_str = request.POST.get("prochaine_date_debut") or timezone.localdate().isoformat()
+    date_str = (
+        request.POST.get("prochaine_date_debut") or timezone.localdate().isoformat()
+    )
     date_cible = timezone.datetime.fromisoformat(date_str).date()
 
     if nom:
@@ -556,11 +849,14 @@ def creer_modele_ponctuel_r4(request):
             comptes = MembreAlliance.objects.filter(is_active=True)
             for compte in comptes:
                 modele.instancier_pour_joueur(compte, date_debut=date_cible)
-            messages.success(request, f"✅ Événement « {nom} » créé et déployé à toute l'alliance !")
+            messages.success(
+                request, f"✅ Événement « {nom} » créé et déployé à toute l'alliance !"
+            )
         else:
             messages.success(request, f"✅ Événement « {nom} » ajouté au catalogue.")
 
     return redirect("alliance:commandement_r4")
+
 
 @login_required
 @require_POST
@@ -591,12 +887,17 @@ def synchroniser_serveur_mightpulse(request):
     config.save()
 
     if not config.mightpulse_api_key:
-        messages.error(request, "Veuillez renseigner votre clé API MightPulse (kss_...) avant de synchroniser.")
+        messages.error(
+            request,
+            "Veuillez renseigner votre clé API MightPulse (kss_...) avant de synchroniser.",
+        )
         return redirect("alliance:commandement_r4")
 
     try:
         client = MightPulseClient(config.mightpulse_api_key)
-        infos_royaume = client.get_kingdom_info(config.kingdom_id, tag_secours=config.alliance_tag)
+        infos_royaume = client.get_kingdom_info(
+            config.kingdom_id, tag_secours=config.alliance_tag
+        )
 
         if infos_royaume.get("date_ouverture"):
             config.date_ouverture_serveur = infos_royaume["date_ouverture"]
@@ -605,20 +906,25 @@ def synchroniser_serveur_mightpulse(request):
             age_manuel = request.POST.get("age_serveur_manuel", "").strip()
             if age_manuel.isdigit() and int(age_manuel) > 0:
                 from datetime import date, timedelta
-                config.date_ouverture_serveur = date.today() - timedelta(days=int(age_manuel) - 1)
+
+                config.date_ouverture_serveur = date.today() - timedelta(
+                    days=int(age_manuel) - 1
+                )
                 msg_age = f"Alliance [{config.alliance_tag}] connectée ({infos_royaume['active_players']} membres) · Âge manuel calé à {age_manuel} jours."
             else:
                 msg_age = f"Alliance [{config.alliance_tag}] connectée ({infos_royaume['active_players']} membres) ! Renseignez l'âge en jours du #2236 si besoin."
 
         config.derniere_synchro_utc = timezone.now()
         config.save(update_fields=["date_ouverture_serveur", "derniere_synchro_utc"])
-        messages.success(request, f"✅ Connexion MightPulse réussie sur #{config.kingdom_id} ! {msg_age}")
+        messages.success(
+            request,
+            f"✅ Connexion MightPulse réussie sur #{config.kingdom_id} ! {msg_age}",
+        )
 
     except MightPulseError as e:
         messages.error(request, f"❌ Erreur API MightPulse : {e}")
 
     return redirect("alliance:commandement_r4")
-
 
 
 import json
@@ -642,13 +948,15 @@ def _extraire_roster_et_comptes() -> list[dict]:
         puissance_m = round(pwr_actuelle / 1_000_000, 1) if pwr_actuelle > 0 else 0.0
         etat_compte = "App" if j.compte_utilisateur is not None else "Manuel"
 
-        liste.append({
-            "uid": f"roster_{j.id}",
-            "nom": j.pseudo_jeu,
-            "puissance_m": puissance_m,
-            "badge": f"{j.role_alliance} · {etat_compte}",
-            "source": "Roster",
-        })
+        liste.append(
+            {
+                "uid": f"roster_{j.id}",
+                "nom": j.pseudo_jeu,
+                "puissance_m": puissance_m,
+                "badge": f"{j.role_alliance} · {etat_compte}",
+                "source": "Roster",
+            }
+        )
 
     liste.sort(key=lambda x: x["puissance_m"], reverse=True)
     return liste
@@ -709,7 +1017,9 @@ def coordination_tri_alliance(request):
 
     if request.method == "POST":
         uids_titulaires = set(request.POST.getlist("titulaires_uids")[:30])
-        uids_remplacants = set(request.POST.getlist("remplacants_uids")[:10]) - uids_titulaires
+        uids_remplacants = (
+            set(request.POST.getlist("remplacants_uids")[:10]) - uids_titulaires
+        )
         lead_caller_uid = request.POST.get("lead_caller_uid", "")
         backup_caller_uid = request.POST.get("backup_caller_uid", "")
 
@@ -739,6 +1049,7 @@ def coordination_tri_alliance(request):
         },
     )
 
+
 @login_required
 def coordination_swordland(request):
     """Planificateur R4/R5 Swordland Showdown (Légion 1/2, Top 20 Matchmaking, Tanks/Attackers/Support)."""
@@ -753,7 +1064,9 @@ def coordination_swordland(request):
     if request.method == "POST":
         legion_num = 2 if request.POST.get("legion_num") == "2" else 1
         uids_titulaires = set(request.POST.getlist("titulaires_uids")[:30])
-        uids_remplacants = set(request.POST.getlist("remplacants_uids")[:10]) - uids_titulaires
+        uids_remplacants = (
+            set(request.POST.getlist("remplacants_uids")[:10]) - uids_titulaires
+        )
         lead_caller_uid = request.POST.get("lead_caller_uid", "")
         scenario = request.POST.get("scenario", "EQUILIBRE")
 
@@ -785,6 +1098,7 @@ def coordination_swordland(request):
             "scenario_choisi": scenario,
         },
     )
+
 
 from core.castle_battle_engine import (
     CHECKLIST_CASTLE_BATTLE,
@@ -831,28 +1145,43 @@ def coordination_castle_battle(request):
         },
     )
 
+
 @login_required
 @require_POST
 def modifier_evenement_alliance(request, event_id: int):
     if not _est_officier(request.user):
         raise PermissionDenied("Action réservée aux officiers R4/R5.")
 
-    ev = get_object_or_404(EvenementAgenda, id=event_id)
-    ev.titre = request.POST.get("titre", ev.titre).strip() or ev.titre
-    ev.categorie = request.POST.get("categorie", ev.categorie)
-    ev.outil_slug = request.POST.get("outil_slug", "")
-    ev.duree_jours = max(0, int(request.POST.get("duree_jours") or 0))
+    from datetime import timedelta
+    from apps.events.models import ProgrammationEvenementAlliance
+
+    ev = get_object_or_404(ProgrammationEvenementAlliance, id=event_id)
+    ev.titre_personnalise = (
+        request.POST.get("titre", ev.titre_personnalise).strip()
+        or ev.titre_personnalise
+    )
+    ev.type_event = request.POST.get("categorie", ev.type_event)
+    ev.url_outil = request.POST.get("outil_slug", "")
     ev.consignes = request.POST.get("consignes", "").strip()
-    ev.actif = request.POST.get("actif") == "on"
 
     d_str = request.POST.get("date_heure_utc", "")
+    duree_jours = max(0, int(request.POST.get("duree_jours") or 0))
     if d_str:
         dt = parse_datetime(d_str)
         if dt:
-            ev.date_heure_utc = timezone.make_aware(dt, dt_timezone.utc) if timezone.is_naive(dt) else dt
+            ev.date_debut = (
+                timezone.make_aware(dt, dt_timezone.utc)
+                if timezone.is_naive(dt)
+                else dt
+            )
+            ev.date_fin = ev.date_debut + timedelta(
+                days=duree_jours,
+                hours=23 if duree_jours == 0 else 0,
+                minutes=59 if duree_jours == 0 else 0,
+            )
 
     ev.save()
-    messages.success(request, f"💾 Événement « {ev.titre} » mis à jour.")
+    messages.success(request, f"💾 Événement « {ev.titre_personnalise} » mis à jour.")
     return redirect("alliance:commandement_r4")
 
 
@@ -862,8 +1191,10 @@ def supprimer_evenement_alliance(request, event_id: int):
     if not _est_officier(request.user):
         raise PermissionDenied("Action réservée aux officiers R4/R5.")
 
-    ev = get_object_or_404(EvenementAgenda, id=event_id)
-    titre = ev.titre
+    from apps.events.models import ProgrammationEvenementAlliance
+
+    ev = get_object_or_404(ProgrammationEvenementAlliance, id=event_id)
+    titre = ev.titre_personnalise or ev.type_event
     ev.delete()
     messages.info(request, f"🗑 Événement « {titre} » supprimé de l'agenda.")
     return redirect("alliance:commandement_r4")
@@ -888,10 +1219,14 @@ def attribuer_medaille_joueur(request):
         attribue_par=request.user,
         motif=motif,
     )
-    messages.success(request, f"🏅 Médaille « {medaille.titre} » décernée à {joueur.pseudo_jeu} !")
+    messages.success(
+        request, f"🏅 Médaille « {medaille.titre} » décernée à {joueur.pseudo_jeu} !"
+    )
     return redirect("alliance:dashboard")
 
+
 ORDRE_RANGS = {"R5": 1, "R4": 2, "R3": 3, "R2": 4, "R1": 5}
+
 
 def _simuler_allocation_grille(
     eligibles_rang: list[dict],
@@ -913,17 +1248,21 @@ def _simuler_allocation_grille(
             fixe = min(part_fixe, cap_dispo, stock_restant)
             stock_restant -= fixe
             cap_dispo -= fixe
-        allocations.append({
-            "item": item,
-            "fixe": fixe,
-            "rang": 0,
-            "cap_dispo": cap_dispo,
-        })
+        allocations.append(
+            {
+                "item": item,
+                "fixe": fixe,
+                "rang": 0,
+                "cap_dispo": cap_dispo,
+            }
+        )
 
     # 2. Part au rang (strictement identique pour tous les membres non capés d'un même rang)
     for alloc in allocations:
         rang_joueur = alloc["item"]["joueur"].role_alliance
-        cible_rang = (mult_k * poids_rangs.get(rang_joueur, 0)) + bonus_rangs.get(rang_joueur, 0)
+        cible_rang = (mult_k * poids_rangs.get(rang_joueur, 0)) + bonus_rangs.get(
+            rang_joueur, 0
+        )
         if cible_rang > 0 and alloc["cap_dispo"] > 0:
             part_r = min(cible_rang, alloc["cap_dispo"], stock_restant)
             alloc["rang"] = part_r
@@ -964,22 +1303,26 @@ def _calculer_redistribution_sanctuaire(
         a_participe = j.id in ids_participants
         poids = 0 if est_r1 else max(0, poids_rangs.get(j.role_alliance, 0))
 
-        lignes.append({
-            "joueur": j,
-            "a_participe": a_participe,
-            "deja_recu": deja_recu,
-            "cap": cap,
-            "reste_cap": reste_cap,
-            "poids": poids,
-            "part_fixe_allouee": 0,
-            "part_rang_allouee": 0,
-            "total_alloue": 0,
-            "est_r1": est_r1,
-            "est_cape": (not est_r1 and reste_cap == 0),
-        })
+        lignes.append(
+            {
+                "joueur": j,
+                "a_participe": a_participe,
+                "deja_recu": deja_recu,
+                "cap": cap,
+                "reste_cap": reste_cap,
+                "poids": poids,
+                "part_fixe_allouee": 0,
+                "part_rang_allouee": 0,
+                "total_alloue": 0,
+                "est_r1": est_r1,
+                "est_cape": (not est_r1 and reste_cap == 0),
+            }
+        )
 
     eligibles_rang = [l for l in lignes if not l["est_r1"] and l["reste_cap"] > 0]
-    eligibles_rang.sort(key=lambda x: (-x["joueur"].puissance_manuelle, x["joueur"].pseudo_jeu))
+    eligibles_rang.sort(
+        key=lambda x: (-x["joueur"].puissance_manuelle, x["joueur"].pseudo_jeu)
+    )
 
     nb_participants = sum(1 for l in eligibles_rang if l["a_participe"])
     somme_poids = sum(l["poids"] for l in eligibles_rang)
@@ -999,13 +1342,24 @@ def _calculer_redistribution_sanctuaire(
 
     # Cible idéale pour la part fixe (~40% du stock réparti entre les participants présents)
     fixe_max = (stock_cible // nb_participants) if nb_participants > 0 else 0
-    fixe_ideale = max(1, int((stock_cible * 0.40) / nb_participants)) if fixe_max >= 1 else 0
+    fixe_ideale = (
+        max(1, int((stock_cible * 0.40) / nb_participants)) if fixe_max >= 1 else 0
+    )
     fixe_ideale = min(fixe_ideale, fixe_max)
 
     # Liste des candidats pour la part fixe autour de la cible idéale
-    candidats_fixe = sorted(
-        set([0, 1, fixe_ideale, fixe_max] + list(range(max(0, fixe_ideale - 15), min(fixe_max, fixe_ideale + 15) + 1)))
-    ) if nb_participants > 0 else [0]
+    candidats_fixe = (
+        sorted(
+            set(
+                [0, 1, fixe_ideale, fixe_max]
+                + list(
+                    range(max(0, fixe_ideale - 15), min(fixe_max, fixe_ideale + 15) + 1)
+                )
+            )
+        )
+        if nb_participants > 0
+        else [0]
+    )
 
     # Préfixes hiérarchiques de rangs pour absorber le reliquat tout en gardant R5 >= R4 >= R3 >= R2
     prefixes_rangs = [
@@ -1041,7 +1395,12 @@ def _calculer_redistribution_sanctuaire(
                         for r in pref:
                             bonus_test[r] += 1
                         allocs_test, reste_test = _simuler_allocation_grille(
-                            eligibles_rang, stock_cible, f_cand, k_cand, bonus_test, poids_rangs
+                            eligibles_rang,
+                            stock_cible,
+                            f_cand,
+                            k_cand,
+                            bonus_test,
+                            poids_rangs,
                         )
                         # Vérifie qu'on ne dépasse pas le stock et que tout membre non capé du préfixe reçoit le bonus complet
                         if 0 <= reste_test < reste:
@@ -1087,7 +1446,6 @@ def _calculer_redistribution_sanctuaire(
     return lignes, reste_total, part_fixe_retenue
 
 
-
 @login_required
 def gestion_sanctuaires(request):
     """Historique des prises de Sanctuaires/Forteresses & redistribution capée (Part fixe + Rang, R1=0)."""
@@ -1096,10 +1454,16 @@ def gestion_sanctuaires(request):
 
     # Initialise 2 types de ressources par défaut au premier accès
     if not TypeRessourceSanctuaire.objects.exists():
-        TypeRessourceSanctuaire.objects.bulk_create([
-            TypeRessourceSanctuaire(nom="Coffre de Sanctuaire", plafond_par_joueur=2),
-            TypeRessourceSanctuaire(nom="Coffre de Forteresse", plafond_par_joueur=1),
-        ])
+        TypeRessourceSanctuaire.objects.bulk_create(
+            [
+                TypeRessourceSanctuaire(
+                    nom="Coffre de Sanctuaire", plafond_par_joueur=2
+                ),
+                TypeRessourceSanctuaire(
+                    nom="Coffre de Forteresse", plafond_par_joueur=1
+                ),
+            ]
+        )
 
     simulation = None
     params_simu = {
@@ -1111,7 +1475,6 @@ def gestion_sanctuaires(request):
         "poids_r3": 2,
         "poids_r2": 1,
     }
-
 
     if request.method == "POST":
         action = request.POST.get("action")
@@ -1129,7 +1492,10 @@ def gestion_sanctuaires(request):
                 ids_participants = request.POST.getlist("participants_ids")
                 if ids_participants:
                     prise.participants.set(ids_participants)
-                messages.success(request, f"⛩️ Prise « {nom} » enregistrée ({prise.participants.count()} participants).")
+                messages.success(
+                    request,
+                    f"⛩️ Prise « {nom} » enregistrée ({prise.participants.count()} participants).",
+                )
             return redirect("alliance:gestion_sanctuaires")
 
         # 2. Ajouter ou modifier un plafond (Cap) de ressource
@@ -1141,19 +1507,27 @@ def gestion_sanctuaires(request):
                     nom=nom_res,
                     defaults={"plafond_par_joueur": plafond},
                 )
-                messages.success(request, f"🎯 Cap mis à jour : {nom_res} → max {plafond} / joueur.")
+                messages.success(
+                    request, f"🎯 Cap mis à jour : {nom_res} → max {plafond} / joueur."
+                )
             return redirect("alliance:gestion_sanctuaires")
 
         # 3. Réinitialiser les compteurs de caps (nouveau cycle / nouvelle saison)
         if action == "reset_cycle_caps":
-            DistributionRessourceSanctuaire.objects.filter(cycle_actif=True).update(cycle_actif=False)
-            messages.info(request, "🔄 Compteurs de plafonds remis à zéro pour le nouveau cycle.")
+            DistributionRessourceSanctuaire.objects.filter(cycle_actif=True).update(
+                cycle_actif=False
+            )
+            messages.info(
+                request, "🔄 Compteurs de plafonds remis à zéro pour le nouveau cycle."
+            )
             return redirect("alliance:gestion_sanctuaires")
 
         # 4. Simuler ou Valider une redistribution
         if action in ("simuler_redistribution", "valider_redistribution"):
             prise = get_object_or_404(PriseSanctuaire, id=request.POST.get("prise_id"))
-            ressource = get_object_or_404(TypeRessourceSanctuaire, id=request.POST.get("ressource_id"))
+            ressource = get_object_or_404(
+                TypeRessourceSanctuaire, id=request.POST.get("ressource_id")
+            )
             stock_total = max(1, int(request.POST.get("stock_total") or 1))
             part_fixe = max(0, int(request.POST.get("part_fixe") or 0))
             poids_rangs = {
@@ -1174,18 +1548,20 @@ def gestion_sanctuaires(request):
                 "poids_r2": poids_rangs["R2"],
             }
 
-            tous_joueurs_actifs = list(JoueurAlliance.objects.filter(actif_dans_alliance=True))
+            tous_joueurs_actifs = list(
+                JoueurAlliance.objects.filter(actif_dans_alliance=True)
+            )
             ids_participants = set(prise.participants.values_list("id", flat=True))
 
-            lignes, reste_non_distribue, part_fixe_calculee = _calculer_redistribution_sanctuaire(
-                joueurs_alliance=tous_joueurs_actifs,
-                ids_participants=ids_participants,
-                type_ressource=ressource,
-                stock_total=stock_total,
-                poids_rangs=poids_rangs,
+            lignes, reste_non_distribue, part_fixe_calculee = (
+                _calculer_redistribution_sanctuaire(
+                    joueurs_alliance=tous_joueurs_actifs,
+                    ids_participants=ids_participants,
+                    type_ressource=ressource,
+                    stock_total=stock_total,
+                    poids_rangs=poids_rangs,
+                )
             )
-
-
 
             if action == "valider_redistribution":
                 creations = []
@@ -1216,10 +1592,15 @@ def gestion_sanctuaires(request):
                 "part_fixe_calculee": part_fixe_calculee,
             }
 
-
     # --- LECTURE DES DONNÉES ---
-    joueurs_actifs = list(JoueurAlliance.objects.filter(actif_dans_alliance=True).order_by("role_alliance", "-puissance_manuelle"))
-    prises = PriseSanctuaire.objects.prefetch_related("participants", "distributions__joueur", "distributions__type_ressource")
+    joueurs_actifs = list(
+        JoueurAlliance.objects.filter(actif_dans_alliance=True).order_by(
+            "role_alliance", "-puissance_manuelle"
+        )
+    )
+    prises = PriseSanctuaire.objects.prefetch_related(
+        "participants", "distributions__joueur", "distributions__type_ressource"
+    )
     # --- LECTURE DES DONNÉES ---
     joueurs_actifs = sorted(
         JoueurAlliance.objects.filter(actif_dans_alliance=True),
@@ -1255,12 +1636,14 @@ def gestion_sanctuaires(request):
             recu = map_cumuls.get((j.id, tr.id), 0)
             if recu > 0:
                 a_recu_qqch = True
-            etat_res.append({
-                "nom": tr.nom,
-                "recu": recu,
-                "cap": tr.plafond_par_joueur,
-                "atteint": recu >= tr.plafond_par_joueur,
-            })
+            etat_res.append(
+                {
+                    "nom": tr.nom,
+                    "recu": recu,
+                    "cap": tr.plafond_par_joueur,
+                    "atteint": recu >= tr.plafond_par_joueur,
+                }
+            )
         if a_recu_qqch:
             suivi_caps_joueurs.append({"joueur": j, "ressources": etat_res})
 
@@ -1277,6 +1660,7 @@ def gestion_sanctuaires(request):
             "suivi_caps_joueurs": suivi_caps_joueurs,
         },
     )
+
 
 import os
 import tempfile
@@ -1301,11 +1685,13 @@ def bear_trap_hub(request):
     if request.method == "POST":
         action = request.POST.get("action")
 
-                # 1. Extraction OCR des captures d'écran
+        # 1. Extraction OCR des captures d'écran
         if action == "extraire_ocr":
             fichiers = request.FILES.getlist("screenshots")
             if not fichiers:
-                messages.error(request, "⚠️ Veuillez sélectionner au moins une capture d'écran.")
+                messages.error(
+                    request, "⚠️ Veuillez sélectionner au moins une capture d'écran."
+                )
                 return redirect("alliance:bear_trap")
 
             BEAR_OCR_TMP_DIR.mkdir(parents=True, exist_ok=True)
@@ -1321,7 +1707,9 @@ def bear_trap_hub(request):
                 suffix = Path(f.name).suffix or ".png"
                 tmp_path = None
                 try:
-                    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+                    with tempfile.NamedTemporaryFile(
+                        delete=False, suffix=suffix
+                    ) as tmp:
                         for chunk in f.chunks():
                             tmp.write(chunk)
                         tmp_path = tmp.name
@@ -1337,38 +1725,51 @@ def bear_trap_hub(request):
 
                     # Sauvegarde d'une copie JPEG redimensionnée pour l'aperçu à droite
                     from PIL import Image
+
                     preview_token = f"{uuid.uuid4().hex}.jpg"
                     with Image.open(tmp_path) as im:
                         im_rgb = im.convert("RGB")
                         im_rgb.thumbnail((900, 1400))
-                        im_rgb.save(BEAR_OCR_TMP_DIR / preview_token, format="JPEG", quality=82)
+                        im_rgb.save(
+                            BEAR_OCR_TMP_DIR / preview_token, format="JPEG", quality=82
+                        )
 
                     groupes.setdefault(trap, {"rows": [], "images": []})
-                    groupes[trap]["images"].append({
-                        "token": preview_token,
-                        "filename": f.name,
-                    })
+                    groupes[trap]["images"].append(
+                        {
+                            "token": preview_token,
+                            "filename": f.name,
+                        }
+                    )
 
                     for item in res["scores"]:
-                        cle_dedup = (trap, item["username"].strip().lower(), int(item["damage"]))
+                        cle_dedup = (
+                            trap,
+                            item["username"].strip().lower(),
+                            int(item["damage"]),
+                        )
                         if cle_dedup in vus:
                             doublons_supprimes += 1
                             continue
                         vus.add(cle_dedup)
 
                         matched_id = fuzzy_match_joueur(item["username"], candidats)
-                        groupes[trap]["rows"].append({
-                            "ocr_name": item["username"],
-                            "matched_joueur_id": matched_id or "",
-                            "damage": int(item["damage"]),
-                        })
+                        groupes[trap]["rows"].append(
+                            {
+                                "ocr_name": item["username"],
+                                "matched_joueur_id": matched_id or "",
+                                "damage": int(item["damage"]),
+                            }
+                        )
                 finally:
                     if tmp_path and os.path.exists(tmp_path):
                         os.remove(tmp_path)
 
             request.session["bear_ocr_pending"] = groupes
             if exclus:
-                messages.warning(request, f"Captures ignorées (non Bear Trap) : {', '.join(exclus)}")
+                messages.warning(
+                    request, f"Captures ignorées (non Bear Trap) : {', '.join(exclus)}"
+                )
             if groupes:
                 total_lignes = sum(len(v["rows"]) for v in groupes.values())
                 messages.success(
@@ -1376,14 +1777,19 @@ def bear_trap_hub(request):
                     f"✅ {total_lignes} ligne(s) extraite(s) ({doublons_supprimes} doublon(s) écarté(s)). Vérifiez face aux captures à droite.",
                 )
             else:
-                messages.error(request, "❌ Aucun score Bear Trap n'a pu être extrait de ces images.")
+                messages.error(
+                    request,
+                    "❌ Aucun score Bear Trap n'a pu être extrait de ces images.",
+                )
             return redirect("alliance:bear_trap")
 
         # 2. Sauvegarde des scores vérifiés dans EvenementAlliance & ParticipationMembre
         if action == "sauvegarder_scores_bear":
             trap_key = request.POST.get("trap_key")
             trap_label = request.POST.get("trap_label", "Bear Trap 1")
-            date_str = request.POST.get("event_date") or timezone.localdate().isoformat()
+            date_str = (
+                request.POST.get("event_date") or timezone.localdate().isoformat()
+            )
             date_evt = date.fromisoformat(date_str)
             nb_rows = int(request.POST.get("nb_rows") or 0)
 
@@ -1397,10 +1803,17 @@ def bear_trap_hub(request):
 
             # Si l'événement vient d'être créé, initialise les absents pour le roster actif
             if created:
-                ParticipationMembre.objects.bulk_create([
-                    ParticipationMembre(evenement=evenement, joueur=j, statut="ABSENT", score_degats=0)
-                    for j in joueurs_actifs
-                ])
+                ParticipationMembre.objects.bulk_create(
+                    [
+                        ParticipationMembre(
+                            evenement=evenement,
+                            joueur=j,
+                            statut="ABSENT",
+                            score_degats=0,
+                        )
+                        for j in joueurs_actifs
+                    ]
+                )
 
             # Agrégation par joueur (on garde le score max en cas de doublon)
             scores_par_joueur = {}
@@ -1428,7 +1841,9 @@ def bear_trap_hub(request):
                     )
 
                 if joueur_obj:
-                    scores_par_joueur[joueur_obj.id] = max(scores_par_joueur.get(joueur_obj.id, 0), degats)
+                    scores_par_joueur[joueur_obj.id] = max(
+                        scores_par_joueur.get(joueur_obj.id, 0), degats
+                    )
 
             for j_id, dmg in scores_par_joueur.items():
                 ParticipationMembre.objects.update_or_create(
@@ -1466,8 +1881,12 @@ def bear_trap_hub(request):
 
         # 4. Modifier les métadonnées d'une session Bear Trap (Date / Piège 1 ou 2)
         if action == "modifier_meta_session":
-            evt = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR")
-            nouvelle_date_str = request.POST.get("event_date") or evt.date_event.isoformat()
+            evt = get_object_or_404(
+                EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR"
+            )
+            nouvelle_date_str = (
+                request.POST.get("event_date") or evt.date_event.isoformat()
+            )
             nouveau_trap = request.POST.get("trap_label", "Bear Trap 1")
             nouvelle_date = date.fromisoformat(nouvelle_date_str)
 
@@ -1479,7 +1898,9 @@ def bear_trap_hub(request):
 
         # 5. Supprimer complètement une session Bear Trap
         if action == "supprimer_session_bear":
-            evt = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR")
+            evt = get_object_or_404(
+                EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR"
+            )
             titre_suppr = evt.titre
             evt.delete()
             messages.info(request, f"🗑 Session « {titre_suppr} » supprimée.")
@@ -1487,14 +1908,18 @@ def bear_trap_hub(request):
 
         # 6. Enregistrer les scores modifiés d'une session existante (+ ajout d'un joueur)
         if action == "sauvegarder_edition_session":
-            evt = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR")
+            evt = get_object_or_404(
+                EvenementAlliance, id=request.POST.get("event_id"), type_event="BEAR"
+            )
             nb_lignes = int(request.POST.get("nb_lignes_edit") or 0)
 
             for i in range(nb_lignes):
                 part_id = request.POST.get(f"part_id_{i}")
                 if not part_id or not part_id.isdigit():
                     continue
-                part = ParticipationMembre.objects.filter(id=int(part_id), evenement=evt).first()
+                part = ParticipationMembre.objects.filter(
+                    id=int(part_id), evenement=evt
+                ).first()
                 if not part:
                     continue
 
@@ -1503,7 +1928,9 @@ def bear_trap_hub(request):
                     part.score_degats = 0
                     part.save(update_fields=["statut", "score_degats"])
                 else:
-                    nouveau_score = number_to_int(request.POST.get(f"edit_dmg_{i}", "0"))
+                    nouveau_score = number_to_int(
+                        request.POST.get(f"edit_dmg_{i}", "0")
+                    )
                     part.score_degats = nouveau_score
                     part.statut = "PRESENT" if nouveau_score > 0 else "ABSENT"
                     part.save(update_fields=["statut", "score_degats"])
@@ -1518,9 +1945,10 @@ def bear_trap_hub(request):
                     defaults={"statut": "PRESENT", "score_degats": ajout_dmg},
                 )
 
-            messages.success(request, f"✅ Scores de la session « {evt.titre} » mis à jour !")
+            messages.success(
+                request, f"✅ Scores de la session « {evt.titre} » mis à jour !"
+            )
             return redirect(f"/alliance/bear-trap/?edit_session={evt.id}")
-
 
     # --- CALCUL DES CLASSEMENTS (TRAP 1 & TRAP 2) ---
     fenetre = request.GET.get("window", "all")
@@ -1531,13 +1959,17 @@ def bear_trap_hub(request):
         date_min = timezone.localdate() - timedelta(days=30)
 
     def _construire_leaderboard(prefixe_trap: str) -> tuple[int, list[dict]]:
-        qs_events = EvenementAlliance.objects.filter(type_event="BEAR", titre__istartswith=prefixe_trap)
+        qs_events = EvenementAlliance.objects.filter(
+            type_event="BEAR", titre__istartswith=prefixe_trap
+        )
         if date_min:
             qs_events = qs_events.filter(date_event__gte=date_min)
         total_events = qs_events.count()
 
         qs_parts = (
-            ParticipationMembre.objects.filter(evenement__in=qs_events, score_degats__gt=0)
+            ParticipationMembre.objects.filter(
+                evenement__in=qs_events, score_degats__gt=0
+            )
             .values("joueur__id", "joueur__pseudo_jeu", "joueur__role_alliance")
             .annotate(
                 total_damage=Sum("score_degats"),
@@ -1549,16 +1981,22 @@ def bear_trap_hub(request):
 
         rows = []
         for idx, r in enumerate(qs_parts, start=1):
-            taux = round((r["events_attended"] / total_events) * 100, 1) if total_events > 0 else 0.0
-            rows.append({
-                "rank": idx,
-                "pseudo": r["joueur__pseudo_jeu"],
-                "grade": r["joueur__role_alliance"],
-                "total_damage": int(r["total_damage"] or 0),
-                "events_attended": r["events_attended"],
-                "attendance_rate": taux,
-                "avg_damage": int(r["avg_damage"] or 0),
-            })
+            taux = (
+                round((r["events_attended"] / total_events) * 100, 1)
+                if total_events > 0
+                else 0.0
+            )
+            rows.append(
+                {
+                    "rank": idx,
+                    "pseudo": r["joueur__pseudo_jeu"],
+                    "grade": r["joueur__role_alliance"],
+                    "total_damage": int(r["total_damage"] or 0),
+                    "events_attended": r["events_attended"],
+                    "attendance_rate": taux,
+                    "avg_damage": int(r["avg_damage"] or 0),
+                }
+            )
         return total_events, rows
 
     tot_t1, lb_trap1 = _construire_leaderboard("Bear Trap 1")
@@ -1569,7 +2007,9 @@ def bear_trap_hub(request):
         EvenementAlliance.objects.filter(type_event="BEAR")
         .annotate(
             total_degats=Sum("participations__score_degats"),
-            nb_participants=Count("participations", filter=Q(participations__score_degats__gt=0)),
+            nb_participants=Count(
+                "participations", filter=Q(participations__score_degats__gt=0)
+            ),
         )
         .order_by("-date_event", "-id")
     )
@@ -1580,19 +2020,24 @@ def bear_trap_hub(request):
     joueurs_non_presents = []
 
     if edit_session_id and edit_session_id.isdigit():
-        session_selectionnee = next((s for s in sessions_bear if s.id == int(edit_session_id)), None)
+        session_selectionnee = next(
+            (s for s in sessions_bear if s.id == int(edit_session_id)), None
+        )
     elif sessions_bear:
         session_selectionnee = sessions_bear[0]
 
     if session_selectionnee:
         participations_edit = list(
-            ParticipationMembre.objects.filter(evenement=session_selectionnee, score_degats__gt=0)
+            ParticipationMembre.objects.filter(
+                evenement=session_selectionnee, score_degats__gt=0
+            )
             .select_related("joueur")
             .order_by("-score_degats", "joueur__pseudo_jeu")
         )
         ids_deja_presents = {p.joueur_id for p in participations_edit}
-        joueurs_non_presents = [j for j in joueurs_actifs if j.id not in ids_deja_presents]
-
+        joueurs_non_presents = [
+            j for j in joueurs_actifs if j.id not in ids_deja_presents
+        ]
 
     return render(
         request,
@@ -1611,10 +2056,8 @@ def bear_trap_hub(request):
             "session_selectionnee": session_selectionnee,
             "participations_edit": participations_edit,
             "joueurs_non_presents": joueurs_non_presents,
-
         },
     )
-
 
 
 @login_required
@@ -1630,6 +2073,7 @@ def bear_ocr_preview_image(request, img_token: str):
         raise Http404("Capture introuvable ou expirée.")
 
     return FileResponse(open(file_path, "rb"), content_type="image/jpeg")
+
 
 @login_required
 def bear_trap_planner(request):
@@ -1647,9 +2091,33 @@ def bear_trap_planner(request):
             "origine_y": 500,
             "layout_json": {
                 "items": [
-                    {"id": "trap1", "type": "trap1", "x": 16, "y": 20, "w": 3, "h": 3, "label": "Trap 1"},
-                    {"id": "trap2", "type": "trap2", "x": 25, "y": 20, "w": 3, "h": 3, "label": "Trap 2"},
-                    {"id": "hq", "type": "hq", "x": 20, "y": 13, "w": 3, "h": 3, "label": "QG Alliance"},
+                    {
+                        "id": "trap1",
+                        "type": "trap1",
+                        "x": 16,
+                        "y": 20,
+                        "w": 3,
+                        "h": 3,
+                        "label": "Trap 1",
+                    },
+                    {
+                        "id": "trap2",
+                        "type": "trap2",
+                        "x": 25,
+                        "y": 20,
+                        "w": 3,
+                        "h": 3,
+                        "label": "Trap 2",
+                    },
+                    {
+                        "id": "hq",
+                        "type": "hq",
+                        "x": 20,
+                        "y": 13,
+                        "w": 3,
+                        "h": 3,
+                        "label": "QG Alliance",
+                    },
                 ]
             },
         },
@@ -1660,8 +2128,12 @@ def bear_trap_planner(request):
         try:
             payload = json.loads(request.body.decode("utf-8"))
             plan.nom = str(payload.get("nom") or plan.nom)[:100]
-            plan.largeur_grille = max(20, min(100, int(payload.get("largeur_grille") or 44)))
-            plan.hauteur_grille = max(20, min(100, int(payload.get("hauteur_grille") or 44)))
+            plan.largeur_grille = max(
+                20, min(100, int(payload.get("largeur_grille") or 44))
+            )
+            plan.hauteur_grille = max(
+                20, min(100, int(payload.get("hauteur_grille") or 44))
+            )
             plan.origine_x = int(payload.get("origine_x") or 500)
             plan.origine_y = int(payload.get("origine_y") or 500)
             plan.layout_json = {"items": payload.get("items", [])}
@@ -1673,33 +2145,45 @@ def bear_trap_planner(request):
         # --- CALCUL DES STATISTIQUES DE PARTICIPATION & DÉGÂTS BEAR TRAP ---
     from django.db.models import Max
 
-    events_t1 = EvenementAlliance.objects.filter(type_event="BEAR", titre__istartswith="Bear Trap 1")
-    events_t2 = EvenementAlliance.objects.filter(type_event="BEAR", titre__istartswith="Bear Trap 2")
+    events_t1 = EvenementAlliance.objects.filter(
+        type_event="BEAR", titre__istartswith="Bear Trap 1"
+    )
+    events_t2 = EvenementAlliance.objects.filter(
+        type_event="BEAR", titre__istartswith="Bear Trap 2"
+    )
     tot_t1 = events_t1.count()
     tot_t2 = events_t2.count()
     tot_bear = tot_t1 + tot_t2
 
     stats_t1 = {
         r["joueur_id"]: r
-        for r in ParticipationMembre.objects.filter(evenement__in=events_t1, score_degats__gt=0)
+        for r in ParticipationMembre.objects.filter(
+            evenement__in=events_t1, score_degats__gt=0
+        )
         .values("joueur_id")
         .annotate(nb=Count("id"), dmg=Sum("score_degats"))
     }
     stats_t2 = {
         r["joueur_id"]: r
-        for r in ParticipationMembre.objects.filter(evenement__in=events_t2, score_degats__gt=0)
+        for r in ParticipationMembre.objects.filter(
+            evenement__in=events_t2, score_degats__gt=0
+        )
         .values("joueur_id")
         .annotate(nb=Count("id"), dmg=Sum("score_degats"))
     }
     stats_globales = {
         r["joueur_id"]: r
-        for r in ParticipationMembre.objects.filter(evenement__type_event="BEAR", score_degats__gt=0)
+        for r in ParticipationMembre.objects.filter(
+            evenement__type_event="BEAR", score_degats__gt=0
+        )
         .values("joueur_id")
         .annotate(moy=Avg("score_degats"), record=Max("score_degats"))
     }
 
     joueurs_actifs = list(
-        JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related("compte_utilisateur")
+        JoueurAlliance.objects.filter(actif_dans_alliance=True).select_related(
+            "compte_utilisateur"
+        )
     )
 
     roster_planner = []
@@ -1727,21 +2211,23 @@ def bear_trap_planner(request):
         else:
             trap_pref = 0
 
-        roster_planner.append({
-            "id": j.id,
-            "pseudo": j.pseudo_jeu,
-            "grade": j.role_alliance,
-            "puissance": pwr,
-            "puissance_m": round(pwr / 1_000_000, 1),
-            "nb_t1": nb1,
-            "nb_t2": nb2,
-            "taux_presence": taux_presence,
-            "moy_degats": moy_degats,
-            "moy_degats_m": round(moy_degats / 1_000_000, 1),
-            "record_degats": record_degats,
-            "trap_pref": trap_pref,
-            "is_leader": False,
-        })
+        roster_planner.append(
+            {
+                "id": j.id,
+                "pseudo": j.pseudo_jeu,
+                "grade": j.role_alliance,
+                "puissance": pwr,
+                "puissance_m": round(pwr / 1_000_000, 1),
+                "nb_t1": nb1,
+                "nb_t2": nb2,
+                "taux_presence": taux_presence,
+                "moy_degats": moy_degats,
+                "moy_degats_m": round(moy_degats / 1_000_000, 1),
+                "record_degats": record_degats,
+                "trap_pref": trap_pref,
+                "is_leader": False,
+            }
+        )
 
     roster_planner.sort(key=lambda x: (-x["puissance"], -x["taux_presence"]))
     seuil_top = max(6, int(len(roster_planner) * 0.15))

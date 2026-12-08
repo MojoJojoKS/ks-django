@@ -14,8 +14,7 @@ class Command(BaseCommand):
         limite_anticipation = aujourd_hui + timedelta(days=2)
 
         modeles = ModeleEvenement.objects.filter(
-            actif=True,
-            prochaine_date_debut__lte=limite_anticipation
+            actif=True, prochaine_date_debut__lte=limite_anticipation
         )
         membres = MembreAlliance.objects.filter(is_active=True)
 
@@ -28,5 +27,7 @@ class Command(BaseCommand):
                 modele.avancer_cycle()
 
             self.stdout.write(
-                self.style.SUCCESS(f"Événement '{modele.nom}' déployé pour {membres.count()} joueurs.")
+                self.style.SUCCESS(
+                    f"Événement '{modele.nom}' déployé pour {membres.count()} joueurs."
+                )
             )

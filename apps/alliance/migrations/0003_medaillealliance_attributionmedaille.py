@@ -7,41 +7,94 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('alliance', '0002_alter_participationmembre_options_and_more'),
+        ("alliance", "0002_alter_participationmembre_options_and_more"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='MedailleAlliance',
+            name="MedailleAlliance",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('icone', models.CharField(default='🏅', max_length=10, verbose_name='Icône / Emoji')),
-                ('titre', models.CharField(max_length=100, unique=True)),
-                ('description', models.CharField(max_length=250)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "icone",
+                    models.CharField(
+                        default="🏅", max_length=10, verbose_name="Icône / Emoji"
+                    ),
+                ),
+                ("titre", models.CharField(max_length=100, unique=True)),
+                ("description", models.CharField(max_length=250)),
             ],
             options={
-                'verbose_name': "Médaille d'Alliance",
-                'verbose_name_plural': "Médailles d'Alliance",
-                'ordering': ['titre'],
+                "verbose_name": "Médaille d'Alliance",
+                "verbose_name_plural": "Médailles d'Alliance",
+                "ordering": ["titre"],
             },
         ),
         migrations.CreateModel(
-            name='AttributionMedaille',
+            name="AttributionMedaille",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('motif', models.CharField(blank=True, default='', max_length=200, verbose_name='Motif / Événement')),
-                ('date_attribution', models.DateField(default=django.utils.timezone.localdate)),
-                ('attribue_par', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, to=settings.AUTH_USER_MODEL)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='medailles_recues', to='alliance.joueuralliance')),
-                ('medaille', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='attributions', to='alliance.medaillealliance')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "motif",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        max_length=200,
+                        verbose_name="Motif / Événement",
+                    ),
+                ),
+                (
+                    "date_attribution",
+                    models.DateField(default=django.utils.timezone.localdate),
+                ),
+                (
+                    "attribue_par",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="medailles_recues",
+                        to="alliance.joueuralliance",
+                    ),
+                ),
+                (
+                    "medaille",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="attributions",
+                        to="alliance.medaillealliance",
+                    ),
+                ),
             ],
             options={
-                'verbose_name': 'Attribution de Médaille',
-                'verbose_name_plural': 'Attributions de Médailles',
-                'ordering': ['-date_attribution', '-id'],
+                "verbose_name": "Attribution de Médaille",
+                "verbose_name_plural": "Attributions de Médailles",
+                "ordering": ["-date_attribution", "-id"],
             },
         ),
     ]

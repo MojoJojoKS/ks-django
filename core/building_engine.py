@@ -1,31 +1,73 @@
 COUTS_TRUEGOLD_TG = {
     "Centre-Ville (Town Center)": {
-        1: (660, 0), 2: (790, 0), 3: (1190, 0), 4: (1400, 0),
-        5: (1675, 0), 6: (900, 60), 7: (1080, 90), 8: (1080, 120),
+        1: (660, 0),
+        2: (790, 0),
+        3: (1190, 0),
+        4: (1400, 0),
+        5: (1675, 0),
+        6: (900, 60),
+        7: (1080, 90),
+        8: (1080, 120),
     },
     "Ambassade": {
-        1: (165, 0), 2: (195, 0), 3: (295, 0), 4: (350, 0),
-        5: (415, 0), 6: (225, 13), 7: (270, 19), 8: (270, 30),
+        1: (165, 0),
+        2: (195, 0),
+        3: (295, 0),
+        4: (350, 0),
+        5: (415, 0),
+        6: (225, 13),
+        7: (270, 19),
+        8: (270, 30),
     },
     "Centre de Commandement": {
-        1: (130, 0), 2: (155, 0), 3: (235, 0), 4: (280, 0),
-        5: (335, 0), 6: (180, 12), 7: (216, 18), 8: (216, 24),
+        1: (130, 0),
+        2: (155, 0),
+        3: (235, 0),
+        4: (280, 0),
+        5: (335, 0),
+        6: (180, 12),
+        7: (216, 18),
+        8: (216, 24),
     },
     "Infirmerie": {
-        1: (130, 0), 2: (155, 0), 3: (235, 0), 4: (280, 0),
-        5: (335, 0), 6: (180, 12), 7: (216, 18), 8: (216, 24),
+        1: (130, 0),
+        2: (155, 0),
+        3: (235, 0),
+        4: (280, 0),
+        5: (335, 0),
+        6: (180, 12),
+        7: (216, 18),
+        8: (216, 24),
     },
     "Camp d'Infanterie": {
-        1: (295, 0), 2: (355, 0), 3: (535, 0), 4: (630, 0),
-        5: (750, 0), 6: (405, 25), 7: (486, 37), 8: (486, 54),
+        1: (295, 0),
+        2: (355, 0),
+        3: (535, 0),
+        4: (630, 0),
+        5: (750, 0),
+        6: (405, 25),
+        7: (486, 37),
+        8: (486, 54),
     },
     "Camp de Cavalerie": {
-        1: (295, 0), 2: (355, 0), 3: (535, 0), 4: (630, 0),
-        5: (750, 0), 6: (405, 25), 7: (486, 37), 8: (486, 54),
+        1: (295, 0),
+        2: (355, 0),
+        3: (535, 0),
+        4: (630, 0),
+        5: (750, 0),
+        6: (405, 25),
+        7: (486, 37),
+        8: (486, 54),
     },
     "Camp d'Archers": {
-        1: (295, 0), 2: (355, 0), 3: (535, 0), 4: (630, 0),
-        5: (750, 0), 6: (405, 25), 7: (486, 37), 8: (486, 54),
+        1: (295, 0),
+        2: (355, 0),
+        3: (535, 0),
+        4: (630, 0),
+        5: (750, 0),
+        6: (405, 25),
+        7: (486, 37),
+        8: (486, 54),
     },
 }
 
@@ -117,15 +159,42 @@ JALONS_TRUEGOLD_SERVEUR = (
 
 # Tiers officiels selon le guide Kingshot Building Priority 2026
 TIERS_BATIMENTS_GUIDE = {
-    "Centre-Ville (Town Center)": ("S-Tier (#1 Absolu)", "Débloque tous les plafonds de bâtiments, troupes et recherches. Ne jamais laisser à l'arrêt."),
-    "Ambassade": ("S-Tier (Bloqueur TC)", "Prérequis quasi permanent du Centre-Ville + augmente la valeur d'Aide d'Alliance."),
-    "Académie": ("S-Tier (Multiplicateur)", "Débloque les recherches permanentes (Croissance, Économie, Combat). À garder active 24/7."),
-    "Camp d'Infanterie": ("A-Tier (Militaire)", "Débloque les paliers d'Infanterie et tourne dans les prérequis du Centre-Ville."),
-    "Camp d'Archers": ("A-Tier (Militaire)", "Débloque les paliers d'Archers et tourne dans les prérequis du Centre-Ville."),
-    "Camp de Cavalerie": ("A-Tier (Militaire)", "Débloque les paliers de Cavalerie et tourne dans les prérequis du Centre-Ville."),
-    "Infirmerie": ("A-Tier (Protection)", "Sauve les troupes blessées en KvK / Castle Battle. Prioritaire avant les guerres ou si prérequis TC."),
-    "Centre de Commandement": ("Situationnel (Combat/Bear)", "Augmente la taille de marche et de rallye. Prioritaire pour Rally Leads & Joiners Bear."),
-    "Entrepôt": ("B-Tier (Protection)", "Protège les ressources non emballées. Monter uniquement si prérequis TC ou surplus exposé."),
+    "Centre-Ville (Town Center)": (
+        "S-Tier (#1 Absolu)",
+        "Débloque tous les plafonds de bâtiments, troupes et recherches. Ne jamais laisser à l'arrêt.",
+    ),
+    "Ambassade": (
+        "S-Tier (Bloqueur TC)",
+        "Prérequis quasi permanent du Centre-Ville + augmente la valeur d'Aide d'Alliance.",
+    ),
+    "Académie": (
+        "S-Tier (Multiplicateur)",
+        "Débloque les recherches permanentes (Croissance, Économie, Combat). À garder active 24/7.",
+    ),
+    "Camp d'Infanterie": (
+        "A-Tier (Militaire)",
+        "Débloque les paliers d'Infanterie et tourne dans les prérequis du Centre-Ville.",
+    ),
+    "Camp d'Archers": (
+        "A-Tier (Militaire)",
+        "Débloque les paliers d'Archers et tourne dans les prérequis du Centre-Ville.",
+    ),
+    "Camp de Cavalerie": (
+        "A-Tier (Militaire)",
+        "Débloque les paliers de Cavalerie et tourne dans les prérequis du Centre-Ville.",
+    ),
+    "Infirmerie": (
+        "A-Tier (Protection)",
+        "Sauve les troupes blessées en KvK / Castle Battle. Prioritaire avant les guerres ou si prérequis TC.",
+    ),
+    "Centre de Commandement": (
+        "Situationnel (Combat/Bear)",
+        "Augmente la taille de marche et de rallye. Prioritaire pour Rally Leads & Joiners Bear.",
+    ),
+    "Entrepôt": (
+        "B-Tier (Protection)",
+        "Protège les ressources non emballées. Monter uniquement si prérequis TC ou surplus exposé.",
+    ),
 }
 
 # Prérequis typiques des paliers clés du Centre-Ville (TC 2 -> TC 30)
@@ -167,7 +236,14 @@ def analyser_chemin_tc_pre30(batiments_qs, profil_jeu: str = "") -> dict:
     # Cherche le palier connu ou applique la règle standard (Ambassade + bâtiment rotatif à tc_actuel)
     paire_req = PREREQUIS_TC_PALIERS.get(tc_cible)
     if not paire_req:
-        rotatifs = ["Camp d'Infanterie", "Camp d'Archers", "Camp de Cavalerie", "Académie", "Infirmerie", "Centre de Commandement"]
+        rotatifs = [
+            "Camp d'Infanterie",
+            "Camp d'Archers",
+            "Camp de Cavalerie",
+            "Académie",
+            "Infirmerie",
+            "Centre de Commandement",
+        ]
         bat_rot = rotatifs[tc_cible % len(rotatifs)]
         paire_req = [("Ambassade", tc_actuel), (bat_rot, tc_actuel)]
 
@@ -175,35 +251,41 @@ def analyser_chemin_tc_pre30(batiments_qs, profil_jeu: str = "") -> dict:
     for nom_req, niv_req in paire_req:
         niv_cur = niveaux.get(nom_req, 1)
         if niv_cur < niv_req:
-            bloqueurs.append({
-                "batiment": nom_req,
-                "niveau_actuel": niv_cur,
-                "niveau_requis": niv_req,
-                "ecart": niv_req - niv_cur,
-            })
+            bloqueurs.append(
+                {
+                    "batiment": nom_req,
+                    "niveau_actuel": niv_cur,
+                    "niveau_requis": niv_req,
+                    "ecart": niv_req - niv_cur,
+                }
+            )
 
     # Construction de la liste priorisée pré-TC30
     ordre_pre30 = []
     # 1. Bloqueurs directs du prochain TC
     for bl in bloqueurs:
-        ordre_pre30.append({
-            "priorite": len(ordre_pre30) + 1,
-            "tier": "🔥 Bloqueur TC",
-            "batiment": bl["batiment"],
-            "action": f"Monter Niv. {bl['niveau_actuel']} ➡️ Niv. {bl['niveau_requis']}",
-            "raison": f"Prérequis obligatoire pour lancer Centre-Ville Niv. {tc_cible}",
-            "statut": f"Manque {bl['ecart']} niv.",
-        })
+        ordre_pre30.append(
+            {
+                "priorite": len(ordre_pre30) + 1,
+                "tier": "🔥 Bloqueur TC",
+                "batiment": bl["batiment"],
+                "action": f"Monter Niv. {bl['niveau_actuel']} ➡️ Niv. {bl['niveau_requis']}",
+                "raison": f"Prérequis obligatoire pour lancer Centre-Ville Niv. {tc_cible}",
+                "statut": f"Manque {bl['ecart']} niv.",
+            }
+        )
 
     # 2. Centre-Ville lui-même
-    ordre_pre30.append({
-        "priorite": len(ordre_pre30) + 1,
-        "tier": "👑 S-Tier (#1)",
-        "batiment": "Centre-Ville (Town Center)",
-        "action": f"Lancer TC Niv. {tc_actuel} ➡️ Niv. {tc_cible}",
-        "raison": "Ne jamais laisser le Centre-Ville inactif : débloque les plafonds suivants",
-        "statut": "✅ Prêt à lancer" if not bloqueurs else "⏳ Après prérequis",
-    })
+    ordre_pre30.append(
+        {
+            "priorite": len(ordre_pre30) + 1,
+            "tier": "👑 S-Tier (#1)",
+            "batiment": "Centre-Ville (Town Center)",
+            "action": f"Lancer TC Niv. {tc_actuel} ➡️ Niv. {tc_cible}",
+            "raison": "Ne jamais laisser le Centre-Ville inactif : débloque les plafonds suivants",
+            "statut": "✅ Prêt à lancer" if not bloqueurs else "⏳ Après prérequis",
+        }
+    )
 
     # 3. Bâtiments S-Tier / A-Tier en retard (> 2 niveaux sous le TC)
     for nom_b, (tier_lbl, desc) in TIERS_BATIMENTS_GUIDE.items():
@@ -213,14 +295,16 @@ def analyser_chemin_tc_pre30(batiments_qs, profil_jeu: str = "") -> dict:
             continue
         niv_b = niveaux.get(nom_b, 1)
         if niv_b < tc_actuel - 1:
-            ordre_pre30.append({
-                "priorite": len(ordre_pre30) + 1,
-                "tier": tier_lbl,
-                "batiment": nom_b,
-                "action": f"Rattraper Niv. {niv_b} ➡️ Niv. {tc_actuel}",
-                "raison": desc,
-                "statut": "Recommandé",
-            })
+            ordre_pre30.append(
+                {
+                    "priorite": len(ordre_pre30) + 1,
+                    "tier": tier_lbl,
+                    "batiment": nom_b,
+                    "action": f"Rattraper Niv. {niv_b} ➡️ Niv. {tc_actuel}",
+                    "raison": desc,
+                    "statut": "Recommandé",
+                }
+            )
 
     conseil_queue = (
         "TC 15–19 : Utilisez la location 2e file (1 000 gemmes / 2 jours) uniquement lors des gros rushs."
@@ -237,16 +321,19 @@ def analyser_chemin_tc_pre30(batiments_qs, profil_jeu: str = "") -> dict:
         "ordre_pre30": ordre_pre30,
     }
 
+
 def evaluer_timeline_truegold(age_serveur_jours: int, kid: int = 0) -> dict:
     age = max(0, int(age_serveur_jours))
     etapes = []
     for j in JALONS_TRUEGOLD_SERVEUR:
         actif = age >= j["jour"]
-        etapes.append({
-            **j,
-            "actif": actif,
-            "reste": max(0, j["jour"] - age),
-        })
+        etapes.append(
+            {
+                **j,
+                "actif": actif,
+                "reste": max(0, j["jour"] - age),
+            }
+        )
     return {
         "kid": kid,
         "age_serveur": age,
@@ -282,7 +369,7 @@ def construire_tableau_bord_batiments(
 
         niv = int(obj.niveau_actuel or 1)
         tg = int(obj.niveau_truegold or 0)
-        est_phase_tg = (niv >= 30)
+        est_phase_tg = niv >= 30
 
         cout_prochain_tg = 0
         cout_prochain_ttg = 0
@@ -292,65 +379,135 @@ def construire_tableau_bord_batiments(
         if not est_phase_tg:
             prochain_objectif = f"Monter Niv. {niv} ➡️ Niv. {niv + 1}"
             if nom != "Centre-Ville (Town Center)" and niv < tc_niv:
-                roadmap.append({
-                    "rang": meta["rang_num"],
-                    "batiment": nom,
-                    "tier": meta["tier_prio"],
-                    "action": f"Monter Niv. {niv} ➡️ Niv. {min(tc_niv, niv + 1)} (aligner sur TC {tc_niv})",
-                    "cout": "Ressources + Accél. Construction",
-                    "statut": "▶️ Avant TC suivant" if meta["tier_prio"] == "S" else "⏳ En file",
-                })
+                roadmap.append(
+                    {
+                        "rang": meta["rang_num"],
+                        "batiment": nom,
+                        "tier": meta["tier_prio"],
+                        "action": f"Monter Niv. {niv} ➡️ Niv. {min(tc_niv, niv + 1)} (aligner sur TC {tc_niv})",
+                        "cout": "Ressources + Accél. Construction",
+                        "statut": "▶️ Avant TC suivant"
+                        if meta["tier_prio"] == "S"
+                        else "⏳ En file",
+                    }
+                )
         else:
             if tg < 8 and nom in COUTS_TRUEGOLD_TG:
                 cout_prochain_tg, cout_prochain_ttg = COUTS_TRUEGOLD_TG[nom][tg + 1]
                 prochain_objectif = f"Monter TG {tg} ➡️ TG {tg + 1}"
-                couvert = (dispo_tg >= cout_prochain_tg) and (dispo_ttg >= cout_prochain_ttg)
+                couvert = (dispo_tg >= cout_prochain_tg) and (
+                    dispo_ttg >= cout_prochain_ttg
+                )
 
                 # Ordre Truegold du guide : TC -> Casernes -> Ambassade -> Commandement (Skip Infirmerie)
                 if nom != "Infirmerie":
                     prio_tg = meta["rang_num"]
                     if "Joiner" in profil_jeu and nom == "Camp d'Archers":
                         prio_tg = 3
-                    cout_str = f"{cout_prochain_tg:,} TG" + (f" + {cout_prochain_ttg} TTG" if cout_prochain_ttg > 0 else "")
-                    roadmap.append({
-                        "rang": prio_tg,
-                        "batiment": nom,
-                        "tier": meta["tier_prio"],
-                        "action": f"Passer TG {tg} ➡️ TG {tg + 1} (5 sous-paliers)",
-                        "cout": cout_str,
-                        "statut": "✅ Stock TG prêt (Garder KvK/SG)" if couvert else f"⏳ Manque {max(0, cout_prochain_tg - dispo_tg):,} TG",
-                    })
+                    cout_str = f"{cout_prochain_tg:,} TG" + (
+                        f" + {cout_prochain_ttg} TTG" if cout_prochain_ttg > 0 else ""
+                    )
+                    roadmap.append(
+                        {
+                            "rang": prio_tg,
+                            "batiment": nom,
+                            "tier": meta["tier_prio"],
+                            "action": f"Passer TG {tg} ➡️ TG {tg + 1} (5 sous-paliers)",
+                            "cout": cout_str,
+                            "statut": "✅ Stock TG prêt (Garder KvK/SG)"
+                            if couvert
+                            else f"⏳ Manque {max(0, cout_prochain_tg - dispo_tg):,} TG",
+                        }
+                    )
             elif nom == "Académie":
                 prochain_objectif = "Niv. 30 Max (Prêt pour Truegold)"
             else:
                 prochain_objectif = "TG 8 Max atteint 🏆"
 
-        fiches.append({
-            **meta,
-            "id": obj.id,
-            "niveau": niv,
-            "tg": tg,
-            "est_phase_tg": est_phase_tg,
-            "prochain_objectif": prochain_objectif,
-            "cout_prochain_tg": cout_prochain_tg,
-            "cout_prochain_ttg": cout_prochain_ttg,
-            "couvert": couvert,
-        })
+        fiches.append(
+            {
+                **meta,
+                "id": obj.id,
+                "niveau": niv,
+                "tg": tg,
+                "est_phase_tg": est_phase_tg,
+                "prochain_objectif": prochain_objectif,
+                "cout_prochain_tg": cout_prochain_tg,
+                "cout_prochain_ttg": cout_prochain_ttg,
+                "couvert": couvert,
+            }
+        )
 
     if tc_niv < 30:
-        roadmap.insert(0, {
-            "rang": 0,
-            "batiment": "Centre-Ville (Town Center)",
-            "tier": "S",
-            "action": f"Priorité #1 : Monter le Centre-Ville Niv. {tc_niv} ➡️ Niv. {tc_niv + 1}",
-            "cout": "Ambassade + Bâtiment rotatif requis",
-            "statut": "🔥 Ne jamais laisser inactif",
-        })
+        roadmap.insert(
+            0,
+            {
+                "rang": 0,
+                "batiment": "Centre-Ville (Town Center)",
+                "tier": "S",
+                "action": f"Priorité #1 : Monter le Centre-Ville Niv. {tc_niv} ➡️ Niv. {tc_niv + 1}",
+                "cout": "Ambassade + Bâtiment rotatif requis",
+                "statut": "🔥 Ne jamais laisser inactif",
+            },
+        )
 
     roadmap.sort(key=lambda x: x["rang"])
+    # --- VÉRIFICATION DES PRÉREQUIS TRUEGOLD POUR LE CENTRE-VILLE (TG N -> TG N+1) ---
+    tg_par_bat = {f["nom"]: int(f.get("tg", 0)) for f in fiches}
+    tc_tg = tg_par_bat.get("Centre-Ville (Town Center)", 0)
+    amb_tg = tg_par_bat.get("Ambassade", 0)
+
+    camps_noms = [
+        "Camp d'Infanterie",
+        "Camp d'Archers",
+        "Camp de Cavalerie",
+        "Centre de Commandement",
+    ]
+    max_camp_tg = max((tg_par_bat.get(c, 0) for c in camps_noms), default=0)
+
+    bloqueurs_tg = set()
+    if tc_tg >= 1:
+        # 1. L'Ambassade doit être au moins au niveau TG actuel du Centre-Ville
+        if amb_tg < tc_tg:
+            bloqueurs_tg.add("Ambassade")
+
+        # 2. Au moins un Camp / Centre de Commandement doit aussi être au niveau TG actuel du TC
+        if max_camp_tg < tc_tg:
+            # Choisit le premier camp disponible à monter en priorité
+            for c_nom in camps_noms:
+                if c_nom in tg_par_bat and tg_par_bat[c_nom] < tc_tg:
+                    bloqueurs_tg.add(c_nom)
+                    break
+
+    # Marque aussi les bloqueurs sur les cartes de bâtiments
+    for f in fiches:
+        if f["nom"] in bloqueurs_tg:
+            f["est_bloqueur_tc"] = True
+
+    # Réordonne la roadmap : les prérequis TG passent AVANT le Centre-Ville
+    if bloqueurs_tg and roadmap:
+        prerequis_steps = []
+        tc_steps = []
+        autres_steps = []
+
+        for step in roadmap:
+            nom_s = step.get("batiment", "")
+            if nom_s in bloqueurs_tg:
+                step["action"] = f"{step['action']} · 🔥 Prérequis TC TG {tc_tg + 1}"
+                prerequis_steps.append(step)
+            elif nom_s == "Centre-Ville (Town Center)":
+                manquants_txt = " + ".join(
+                    f"{b} TG {tc_tg}" for b in sorted(bloqueurs_tg)
+                )
+                step["statut"] = f"🔒 Prérequis : {manquants_txt}"
+                tc_steps.append(step)
+            else:
+                autres_steps.append(step)
+
+        roadmap = prerequis_steps + tc_steps + autres_steps
 
     plan_pre30 = analyser_chemin_tc_pre30(batiments_qs, profil_jeu=profil_jeu)
-    
+
     noms_bloqueurs = {b["batiment"] for b in plan_pre30.get("bloqueurs", [])}
 
     for fiche in fiches:

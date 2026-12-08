@@ -4,8 +4,11 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
 
+
 class BatimentJoueur(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="batiments")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="batiments"
+    )
     nom = models.CharField(max_length=100)
     niveau_actuel = models.PositiveIntegerField(default=25)
     niveau_truegold = models.PositiveIntegerField(default=0)
@@ -15,7 +18,9 @@ class BatimentJoueur(models.Model):
 
 
 class TroupeJoueur(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="troupes")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="troupes"
+    )
     classe = models.CharField(max_length=50)
     tier_actuel = models.CharField(max_length=10, default="T9")
     effectif_total = models.PositiveIntegerField(default=100000)
@@ -31,14 +36,22 @@ class OrientationRechercheJoueur(models.Model):
         ("ECONOMIE", "🌾 Ressources & Expansion"),
         ("MILITAIRE", "⚔️ Militaire / Combat"),
     ]
-    joueur = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="config_recherche")
-    orientation = models.CharField(max_length=20, choices=ORIENTATIONS_CHOICES, default="COMPTE")
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="config_recherche",
+    )
+    orientation = models.CharField(
+        max_length=20, choices=ORIENTATIONS_CHOICES, default="COMPTE"
+    )
     vitesse_recherche_pct = models.FloatField(default=100.0)
     niveaux_tech_json = models.JSONField(default=dict, blank=True)
 
 
 class HeroJoueur(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="heros")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="heros"
+    )
     nom = models.CharField(max_length=80)
     generation = models.PositiveIntegerField(default=1)
     classe = models.CharField(max_length=20, default="Infanterie")
@@ -56,20 +69,23 @@ class HeroJoueur(models.Model):
         help_text="Éclats nominatifs propres à ce héros (complétés par les éclats génériques de sa rareté).",
     )
 
-
     class Meta:
         unique_together = ("joueur", "nom")
 
 
 class EtatIleJoueur(models.Model):
-    joueur = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="etat_ile")
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="etat_ile"
+    )
     fontaine_niv = models.PositiveIntegerField(default=5)
     essence_stock = models.PositiveIntegerField(default=2000)
     prosperite_jeu = models.PositiveIntegerField(default=0)
 
 
 class PetJoueur(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pets")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="pets"
+    )
     pet_id = models.CharField(max_length=60)
     nom_fr = models.CharField(max_length=80)
     generation = models.PositiveIntegerField(default=1)
@@ -83,7 +99,9 @@ class PetJoueur(models.Model):
 
 
 class ExpertJoueur(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="experts")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="experts"
+    )
     expert_id = models.CharField(max_length=60)
     nom = models.CharField(max_length=80)
     debloque = models.BooleanField(default=False)
@@ -102,7 +120,6 @@ class ExpertJoueur(models.Model):
         help_text="Emblèmes d'affinité propres à ce Maître (complétés par les Emblèmes Génériques).",
     )
 
-
     class Meta:
         unique_together = ("joueur", "expert_id")
 
@@ -111,16 +128,37 @@ class ExpertJoueur(models.Model):
 def init_progression_joueur(sender, instance, created, **kwargs):
     if not created:
         return
-    BatimentJoueur.objects.bulk_create([
-        BatimentJoueur(joueur=instance, nom=b)
-        for b in ["Centre-Ville (Town Center)", "Ambassade", "Camp d'Infanterie", "Camp de Cavalerie", "Camp d'Archers", "Centre de Commandement", "Académie", "Infirmerie"]
-    ])
-    TroupeJoueur.objects.bulk_create([TroupeJoueur(joueur=instance, classe=c) for c in ["Infanterie", "Cavalerie", "Archers"]])
+    BatimentJoueur.objects.bulk_create(
+        [
+            BatimentJoueur(joueur=instance, nom=b)
+            for b in [
+                "Centre-Ville (Town Center)",
+                "Ambassade",
+                "Camp d'Infanterie",
+                "Camp de Cavalerie",
+                "Camp d'Archers",
+                "Centre de Commandement",
+                "Académie",
+                "Infirmerie",
+            ]
+        ]
+    )
+    TroupeJoueur.objects.bulk_create(
+        [
+            TroupeJoueur(joueur=instance, classe=c)
+            for c in ["Infanterie", "Cavalerie", "Archers"]
+        ]
+    )
     OrientationRechercheJoueur.objects.create(joueur=instance)
     EtatIleJoueur.objects.create(joueur=instance)
 
+
 class RelevePuissanceJoueur(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="releves_puissance")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="releves_puissance",
+    )
     date_releve = models.DateField(default=timezone.localdate)
     master_power = models.BigIntegerField(default=0)
     pet_power = models.BigIntegerField(default=0)
@@ -149,9 +187,11 @@ class RelevePuissanceJoueur(models.Model):
             "troop_power": self.troop_power,
         }
 
+
 class SeuilServeurPilier(models.Model):
     pilier = models.CharField(max_length=50, unique=True)
     seuil_s = models.BigIntegerField(default=0)
+
 
 class RoutineQuotidienneJoueur(models.Model):
     MODES_CHOICES = [
@@ -159,18 +199,28 @@ class RoutineQuotidienneJoueur(models.Model):
         ("STANDARD", "🌱 Standard F2P (30 min — Routine complète)"),
         ("COMPETITIF", "⚔️ Compétitif / Événement (KvK · Strongest Governor)"),
     ]
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="routines_quotidiennes")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="routines_quotidiennes",
+    )
     date_utc = models.DateField()
-    mode_routine = models.CharField(max_length=20, choices=MODES_CHOICES, default="STANDARD")
+    mode_routine = models.CharField(
+        max_length=20, choices=MODES_CHOICES, default="STANDARD"
+    )
     taches_cochees_json = models.JSONField(default=list, blank=True)
 
     class Meta:
         unique_together = ("joueur", "date_utc")
         ordering = ["-date_utc"]
 
+
 class EtatAcademieJoueur(models.Model):
     ANGLES_CHOICES = [
-        ("CROISSANCE_VITESSE", "🚀 Croissance & Vitesse (Rush Académie / Construction)"),
+        (
+            "CROISSANCE_VITESSE",
+            "🚀 Croissance & Vitesse (Rush Académie / Construction)",
+        ),
         ("EQUILIBRE", "⚖️ Équilibré (Vitesse + Économie + Combat)"),
         ("COMBAT_RALLYE", "⚔️ Combat & Rallye (Capacité Marche, Létalité & Santé)"),
         ("ECONOMIE_RECOLTE", "🌾 Économie & Récolte (Or & Ressources)"),
@@ -183,14 +233,20 @@ class EtatAcademieJoueur(models.Model):
     )
     niveau_academie = models.PositiveIntegerField(default=25)
     bonus_vitesse_pct = models.FloatField(default=110.0)
-    angle_recherche = models.CharField(max_length=30, choices=ANGLES_CHOICES, default="CROISSANCE_VITESSE")
-    arbres_cibles_json = models.JSONField(default=list, blank=True)  # ["GROWTH", "ECONOMY", "BATTLE"]
+    angle_recherche = models.CharField(
+        max_length=30, choices=ANGLES_CHOICES, default="CROISSANCE_VITESSE"
+    )
+    arbres_cibles_json = models.JSONField(
+        default=list, blank=True
+    )  # ["GROWTH", "ECONOMY", "BATTLE"]
     prio_vitesse_recherche = models.BooleanField(default=True)
     prio_vitesse_construction = models.BooleanField(default=True)
     mode_kvk = models.BooleanField(default=False)
     limiter_par_ressources = models.BooleanField(default=False)
     auto_prerequis = models.BooleanField(default=True)
-    niveaux_tech_json = models.JSONField(default=dict, blank=True)  # {"g_tooling_1": 3, ...}
+    niveaux_tech_json = models.JSONField(
+        default=dict, blank=True
+    )  # {"g_tooling_1": 3, ...}
 
     def __str__(self):
         return f"Académie {self.joueur} (Acad. {self.niveau_academie})"

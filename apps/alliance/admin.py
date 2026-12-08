@@ -1,5 +1,10 @@
 from django.contrib import admin
-from .models import EvenementAlliance, JoueurAlliance, ParticipationMembre, RelevePuissanceMembre
+from .models import (
+    EvenementAlliance,
+    JoueurAlliance,
+    ParticipationMembre,
+    RelevePuissanceMembre,
+)
 
 admin.site.register(JoueurAlliance)
 admin.site.register(RelevePuissanceMembre)

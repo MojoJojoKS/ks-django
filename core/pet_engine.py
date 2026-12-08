@@ -229,7 +229,6 @@ STATS_RAFFINAGE_META = (
 )
 
 
-
 def charger_referentiel_pets(chemin_json: str) -> list[dict]:
     if not os.path.exists(chemin_json):
         return []
@@ -249,13 +248,16 @@ def _qualite_raffinage_max(niveau: int) -> str:
 
 
 def _materiaux_avancement(palier_niveau: int) -> str:
-    c = COUTS_AVANCEMENT_PAR_PALIER.get(palier_niveau, {"manuals": 10, "potions": 0, "medallions": 0})
+    c = COUTS_AVANCEMENT_PAR_PALIER.get(
+        palier_niveau, {"manuals": 10, "potions": 0, "medallions": 0}
+    )
     parts = [f"{c['manuals']} Manuals"]
     if c["potions"] > 0:
         parts.append(f"{c['potions']} Potions")
     if c["medallions"] > 0:
         parts.append(f"{c['medallions']} Medallions")
     return " + ".join(parts)
+
 
 def _conseil_marques_raffinage(niveau: int, gen: int) -> dict:
     """Retourne la stratégie optimale de Taming Marks selon le niveau et la génération du familier."""
@@ -288,6 +290,7 @@ def _conseil_marques_raffinage(niveau: int, gen: int) -> dict:
         "conseil": "Plafond Mythic débloqué ! Acceptez tout roll qui verrouille un palier Mythic (même si puissance nette -).",
         "badge": "Objectif Mythic",
     }
+
 
 def evaluer_timeline_pets_serveur(age_serveur_jours: int, kid: int = 0) -> dict:
     """Calcule la génération de familiers débloquée sur le royaume et la prochaine vague."""
@@ -332,7 +335,10 @@ def construire_tableau_bord_pets(
     calcule les paliers d'avancement (coûts exacts Manuals/Potions/Medallions) et le raffinage.
     """
     db_map = {str(p.pet_id).lower(): p for p in pets_qs}
-    niveaux_map = {pid: (int(obj.niveau_actuel) if obj.debloque else 0) for pid, obj in db_map.items()}
+    niveaux_map = {
+        pid: (int(obj.niveau_actuel) if obj.debloque else 0)
+        for pid, obj in db_map.items()
+    }
 
     cartes = []
     alertes_gatekeepers = []
@@ -366,27 +372,33 @@ def construire_tableau_bord_pets(
                 prerequis_ok = False
                 prerequis_msg = f"Requiert {req_label} (actuel : Niv. {niv_act_req})"
                 if debloque_serveur and not capture:
-                    alertes_gatekeepers.append(f"{meta['nom_fr']} bloqué : montez d'abord {req_label} !")
+                    alertes_gatekeepers.append(
+                        f"{meta['nom_fr']} bloqué : montez d'abord {req_label} !"
+                    )
 
         # Paliers d'avancement tous les 10 niveaux (10, 20, 30, ... niv_max)
         paliers_10 = []
         prochain_palier = None
         for p_lvl in range(10, meta["niv_max"] + 1, 10):
             atteint = capture and (niv >= p_lvl)
-            cout_p = COUTS_AVANCEMENT_PAR_PALIER.get(p_lvl, {"manuals": 10, "potions": 0, "medallions": 0})
+            cout_p = COUTS_AVANCEMENT_PAR_PALIER.get(
+                p_lvl, {"manuals": 10, "potions": 0, "medallions": 0}
+            )
             faisable_mat = (
                 stocks.get("manuals", 0) >= cout_p["manuals"]
                 and stocks.get("potions", 0) >= cout_p["potions"]
                 and stocks.get("medallions", 0) >= cout_p["medallions"]
             )
-            paliers_10.append({
-                "level": p_lvl,
-                "skill_lvl": (p_lvl // 10) + 1,
-                "atteint": atteint,
-                "materiaux": _materiaux_avancement(p_lvl),
-                "couts": cout_p,
-                "faisable_mat": faisable_mat,
-            })
+            paliers_10.append(
+                {
+                    "level": p_lvl,
+                    "skill_lvl": (p_lvl // 10) + 1,
+                    "atteint": atteint,
+                    "materiaux": _materiaux_avancement(p_lvl),
+                    "couts": cout_p,
+                    "faisable_mat": faisable_mat,
+                }
+            )
             if not atteint and prochain_palier is None:
                 prochain_palier = {
                     "level": p_lvl,
@@ -395,102 +407,130 @@ def construire_tableau_bord_pets(
                     "faisable_mat": faisable_mat,
                 }
 
-        raffinage_guide = _conseil_marques_raffinage(niv, meta["gen"]) if capture else None
-                # À ajouter dans la boucle for meta in CATALOGUE_14_PETS: (quand capture est True)
+        raffinage_guide = (
+            _conseil_marques_raffinage(niv, meta["gen"]) if capture else None
+        )
+        # À ajouter dans la boucle for meta in CATALOGUE_14_PETS: (quand capture est True)
 
         raff_dict = (obj.raffinage_json or {}) if obj else {}
-        raffinage_detail = analyser_raffinage_pet(meta, niv, raff_dict) if capture else None
+        raffinage_detail = (
+            analyser_raffinage_pet(meta, niv, raff_dict) if capture else None
+        )
         # Ajoutez "raffinage_detail": raffinage_detail dans cartes.append({...})
 
-        cartes.append({
-            **meta,
-            "verdict": verdict_affiche,
-            "db_id": obj.id if obj else None,
-            "debloque_serveur": debloque_serveur,
-            "jours_restants_serveur": max(0, meta["jour_unlock"] - int(age_serveur)),
-            "capture": capture,
-            "niveau": niv,
-            "palier_avancement": palier_av,
-            "skill_niveau": min(meta["niv_max"] // 10, (niv // 10) + 1) if capture else 0,
-            "qualite_raffinage_max": _qualite_raffinage_max(niv) if capture else "Non capturé",
-            "raffinage_guide": raffinage_guide,
-            "prerequis_ok": prerequis_ok,
-            "prerequis_msg": prerequis_msg,
-            "paliers_10": paliers_10,
-            "prochain_palier": prochain_palier,
-            "raffinage_detail": raffinage_detail,
-        })
+        cartes.append(
+            {
+                **meta,
+                "verdict": verdict_affiche,
+                "db_id": obj.id if obj else None,
+                "debloque_serveur": debloque_serveur,
+                "jours_restants_serveur": max(
+                    0, meta["jour_unlock"] - int(age_serveur)
+                ),
+                "capture": capture,
+                "niveau": niv,
+                "palier_avancement": palier_av,
+                "skill_niveau": min(meta["niv_max"] // 10, (niv // 10) + 1)
+                if capture
+                else 0,
+                "qualite_raffinage_max": _qualite_raffinage_max(niv)
+                if capture
+                else "Non capturé",
+                "raffinage_guide": raffinage_guide,
+                "prerequis_ok": prerequis_ok,
+                "prerequis_msg": prerequis_msg,
+                "paliers_10": paliers_10,
+                "prochain_palier": prochain_palier,
+                "raffinage_detail": raffinage_detail,
+            }
+        )
 
     # Calcul de l'ordre d'investissement recommandé (Quick Decision Flowchart)
     roadmap = []
     age_int = int(age_serveur)
 
     if age_int < 55:
-        roadmap.append({
-            "priorite": 1,
-            "pet": "Coffre à Familiers verrouillé (Jour 55 + TC 18)",
-            "action": f"Économisez tous vos packs de nourriture et marques (ouverture dans {55 - age_int} j)",
-            "raison": "Préparez l'événement unique Beast Whisperer de la semaine d'ouverture",
-            "timing": "Épargne stricte",
-        })
+        roadmap.append(
+            {
+                "priorite": 1,
+                "pet": "Coffre à Familiers verrouillé (Jour 55 + TC 18)",
+                "action": f"Économisez tous vos packs de nourriture et marques (ouverture dans {55 - age_int} j)",
+                "raison": "Préparez l'événement unique Beast Whisperer de la semaine d'ouverture",
+                "timing": "Épargne stricte",
+            }
+        )
     elif age_int < 72:
-        roadmap.append({
-            "priorite": 1,
-            "pet": "Beast Whisperer & Gen 1 (Loup Gris / Lynx)",
-            "action": "Poussez Loup Gris (Niv. 30–35 pour l'event unique) et Lynx Niv. 15–20",
-            "raison": "Utilisez uniquement les Common Marks sur le Loup ; gardez les Advanced Marks pour KvK",
-            "timing": "Semaine d'ouverture",
-        })
+        roadmap.append(
+            {
+                "priorite": 1,
+                "pet": "Beast Whisperer & Gen 1 (Loup Gris / Lynx)",
+                "action": "Poussez Loup Gris (Niv. 30–35 pour l'event unique) et Lynx Niv. 15–20",
+                "raison": "Utilisez uniquement les Common Marks sur le Loup ; gardez les Advanced Marks pour KvK",
+                "timing": "Semaine d'ouverture",
+            }
+        )
     elif age_int < 113:
-        roadmap.append({
-            "priorite": 1,
-            "pet": "Élan (Moose · Gatekeeper Gen 2)",
-            "action": f"Monter l'Élan de Niv. {niveaux_map.get('moose', 0)} ➡️ Niv. 15 obligatoire",
-            "raison": "Sans Élan Niv. 15, le Lion restera verrouillé au Jour 113",
-            "timing": "Priorité absolue avant J113",
-        })
-        roadmap.append({
-            "priorite": 2,
-            "pet": "Guépard (Cheetah · Gen 2)",
-            "action": f"Monter le Guépard vers Niv. 25–30 (actuel : Niv. {niveaux_map.get('cheetah', 0)}), puis épargner",
-            "raison": "Génère ~250–300 Nourritures/jour en attendant le Lion",
-            "timing": "Stop dès que le stock Lion est prêt",
-        })
+        roadmap.append(
+            {
+                "priorite": 1,
+                "pet": "Élan (Moose · Gatekeeper Gen 2)",
+                "action": f"Monter l'Élan de Niv. {niveaux_map.get('moose', 0)} ➡️ Niv. 15 obligatoire",
+                "raison": "Sans Élan Niv. 15, le Lion restera verrouillé au Jour 113",
+                "timing": "Priorité absolue avant J113",
+            }
+        )
+        roadmap.append(
+            {
+                "priorite": 2,
+                "pet": "Guépard (Cheetah · Gen 2)",
+                "action": f"Monter le Guépard vers Niv. 25–30 (actuel : Niv. {niveaux_map.get('cheetah', 0)}), puis épargner",
+                "raison": "Génère ~250–300 Nourritures/jour en attendant le Lion",
+                "timing": "Stop dès que le stock Lion est prêt",
+            }
+        )
 
     if age_int >= 113 and niveaux_map.get("moose", 0) < 15:
-        roadmap.append({
-            "priorite": 1,
-            "pet": "Élan (Moose · Gatekeeper)",
-            "action": f"Monter l'Élan de Niv. {niveaux_map.get('moose', 0)} ➡️ Niv. 15 immédiatement",
-            "raison": "Débloque la capture du Lion (disponible sur votre serveur)",
-            "timing": "Immédiat",
-        })
+        roadmap.append(
+            {
+                "priorite": 1,
+                "pet": "Élan (Moose · Gatekeeper)",
+                "action": f"Monter l'Élan de Niv. {niveaux_map.get('moose', 0)} ➡️ Niv. 15 immédiatement",
+                "raison": "Débloque la capture du Lion (disponible sur votre serveur)",
+                "timing": "Immédiat",
+            }
+        )
     if age_int >= 113 and niveaux_map.get("moose", 0) >= 15:
-        roadmap.append({
-            "priorite": len(roadmap) + 1,
-            "pet": "Lion (Gen 3 — Priorité #1)",
-            "action": f"Investir toute la nourriture & les Promotion Medallions sur le Lion (actuel Niv. {niveaux_map.get('lion', 0)})",
-            "raison": "Réduit le cooldown de 51h → 23h (~4h/palier) pour maximiser les drops de Truegold, Hammers & Visions",
-            "timing": "Avancer sans attendre si KvK est dans +3 jours",
-        })
+        roadmap.append(
+            {
+                "priorite": len(roadmap) + 1,
+                "pet": "Lion (Gen 3 — Priorité #1)",
+                "action": f"Investir toute la nourriture & les Promotion Medallions sur le Lion (actuel Niv. {niveaux_map.get('lion', 0)})",
+                "raison": "Réduit le cooldown de 51h → 23h (~4h/palier) pour maximiser les drops de Truegold, Hammers & Visions",
+                "timing": "Avancer sans attendre si KvK est dans +3 jours",
+            }
+        )
 
     if age_int >= 197 and niveaux_map.get("giant_rhino", 0) < 30:
-        roadmap.append({
-            "priorite": len(roadmap) + 1,
-            "pet": "Rhinocéros Géant (Gatekeeper Gen 4)",
-            "action": f"Monter le Rhinocéros de Niv. {niveaux_map.get('giant_rhino', 0)} ➡️ Niv. 30",
-            "raison": "Prérequis obligatoire pour débloquer le Bison Puissant (+15 000 marche)",
-            "timing": "Dès que le Lion est lancé",
-        })
+        roadmap.append(
+            {
+                "priorite": len(roadmap) + 1,
+                "pet": "Rhinocéros Géant (Gatekeeper Gen 4)",
+                "action": f"Monter le Rhinocéros de Niv. {niveaux_map.get('giant_rhino', 0)} ➡️ Niv. 30",
+                "raison": "Prérequis obligatoire pour débloquer le Bison Puissant (+15 000 marche)",
+                "timing": "Dès que le Lion est lancé",
+            }
+        )
     if age_int >= 197 and niveaux_map.get("giant_rhino", 0) >= 30:
-        roadmap.append({
-            "priorite": len(roadmap) + 1,
-            "pet": "Bison Puissant (Mighty Bison · Gen 4)",
-            "action": f"Monter le Bison Puissant (actuel Niv. {niveaux_map.get('mighty_bison', 0)})",
-            "raison": "+1 500 à +15 000 Capacité de marche (actif en Lead ET en Joiner Bear/Castle)",
-            "timing": "Avancements & Advanced Marks le jour Pets KvK",
-        })
-        
+        roadmap.append(
+            {
+                "priorite": len(roadmap) + 1,
+                "pet": "Bison Puissant (Mighty Bison · Gen 4)",
+                "action": f"Monter le Bison Puissant (actuel Niv. {niveaux_map.get('mighty_bison', 0)})",
+                "raison": "+1 500 à +15 000 Capacité de marche (actif en Lead ET en Joiner Bear/Castle)",
+                "timing": "Avancements & Advanced Marks le jour Pets KvK",
+            }
+        )
+
     return {
         "cartes": cartes,
         "nb_captures": sum(1 for c in cartes if c["capture"]),
@@ -499,28 +539,36 @@ def construire_tableau_bord_pets(
     }
 
 
-def simuler_plan_pets(referentiel: list[dict], pets_db: list[dict], stocks: dict) -> list[dict]:
+def simuler_plan_pets(
+    referentiel: list[dict], pets_db: list[dict], stocks: dict
+) -> list[dict]:
     """Compatibilité avec le diagnostic du pilier pet_power."""
     food_dispo = int(stocks.get("food", 0))
     etapes = []
-    for p in sorted(pets_db, key=lambda x: (-int(x.get("generation", 1)), int(x.get("niveau_actuel", 1)))):
+    for p in sorted(
+        pets_db,
+        key=lambda x: (-int(x.get("generation", 1)), int(x.get("niveau_actuel", 1))),
+    ):
         if not p.get("debloque"):
             continue
         niv = int(p.get("niveau_actuel", 1))
         if niv >= 100:
             continue
         cout_food = niv * 1200
-        etapes.append({
-            "pet_id": p.get("pet_id"),
-            "nom_fr": p.get("nom_fr", "Familier"),
-            "generation": int(p.get("generation", 1)),
-            "de_niv": niv,
-            "vers_niv": niv + 1,
-            "food": cout_food,
-            "faisable": food_dispo >= cout_food,
-            "effet_debloque": "Palier +1 niveau",
-        })
+        etapes.append(
+            {
+                "pet_id": p.get("pet_id"),
+                "nom_fr": p.get("nom_fr", "Familier"),
+                "generation": int(p.get("generation", 1)),
+                "de_niv": niv,
+                "vers_niv": niv + 1,
+                "food": cout_food,
+                "faisable": food_dispo >= cout_food,
+                "effet_debloque": "Palier +1 niveau",
+            }
+        )
     return etapes
+
 
 def _parse_pct(val_str: str) -> float:
     return float(str(val_str).replace("%", "").replace(",", ".").strip() or 0.0)
@@ -588,20 +636,24 @@ def analyser_raffinage_pet(pet_meta: dict, niveau: int, raff_dict: dict) -> dict
         val = round(float(raff_dict.get(key) or 0.0), 2)
         total_pct += val
         tier_actuel, prochain_cap = _determiner_tier_stat(val, caps)
-        bloque_par_niveau = (niveau >= 10) and (val >= plafond_niveau - 0.05) and (niveau < 50)
+        bloque_par_niveau = (
+            (niveau >= 10) and (val >= plafond_niveau - 0.05) and (niveau < 50)
+        )
         if bloque_par_niveau:
             nb_bloquees_plafond += 1
 
-        stats_detail.append({
-            "key": key,
-            "label": label,
-            "classe": classe,
-            "type_stat": type_stat,
-            "valeur": val,
-            "tier": tier_actuel,
-            "prochain_cap": prochain_cap,
-            "bloque_par_niveau": bloque_par_niveau,
-        })
+        stats_detail.append(
+            {
+                "key": key,
+                "label": label,
+                "classe": classe,
+                "type_stat": type_stat,
+                "valeur": val,
+                "tier": tier_actuel,
+                "prochain_cap": prochain_cap,
+                "bloque_par_niveau": bloque_par_niveau,
+            }
+        )
 
     return {
         "stats": stats_detail,
@@ -614,7 +666,9 @@ def analyser_raffinage_pet(pet_meta: dict, niveau: int, raff_dict: dict) -> dict
     }
 
 
-def optimiser_raffinage_global(cartes: list[dict], stocks: dict[str, int], ratios_troupes: dict | None = None) -> dict:
+def optimiser_raffinage_global(
+    cartes: list[dict], stocks: dict[str, int], ratios_troupes: dict | None = None
+) -> dict:
     """
     Calcule le cumul des 6 buffs de raffinage sur tout le compte et classe les familiers
     par rentabilité (gain de stats par Taming Mark) pour le prochain jour Pets KvK / SG.
@@ -664,17 +718,19 @@ def optimiser_raffinage_global(cartes: list[dict], stocks: dict[str, int], ratio
             verdict_opt = "Rentabilité modérée (petits gains restants)"
             score_roi = int(marge_moyenne * 2)
 
-        cibles_prioritaires.append({
-            "pet_id": c["id"],
-            "nom_fr": c["nom_fr"],
-            "gen": gen,
-            "niveau": niv,
-            "total_pct": raff["total_pct"],
-            "plafond_actuel": raff["plafond_niveau"],
-            "marque_conseil": marque_conseil,
-            "verdict": verdict_opt,
-            "score_roi": score_roi,
-        })
+        cibles_prioritaires.append(
+            {
+                "pet_id": c["id"],
+                "nom_fr": c["nom_fr"],
+                "gen": gen,
+                "niveau": niv,
+                "total_pct": raff["total_pct"],
+                "plafond_actuel": raff["plafond_niveau"],
+                "marque_conseil": marque_conseil,
+                "verdict": verdict_opt,
+                "score_roi": score_roi,
+            }
+        )
 
     cibles_prioritaires.sort(key=lambda x: (-x["score_roi"], -x["gen"]))
 

@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('progression', '0008_etatacademiejoueur'),
+        ("progression", "0008_etatacademiejoueur"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='petjoueur',
-            name='raffinage_json',
+            model_name="petjoueur",
+            name="raffinage_json",
             field=models.JSONField(blank=True, default=dict),
         ),
     ]

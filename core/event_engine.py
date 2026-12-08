@@ -39,26 +39,79 @@ SUPERCYCLE_4_SEMAINES = (
 )
 
 STAGES_STRONGEST_GOVERNOR = {
-    1: {"nom": "Jour 1 — City Construction", "materiaux": "Bâtiments, Truegold, Recherches & Accélérations associées"},
-    2: {"nom": "Jour 2 — Hero Development", "materiaux": "Éclats de Héros, Roulette, Widgets & Hero Gear (Forgehammers)"},
-    3: {"nom": "Jour 3 — Basic Skill Up", "materiaux": "Manuels de compétences Héros & Nourriture / Marques Familiers"},
-    4: {"nom": "Jour 4 — Combat Training", "materiaux": "Entraînement & Promotion de troupes (Accélérations d'entraînement)"},
-    5: {"nom": "Jour 5 — Basic Skill Up (2)", "materiaux": "Second créneau Compétences Héros & Développement Familiers"},
-    6: {"nom": "Jour 6 — Combat Training (2)", "materiaux": "Second créneau Entraînement & Promotion de troupes"},
-    7: {"nom": "Jour 7 — Hero Development & Récolte", "materiaux": "Éclats Héros, Équipement & Récolte de ressources"},
+    1: {
+        "nom": "Jour 1 — City Construction",
+        "materiaux": "Bâtiments, Truegold, Recherches & Accélérations associées",
+    },
+    2: {
+        "nom": "Jour 2 — Hero Development",
+        "materiaux": "Éclats de Héros, Roulette, Widgets & Hero Gear (Forgehammers)",
+    },
+    3: {
+        "nom": "Jour 3 — Basic Skill Up",
+        "materiaux": "Manuels de compétences Héros & Nourriture / Marques Familiers",
+    },
+    4: {
+        "nom": "Jour 4 — Combat Training",
+        "materiaux": "Entraînement & Promotion de troupes (Accélérations d'entraînement)",
+    },
+    5: {
+        "nom": "Jour 5 — Basic Skill Up (2)",
+        "materiaux": "Second créneau Compétences Héros & Développement Familiers",
+    },
+    6: {
+        "nom": "Jour 6 — Combat Training (2)",
+        "materiaux": "Second créneau Entraînement & Promotion de troupes",
+    },
+    7: {
+        "nom": "Jour 7 — Hero Development & Récolte",
+        "materiaux": "Éclats Héros, Équipement & Récolte de ressources",
+    },
 }
 
 ROUTINE_QUOTIDIENNE_OFFICIELLE = (
-    {"prio": 1, "tache": "Récompenses quotidiennes & VIP", "duree": "1 min", "gain": "Gemmes & ressources gratuites"},
-    {"prio": 2, "tache": "5 combats d'Arène", "duree": "5 min", "gain": "Gemmes quotidiennes & jetons boutique"},
-    {"prio": 3, "tache": "5 essais Mystic Trial (Salle du jour)", "duree": "3 min", "gain": "Trial Crystals (TG Dust & Mithril)"},
-    {"prio": 4, "tache": "Bear Hunt (tous les 2 jours)", "duree": "30 min", "gain": "Forgehammers & matériaux d'équipement"},
-    {"prio": 5, "tache": "Missions Intel", "duree": "2 min", "gain": "Flèches de chasse (Bear Hunt) & EXP"},
-    {"prio": 6, "tache": "Boutique d'Alliance & File de recherche", "duree": "2 min", "gain": "Ne jamais laisser la file vide"},
+    {
+        "prio": 1,
+        "tache": "Récompenses quotidiennes & VIP",
+        "duree": "1 min",
+        "gain": "Gemmes & ressources gratuites",
+    },
+    {
+        "prio": 2,
+        "tache": "5 combats d'Arène",
+        "duree": "5 min",
+        "gain": "Gemmes quotidiennes & jetons boutique",
+    },
+    {
+        "prio": 3,
+        "tache": "5 essais Mystic Trial (Salle du jour)",
+        "duree": "3 min",
+        "gain": "Trial Crystals (TG Dust & Mithril)",
+    },
+    {
+        "prio": 4,
+        "tache": "Bear Hunt (tous les 2 jours)",
+        "duree": "30 min",
+        "gain": "Forgehammers & matériaux d'équipement",
+    },
+    {
+        "prio": 5,
+        "tache": "Missions Intel",
+        "duree": "2 min",
+        "gain": "Flèches de chasse (Bear Hunt) & EXP",
+    },
+    {
+        "prio": 6,
+        "tache": "Boutique d'Alliance & File de recherche",
+        "duree": "2 min",
+        "gain": "Ne jamais laisser la file vide",
+    },
 )
 
 
-def calculer_etat_supercycle(date_ref_sg: date = date(2026, 7, 27), date_cible: date | None = None) -> dict:
+def calculer_etat_supercycle(
+    date_ref_sg: date = date(2026, 7, 27), date_cible: date | None = None
+) -> dict:
     """
     Calcule la semaine actuelle dans le super-cycle de 28 jours et le jour de la semaine UTC.
     Par défaut calé sur la date vérifiée du Strongest Governor (2026-07-27 = Semaine 2).
@@ -73,7 +126,11 @@ def calculer_etat_supercycle(date_ref_sg: date = date(2026, 7, 27), date_cible: 
     jour_dans_semaine = (index_jour_cycle % 7) + 1
 
     semaine_info = SUPERCYCLE_4_SEMAINES[semaine_idx]
-    stage_sg = STAGES_STRONGEST_GOVERNOR.get(jour_dans_semaine) if semaine_info["code"] == "SG" else None
+    stage_sg = (
+        STAGES_STRONGEST_GOVERNOR.get(jour_dans_semaine)
+        if semaine_info["code"] == "SG"
+        else None
+    )
 
     return {
         "date_utc": date_cible,
@@ -83,6 +140,7 @@ def calculer_etat_supercycle(date_ref_sg: date = date(2026, 7, 27), date_cible: 
         "stage_sg": stage_sg,
         "toutes_semaines": SUPERCYCLE_4_SEMAINES,
     }
+
 
 def calculer_cycle_depuis_age_serveur(
     age_serveur: int,
@@ -113,16 +171,22 @@ def calculer_cycle_depuis_age_serveur(
         if sem["code"] == "SG" and age_serveur < 120:
             nom_sem = "Semaine Hall of Governors (7 jours)"
 
-        semaines_detail.append({
-            **sem,
-            "nom": nom_sem,
-            "active": (idx == semaine_idx),
-            "date_debut": d_debut,
-            "date_fin": d_fin,
-        })
+        semaines_detail.append(
+            {
+                **sem,
+                "nom": nom_sem,
+                "active": (idx == semaine_idx),
+                "date_debut": d_debut,
+                "date_fin": d_fin,
+            }
+        )
 
     semaine_info = semaines_detail[semaine_idx]
-    stage_sg = STAGES_STRONGEST_GOVERNOR.get(jour_dans_semaine) if semaine_info["code"] == "SG" else None
+    stage_sg = (
+        STAGES_STRONGEST_GOVERNOR.get(jour_dans_semaine)
+        if semaine_info["code"] == "SG"
+        else None
+    )
 
     return {
         "date_utc": date_cible,
@@ -134,6 +198,7 @@ def calculer_cycle_depuis_age_serveur(
         "toutes_semaines": semaines_detail,
     }
 
+
 CATALOGUE_TYPES_OBJECTIFS = {
     "Accélérateurs (Tous types)": {"item_sac": "Accélérateurs Universels (min)"},
     "Accélérateurs Construction": {"item_sac": "Accélérateurs Construction (min)"},
@@ -141,16 +206,24 @@ CATALOGUE_TYPES_OBJECTIFS = {
     "Accélérateurs Entraînement": {"item_sac": "Accélérateurs Entraînement (min)"},
     "Truegold (Or Pur)": {"item_sac": "Truegold (Or Pur)"},
     "Matériaux Équipement (Satin/Fils)": {"item_sac": "Satin (Matériau Équipement)"},
-    "Visions d'Artisan (Artisan's Vision)": {"item_sac": "Visions d'Artisan (Artisan's Vision)"},
+    "Visions d'Artisan (Artisan's Vision)": {
+        "item_sac": "Visions d'Artisan (Artisan's Vision)"
+    },
     "Guides / Plans de Charme": {"item_sac": "Charm Guide (Guide de Charme)"},
     "Forgehammers (Marteaux)": {"item_sac": "Forgehammer (Marteau de Forge)"},
     "Mithril (Ascension Red Gear)": {"item_sac": "Mithril (Ascension Red Gear)"},
     "Éclats Héros Mythique (Or)": {"item_sac": "Éclats Héros Mythique (Or)"},
     "Éclats Héros Épique (Violet)": {"item_sac": "Éclats Héros Épique (Violet)"},
     "Hero Roulette (Tirages)": {"item_sac": "Gemmes (Hero Roulette - 1500/tirage)"},
-    "Nourriture de Familier (Pet Food)": {"item_sac": "Nourriture de Familier (Pet Food)"},
-    "Manuels / Potions / Médaillons Pet": {"item_sac": "Manuels de Croissance Pet (Growth Manual)"},
-    "Manuscrits d'Expert (Manuscripts)": {"item_sac": "Manuscrits d'Expert (Manuscripts)"},
+    "Nourriture de Familier (Pet Food)": {
+        "item_sac": "Nourriture de Familier (Pet Food)"
+    },
+    "Manuels / Potions / Médaillons Pet": {
+        "item_sac": "Manuels de Croissance Pet (Growth Manual)"
+    },
+    "Manuscrits d'Expert (Manuscripts)": {
+        "item_sac": "Manuscrits d'Expert (Manuscripts)"
+    },
     "EXP Compétence Expert": {"item_sac": "EXP Compétence Expert"},
     "Emblèmes d'Affinité Expert": {"item_sac": "Emblèmes d'Affinité Expert"},
     "Entraîner des Troupes": {"item_sac": None},
@@ -216,27 +289,42 @@ def analyser_synergies_dynamiques(objectifs_actifs, inventaire_dict):
             couverture = (
                 f"✅ Prêt ({stock_dispo:,} / {max_requis:,})"
                 if (max_requis > 0 and stock_dispo >= max_requis)
-                else (f"⚠️ Manque {max_requis - stock_dispo:,} (Sac : {stock_dispo:,})" if max_requis > 0 else f"En sac : {stock_dispo:,}")
+                else (
+                    f"⚠️ Manque {max_requis - stock_dispo:,} (Sac : {stock_dispo:,})"
+                    if max_requis > 0
+                    else f"En sac : {stock_dispo:,}"
+                )
             )
         else:
             couverture = "Action en jeu"
 
-        resultats.append({
-            "type_objectif": t_obj,
-            "multiplicateur": len(sources_uniques),
-            "chevauchement": chevauchement_ok,
-            "fenetre_optimale": fenetre_str,
-            "sources": sources_uniques,
-            "max_requis": max_requis,
-            "couverture_sac": couverture,
-        })
-    resultats.sort(key=lambda r: (r["multiplicateur"], r["chevauchement"], r["max_requis"]), reverse=True)
+        resultats.append(
+            {
+                "type_objectif": t_obj,
+                "multiplicateur": len(sources_uniques),
+                "chevauchement": chevauchement_ok,
+                "fenetre_optimale": fenetre_str,
+                "sources": sources_uniques,
+                "max_requis": max_requis,
+                "couverture_sac": couverture,
+            }
+        )
+    resultats.sort(
+        key=lambda r: (r["multiplicateur"], r["chevauchement"], r["max_requis"]),
+        reverse=True,
+    )
     return resultats
 
 
-def evaluer_boutique_evenement(articles_list, solde_monnaie, objectifs_actifs, inventaire_dict):
+def evaluer_boutique_evenement(
+    articles_list, solde_monnaie, objectifs_actifs, inventaire_dict
+):
     types_demandes = {obj["type_objectif"] for obj in objectifs_actifs}
-    ressource_vers_type = {m["item_sac"]: t for t, m in CATALOGUE_TYPES_OBJECTIFS.items() if m.get("item_sac")}
+    ressource_vers_type = {
+        m["item_sac"]: t
+        for t, m in CATALOGUE_TYPES_OBJECTIFS.items()
+        if m.get("item_sac")
+    }
     analyses = []
     for art in articles_list:
         res_nom = art.get("ressource_liee", "")
@@ -246,18 +334,26 @@ def evaluer_boutique_evenement(articles_list, solde_monnaie, objectifs_actifs, i
         val_lot = VALEUR_GEMMES_UNITAIRE.get(res_nom, 10) * qte_lot
         ratio = round(val_lot / cout, 2)
         sert_obj = ressource_vers_type.get(res_nom) in types_demandes
-        interet = "🔥 Prioritaire (Objectif actif)" if sert_obj else ("⭐ Haute Valeur Endgame" if ratio >= 15 else "✅ Standard")
-        analyses.append({
-            "id": art["id"],
-            "nom_article": art["nom_article"],
-            "cout_monnaie": cout,
-            "restant": restant,
-            "achetable_maintenant": min(restant, solde_monnaie // cout),
-            "valeur_gemmes": int(val_lot),
-            "roi_ratio": ratio,
-            "interet": interet,
-        })
-    analyses.sort(key=lambda x: (x["interet"].startswith("🔥"), x["roi_ratio"]), reverse=True)
+        interet = (
+            "🔥 Prioritaire (Objectif actif)"
+            if sert_obj
+            else ("⭐ Haute Valeur Endgame" if ratio >= 15 else "✅ Standard")
+        )
+        analyses.append(
+            {
+                "id": art["id"],
+                "nom_article": art["nom_article"],
+                "cout_monnaie": cout,
+                "restant": restant,
+                "achetable_maintenant": min(restant, solde_monnaie // cout),
+                "valeur_gemmes": int(val_lot),
+                "roi_ratio": ratio,
+                "interet": interet,
+            }
+        )
+    analyses.sort(
+        key=lambda x: (x["interet"].startswith("🔥"), x["roi_ratio"]), reverse=True
+    )
     return analyses
 
 
@@ -271,27 +367,42 @@ def parser_json_evenement_boutique(data_json):
     packs_parses = []
     for p in data_json.get("packs", []):
         nom_fr = p.get("name", {}).get("FR") or p.get("name", {}).get("EN") or p["id"]
-        note_fr = p.get("note", {}).get("FR", "") if isinstance(p.get("note"), dict) else ""
-        bloc_items = p.get("reward", {}).get("items") or p.get("immediate", {}).get("items") or []
+        note_fr = (
+            p.get("note", {}).get("FR", "") if isinstance(p.get("note"), dict) else ""
+        )
+        bloc_items = (
+            p.get("reward", {}).get("items")
+            or p.get("immediate", {}).get("items")
+            or []
+        )
         nom_jeton, qte_jeton, items_dict = "", 0, {}
         for it in bloc_items:
             if "label" in it and "itemId" not in it:
                 nom_jeton = it["label"].get("FR") or it["label"].get("EN") or "Jeton"
                 qte_jeton += int(it.get("qty", 0))
             elif "itemId" in it:
-                items_dict[it["itemId"]] = items_dict.get(it["itemId"], 0) + int(it.get("qty", 0))
-        packs_parses.append({
-            "slug_pack": p["id"],
-            "nom": nom_fr,
-            "prix_eur": float(p.get("priceEur", 0.0)),
-            "achat_par_jour": int(p.get("perDay", 1)),
-            "dernier_jour_achat": int(p.get("lastDay", duree)),
-            "achat_unique": bool(p.get("once", False)),
-            "pack_requis_slug": p.get("requires", ""),
-            "nom_jeton_intermediaire": nom_jeton,
-            "qte_jeton_intermediaire": qte_jeton,
-            "contenu_items_json": items_dict,
-            "exclure_items_du_roi": exclure_defaut,
-            "note": note_fr,
-        })
-    return {"nom": nom_ev, "date_debut": starts_at, "duree_jours": duree, "packs": packs_parses}
+                items_dict[it["itemId"]] = items_dict.get(it["itemId"], 0) + int(
+                    it.get("qty", 0)
+                )
+        packs_parses.append(
+            {
+                "slug_pack": p["id"],
+                "nom": nom_fr,
+                "prix_eur": float(p.get("priceEur", 0.0)),
+                "achat_par_jour": int(p.get("perDay", 1)),
+                "dernier_jour_achat": int(p.get("lastDay", duree)),
+                "achat_unique": bool(p.get("once", False)),
+                "pack_requis_slug": p.get("requires", ""),
+                "nom_jeton_intermediaire": nom_jeton,
+                "qte_jeton_intermediaire": qte_jeton,
+                "contenu_items_json": items_dict,
+                "exclure_items_du_roi": exclure_defaut,
+                "note": note_fr,
+            }
+        )
+    return {
+        "nom": nom_ev,
+        "date_debut": starts_at,
+        "duree_jours": duree,
+        "packs": packs_parses,
+    }

@@ -34,8 +34,22 @@ def preprocess_for_ocr(image: Image.Image, scale: int = 2) -> Image.Image:
 def looks_like_bear_screenshot(image: Image.Image) -> bool:
     width, height = image.size
     crops = [
-        image.crop((int(width * 0.08), int(height * 0.08), int(width * 0.92), int(height * 0.24))),
-        image.crop((int(width * 0.08), int(height * 0.16), int(width * 0.92), int(height * 0.34))),
+        image.crop(
+            (
+                int(width * 0.08),
+                int(height * 0.08),
+                int(width * 0.92),
+                int(height * 0.24),
+            )
+        ),
+        image.crop(
+            (
+                int(width * 0.08),
+                int(height * 0.16),
+                int(width * 0.92),
+                int(height * 0.34),
+            )
+        ),
     ]
     patterns = [
         r"\btrap\s*[12]\b",
@@ -88,7 +102,12 @@ def detect_trap_type(image: Image.Image) -> str:
 
     for top_ratio, bottom_ratio in crop_bands:
         title_crop = image.crop(
-            (int(width * 0.08), int(height * top_ratio), int(width * 0.92), int(height * bottom_ratio))
+            (
+                int(width * 0.08),
+                int(height * top_ratio),
+                int(width * 0.92),
+                int(height * bottom_ratio),
+            )
         )
         for processed in _title_preprocessing_variants(title_crop):
             text = pytesseract.image_to_string(processed, config="--psm 6").strip()
@@ -136,13 +155,17 @@ def _clean_user(user_line: str) -> str:
         nom_pattern = r"[|{\[\(]\s*[Nn0][Oo][Mm]\s*[|\])}]"
         nom_matches = list(re.finditer(nom_pattern, text, re.IGNORECASE))
         if nom_matches:
-            user = text[nom_matches[-1].end():].strip()
+            user = text[nom_matches[-1].end() :].strip()
         else:
-            nom_prefix_match = re.search(r"[Nn0][Oo][Mm][I|!|l|J]\s*(.*)", text, re.IGNORECASE)
+            nom_prefix_match = re.search(
+                r"[Nn0][Oo][Mm][I|!|l|J]\s*(.*)", text, re.IGNORECASE
+            )
             user = nom_prefix_match.group(1).strip() if nom_prefix_match else text
 
     # 2. Nettoyage des parasites en début de pseudo (chiffres isolés, ponctuation, symboles d'avatar)
-    user = re.sub(r"^[0-9Il|!>»*©®#@$§=\-\+~`'\".,_:;\\/\(\)\{\}\[\]\s]+", "", user).strip()
+    user = re.sub(
+        r"^[0-9Il|!>»*©®#@$§=\-\+~`'\".,_:;\\/\(\)\{\}\[\]\s]+", "", user
+    ).strip()
 
     # 3. Nettoyage des parasites en fin de ligne lus sur l'icône de récompense à droite
     # (ex: "'1_", "7 \ ,fl", "&", "G TI", "i", "A")
@@ -185,7 +208,10 @@ def fuzzy_match_joueur(ocr_name: str, candidats: list[tuple[int, str]]) -> int |
         meilleur_id = None
         meilleur_score = 0.0
         for j_id, nom in candidats:
-            ratio = difflib.SequenceMatcher(None, cible, _normaliser_chaine(nom)).ratio() * 100
+            ratio = (
+                difflib.SequenceMatcher(None, cible, _normaliser_chaine(nom)).ratio()
+                * 100
+            )
             if ratio > meilleur_score:
                 meilleur_score = ratio
                 meilleur_id = j_id
@@ -205,12 +231,16 @@ def extract_bear_scores(image_path: str) -> dict:
 
     ranking_area = image.crop((0, int(height * 0.25), width, int(height * 0.95)))
     processed = preprocess_for_ocr(ranking_area, scale=3)
-    data = pytesseract.image_to_data(processed, config="--psm 6", output_type=pytesseract.Output.DICT)
+    data = pytesseract.image_to_data(
+        processed, config="--psm 6", output_type=pytesseract.Output.DICT
+    )
 
     damage_anchors = []
     for index, text in enumerate(data["text"]):
         t = text.strip().lower()
-        if ("damage" in t or "points" in t or "dégât" in t or "degat" in t) and int(data["conf"][index]) > 20:
+        if ("damage" in t or "points" in t or "dégât" in t or "degat" in t) and int(
+            data["conf"][index]
+        ) > 20:
             damage_anchors.append(index)
 
     rows_indices = []
@@ -239,9 +269,17 @@ def extract_bear_scores(image_path: str) -> dict:
         for index in range(n_boxes):
             v_dist = data["top"][index] - avg_top
             if abs(v_dist) < 70:
-                damage_words.append({"text": data["text"][index], "left": data["left"][index]})
+                damage_words.append(
+                    {"text": data["text"][index], "left": data["left"][index]}
+                )
             elif -250 < v_dist < -40:
-                user_words.append({"text": data["text"][index], "left": data["left"][index], "top": data["top"][index]})
+                user_words.append(
+                    {
+                        "text": data["text"][index],
+                        "left": data["left"][index],
+                        "top": data["top"][index],
+                    }
+                )
 
         user_words.sort(key=lambda item: (round(item["top"] / 30), item["left"]))
         damage_words.sort(key=lambda item: item["left"])
@@ -251,7 +289,9 @@ def extract_bear_scores(image_path: str) -> dict:
         score = _extract_score(damage_line, user_line)
         user = _clean_user(user_line)
 
-        if not user or any(w in user.lower() for w in ("points", "damage", "rewards", "dégâts")):
+        if not user or any(
+            w in user.lower() for w in ("points", "damage", "rewards", "dégâts")
+        ):
             continue
         if score <= 0:
             continue

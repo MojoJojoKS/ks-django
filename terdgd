@@ -1,0 +1,32 @@
+Avec une NVIDIA RTX 4070 Ti SUPER (16 Go de VRAM) et un i7-14700KF sous Garuda Linux, votre machine est parfaitement dimensionnée pour faire tourner des modèles de code locaux très performants à pleine vitesse sans aucune limite de quota.
+
+1. Le modèle Ollama recommandé pour vos 16 Go de VRAM
+
+Vous pouvez passer directement au format 14B, qui tient intégralement dans vos 16 Go de VRAM tout en conservant une grande mémoire de travail pour Cline :
+bash
+ollama pull qwen2.5-coder:14b
+Utilisez le code avec précaution.
+
+2. Réglage indispensable pour Cline (fenêtre de contexte)
+
+Par défaut, Ollama limite la mémoire d'une discussion à 2 048 ou 4 096 tokens, ce qui est trop court pour que Cline lise plusieurs fichiers Django (views.py, urls.py, templates).
+• Directement dans Cline (le plus simple) :
+	1. Ouvrez les paramètres de Cline (⚙️) > API Provider : Ollama (http://localhost:11434).
+	2. Sélectionnez qwen2.5-coder:14b dans les onglets Plan et Act.
+	3. Ouvrez la section Model Configuration (ou Context Window) juste en dessous et réglez la taille de contexte sur 32768 (32k tokens — votre carte 16 Go l'encaisse sans problème).
+• Ou via une variable d'environnement globale (syntaxe shell fish de Garuda) :
+Si vous voulez que tous vos outils (Cline et Open WebUI) profitent par défaut d'un contexte de 32k tokens :fish
+set -Ux OLLAMA_CONTEXT_LENGTH 32768
+sudo systemctl restart ollama
+Utilisez le code avec précaution.
+
+3. Vérifier l'utilisation de la carte graphique
+
+Pendant que Cline génère votre page /events/brawl/, vous pouvez vérifier dans un terminal Konsole que le modèle tourne à 100 % sur votre RTX 4070 Ti SUPER :
+bash
+ollama ps
+Utilisez le code avec précaution.
+La colonne PROCESSOR doit afficher 100% GPU.
+Une fois qwen2.5-coder:14b téléchargé et configuré dans Cline, dites-moi :
+• Si Cline répond bien sur votre projet Django
+• Ou si vous souhaitez combiner Gemini (pour la planification) et Ollama (pour l'exécution) dans les onglets Plan et Act

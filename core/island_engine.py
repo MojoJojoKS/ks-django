@@ -24,20 +24,26 @@ def simuler_plan_ile(etat, max_steps=10):
         if not info:
             break
         if prosp >= info["req_prosp"]:
-            attente = max(0.0, (info["cout_essence"] - essence) / max(1, info["prod_h"]))
+            attente = max(
+                0.0, (info["cout_essence"] - essence) / max(1, info["prod_h"])
+            )
             essence = max(0, essence - info["cout_essence"])
-            etapes.append({
-                "action": f"🌳 Fontaine Vitale Niv. {sim_f} ➡️ {sim_f + 1}",
-                "cout": info["cout_essence"],
-                "attente_h": round(attente, 1),
-            })
+            etapes.append(
+                {
+                    "action": f"🌳 Fontaine Vitale Niv. {sim_f} ➡️ {sim_f + 1}",
+                    "cout": info["cout_essence"],
+                    "attente_h": round(attente, 1),
+                }
+            )
             sim_f += 1
         else:
             deficit = info["req_prosp"] - prosp
-            etapes.append({
-                "action": f"🏛️ Poser décorations / bâtiments (+{deficit:,} Prospérité)",
-                "cout": deficit * 2,
-                "attente_h": round((deficit * 2) / max(1, info["prod_h"]), 1),
-            })
+            etapes.append(
+                {
+                    "action": f"🏛️ Poser décorations / bâtiments (+{deficit:,} Prospérité)",
+                    "cout": deficit * 2,
+                    "attente_h": round((deficit * 2) / max(1, info["prod_h"]), 1),
+                }
+            )
             prosp = info["req_prosp"]
     return etapes, prosp, sim_f

@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 """Utilitaire en ligne de commande de Django pour les tâches d'administration."""
+
 import os
 import sys
 
@@ -19,4 +20,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

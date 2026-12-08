@@ -104,7 +104,13 @@ META_GOVERNOR_DUEL_PAR_GEN = {
 }
 
 RECOMPENSES_GOVERNOR_DUEL = (
-    ("1er", "1 000", "10 Éclats Mythiques Gén.", "20× 1h", "2 Composants Déco Mythiques + 1 Plan Merveille"),
+    (
+        "1er",
+        "1 000",
+        "10 Éclats Mythiques Gén.",
+        "20× 1h",
+        "2 Composants Déco Mythiques + 1 Plan Merveille",
+    ),
     ("2e", "800", "8 Éclats Mythiques Gén.", "18× 1h", "2 Composants Déco Mythiques"),
     ("3e", "600", "6 Éclats Mythiques Gén.", "15× 1h", "1 Composant Déco Mythique"),
     ("4e – 6e", "400", "4 Éclats Mythiques Gén.", "12× 1h", "—"),
@@ -183,15 +189,19 @@ def generer_composition_governor_duel(
             if not getattr(h, "actif", True):
                 continue
             cl = _normaliser_classe_gd(getattr(h, "classe", ""))
-            pool_par_classe[cl].append({
-                "nom": h.nom.strip(),
-                "classe": cl,
-                "etoiles": float(getattr(h, "etoiles", 0) or 0),
-                "niveau": int(getattr(h, "niveau", 0) or 0),
-                "equipement_exclusif": int(getattr(h, "equipement_exclusif", 0) or 0),
-                "generation": int(getattr(h, "generation", 1) or 1),
-                "score": _score_heros_gd(h),
-            })
+            pool_par_classe[cl].append(
+                {
+                    "nom": h.nom.strip(),
+                    "classe": cl,
+                    "etoiles": float(getattr(h, "etoiles", 0) or 0),
+                    "niveau": int(getattr(h, "niveau", 0) or 0),
+                    "equipement_exclusif": int(
+                        getattr(h, "equipement_exclusif", 0) or 0
+                    ),
+                    "generation": int(getattr(h, "generation", 1) or 1),
+                    "score": _score_heros_gd(h),
+                }
+            )
 
     for cl in pool_par_classe:
         pool_par_classe[cl].sort(key=lambda x: (x["score"], x["etoiles"]), reverse=True)
@@ -226,7 +236,7 @@ def generer_composition_governor_duel(
                 "conseil": meta_gen["archers"]["conseil"],
             },
             {
-                                "ordre_defaut": 3,
+                "ordre_defaut": 3,
                 "badge": "⚔️ Escouade Secondaire (Set #2)",
                 "titre": "Escouade Cavalerie / Polyvalente",
                 "ratio": "50/20/30" if gen_cle < 4 else meta_gen["cavalerie"]["ratio"],

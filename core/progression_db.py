@@ -148,7 +148,9 @@ def enregistrer_releve_puissance(donnees: dict):
 
 def charger_historique_progression() -> pd.DataFrame:
     with get_connection() as conn:
-        return pd.read_sql_query("SELECT * FROM compte_progression ORDER BY date_releve ASC", conn)
+        return pd.read_sql_query(
+            "SELECT * FROM compte_progression ORDER BY date_releve ASC", conn
+        )
 
 
 def extraire_puissances_bilan_ocr(liste_images_bytes: list[bytes]) -> dict:
@@ -194,13 +196,21 @@ def extraire_puissances_bilan_ocr(liste_images_bytes: list[bytes]) -> dict:
     return {"joueur": valeurs_joueur, "serveur": valeurs_serveur}
 
 
-def calculer_projections_long_terme(df: pd.DataFrame, seuils_s: dict[str, int], horizon_jours: int = 60) -> pd.DataFrame:
+def calculer_projections_long_terme(
+    df: pd.DataFrame, seuils_s: dict[str, int], horizon_jours: int = 60
+) -> pd.DataFrame:
     if df.empty:
         return pd.DataFrame()
 
     dernier = df.iloc[-1]
     premier = df.iloc[0]
-    jours_ecoules = max(1, (date.fromisoformat(dernier["date_releve"]) - date.fromisoformat(premier["date_releve"])).days)
+    jours_ecoules = max(
+        1,
+        (
+            date.fromisoformat(dernier["date_releve"])
+            - date.fromisoformat(premier["date_releve"])
+        ).days,
+    )
 
     lignes = []
     for col, nom in LABELS_PILIERS.items():
@@ -214,19 +224,25 @@ def calculer_projections_long_terme(df: pd.DataFrame, seuils_s: dict[str, int], 
             statut_s = "✅ Palier S atteint"
         elif gain_jour > 0:
             jours_restants = int((seuil - val_actuelle) / gain_jour)
-            date_cible = date.fromisoformat(dernier["date_releve"]) + timedelta(days=jours_restants)
-            statut_s = f"🎯 Vers le {date_cible.strftime('%d/%m/%Y')} ({jours_restants} j.)"
+            date_cible = date.fromisoformat(dernier["date_releve"]) + timedelta(
+                days=jours_restants
+            )
+            statut_s = (
+                f"🎯 Vers le {date_cible.strftime('%d/%m/%Y')} ({jours_restants} j.)"
+            )
         else:
             statut_s = f"⏳ Manque {seuil - val_actuelle:,} pts"
 
-        lignes.append({
-            "Catégorie": nom,
-            "Actuel": val_actuelle,
-            "Seuil S": seuil,
-            "Complétion S": f"{min(100.0, val_actuelle / seuil * 100):.1f} %",
-            "Rythme / semaine": int(gain_jour * 7),
-            f"Projection (+{horizon_jours}j)": projection_horizon,
-            "Estimation Palier S": statut_s,
-        })
+        lignes.append(
+            {
+                "Catégorie": nom,
+                "Actuel": val_actuelle,
+                "Seuil S": seuil,
+                "Complétion S": f"{min(100.0, val_actuelle / seuil * 100):.1f} %",
+                "Rythme / semaine": int(gain_jour * 7),
+                f"Projection (+{horizon_jours}j)": projection_horizon,
+                "Estimation Palier S": statut_s,
+            }
+        )
 
     return pd.DataFrame(lignes)

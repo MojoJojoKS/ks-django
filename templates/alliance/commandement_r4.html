@@ -1,101 +1,130 @@
 {% extends "base.html" %}
+{% load static humanize %}
 {% block title %}Commandement R4 / R5 — KingTrack{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto px-4 py-6 space-y-8">
+<link rel="stylesheet" href="{% static 'css/events_hub.css' %}">
 
-  <!-- ============================================================ -->
-  <!-- EN-TÊTE COMMANDEMENT R4 / R5 & RACCOURCIS                    -->
-  <!-- ============================================================ -->
-  <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-slate-800">
+<div class="events-shell">
+
+  <!-- En-tête Commandement R4/R5 -->
+  <header class="events-heading">
     <div>
-      <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Commandement Officier R4 / R5</span>
-      <h1 class="text-2xl font-extrabold text-slate-100 mt-0.5">Commandement & Agenda d'Alliance</h1>
-      <p class="text-xs text-slate-400 mt-1">
-        Programmez les événements officiels, activez les simulateurs associés sur <strong>/events/</strong> et diffusez vos consignes.
-      </p>
+      <p class="section-kicker">État-Major & Planification Officielle · Royaume #{{ config_serveur.kingdom_id|default:"2236" }}</p>
+      <h1>🛡️ Commandement & Agenda d'Alliance</h1>
+      <p>Programmez les événements officiels, activez les simulateurs sur <strong>/events/</strong> et coordonnez les guerres d'alliance.</p>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5">
-      <a href="{% url 'accounts:officier' %}"
-         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">
+    <div class="events-actions-bar">
+      <a href="{% url 'events:dashboard' %}"
+         style="background-color: var(--gold); color: #211800;"
+         class="px-4 py-2.5 rounded-xl text-xs font-extrabold hover:opacity-90">
+        🎯 Voir le Hub Événements →
+      </a>
+
+      <div class="server-time">
+        <span>Heure Serveur (UTC)</span>
+        <strong id="clockUtc">--:--:--</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barre d'accès rapide R4/R5 & Staff -->
+  <section class="p-4 rounded-2xl mb-6 flex flex-wrap items-center justify-between gap-3"
+           style="background: rgba(11, 24, 40, 0.92); border: 1px solid var(--border);">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <a href="{% url 'alliance:dashboard' %}"
+         class="px-3.5 py-2 rounded-xl font-semibold bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700">
         👥 Roster & Participations ({{ membres_actifs|length }})
       </a>
-
-      <a href="{% url 'alliance:coordination_vikings' %}"
-         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
-        🪓 Groupes Vikings
+      <a href="{% url 'alliance:gestion_sanctuaires' %}"
+         class="px-3.5 py-2 rounded-xl font-semibold bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700">
+        ⛩️ Sanctuaires & Caps
       </a>
-
+      <a href="{% url 'alliance:bear_trap' %}"
+         class="px-3.5 py-2 rounded-xl font-semibold bg-slate-900 hover:bg-slate-800 text-slate-100 border border-slate-700">
+        🐻 Bear Trap & OCR
+      </a>
       {% if user.is_staff %}
-      <a href="{% url 'admin:alliance_configurationserveur_changelist' %}"
-         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+      <a href="#bloc-config-serveur"
+         class="px-3.5 py-2 rounded-xl font-semibold bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-500/30">
         🌐 Config Serveur & API
       </a>
-      <a href="{% url 'admin:events_evenementboutiquemodele_changelist' %}"
-         class="px-3.5 py-2 rounded-lg text-xs font-semibold border transition"
-         style="background-color: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4);">
+      <a href="/admin/events/boutiqueevenement/"
+         class="px-3.5 py-2 rounded-xl font-semibold bg-slate-900 hover:bg-slate-800 text-emerald-300 border border-emerald-500/30">
         📥 Import JSON Boutique
       </a>
-      <a href="{% url 'admin:index' %}"
-         class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-        ⚙ Admin Django
+      <a href="/admin/"
+         class="px-3.5 py-2 rounded-xl font-semibold bg-rose-950/60 hover:bg-rose-900 text-rose-200 border border-rose-700/50">
+        ⚙️ Admin Django
       </a>
       {% endif %}
     </div>
-  </div>
 
-  <!-- ============================================================ -->
-  <!-- 1. PLANIFICATION UNIQUE & AGENDA OFFICIEL                    -->
-  <!-- ============================================================ -->
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <div class="text-[11px] text-slate-400">
+      Synchronisé en temps réel avec le calendrier des membres
+    </div>
+  </section>
 
-    <!-- Formulaire unique : Programmer dans l'Agenda -->
-    <div class="lg:col-span-5 p-6 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-4">
-      <div>
-        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">⚡ Planification Officielle</span>
-        <h2 class="text-base font-bold text-slate-100">Programmer dans l'Agenda d'Alliance</h2>
+    <!-- Grille Principale : Planification (Gauche) + Agenda Actif (Droite) -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Colonne Gauche (5 cols) : Formulaire de Planification Officielle -->
+    <section class="lg:col-span-5 today-panel p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <p class="section-kicker">⚡ Planification Officielle</p>
+          <h2>Programmer dans l'Agenda d'Alliance</h2>
+        </div>
+        {% if user.is_staff %}
+        <a href="/admin/events/categorieevenement/" class="text-[11px] text-amber-300 hover:underline">
+          ⚙️ Modèles
+        </a>
+        {% endif %}
       </div>
 
-      {% if presets_liste %}
-      <div>
-        <div class="text-[11px] text-slate-400 mb-1.5">Pré-remplir en 1 clic depuis un modèle :</div>
+      {% if categories %}
+      <div class="space-y-1.5">
+        <p class="text-[11px] text-slate-400">Pré-remplir en 1 clic depuis un modèle :</p>
         <div class="flex flex-wrap gap-1.5">
-          {% for preset in presets_liste %}
-          <button type="button" data-preset-code="{{ preset.code }}"
-                  class="btn-preset-evt px-2.5 py-1 rounded text-[11px] font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 cursor-pointer transition">
-            {{ preset.bouton_label }}
+          {% for cat in categories %}
+          <button type="button"
+                  data-preset-code="{{ cat.code }}"
+                  class="btn-preset-cmd px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-amber-200 border border-slate-700 transition cursor-pointer">
+            {{ cat.nom }}
           </button>
           {% endfor %}
         </div>
       </div>
       {% endif %}
 
-      <form method="post" action="{% url 'alliance:creer_evenement' %}" id="form-agenda-rapide" class="space-y-3">
+      <form method="post" action="{% url 'alliance:creer_evenement' %}" class="space-y-3.5 text-xs">
         {% csrf_token %}
+
         <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Titre de l'événement *</label>
-          <input type="text" name="titre" id="id_evt_titre" required placeholder="Ex: Mobilisation d'Alliance"
-                 class="w-full px-3 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+          <label class="block text-slate-300 font-semibold mb-1">Titre de l'événement *</label>
+          <input type="text" id="cmdTitre" name="titre" required placeholder="Ex: Officer Project, KvK Prep, Bear Trap..."
+                 class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:border-amber-400 focus:outline-none">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Catégorie</label>
-            <select name="categorie" id="id_evt_categorie"
-                    class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
-              {% for code, label in categories_evt %}
-              <option value="{{ code }}">{{ label }}</option>
+            <label class="block text-slate-300 font-semibold mb-1">Catégorie</label>
+            <select id="cmdCategorie" name="categorie"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+              {% for cat in categories %}
+              <option value="{{ cat.code }}">{{ cat.nom }}</option>
               {% endfor %}
+              <option value="AUTRE">📣 Événement Spécial / Autre</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Outil / Simulateur lié</label>
-            <select name="outil_slug" id="id_evt_outil"
-                    class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
-              {% for code, label in outils_evt %}
-              <option value="{{ code }}">{{ label }}</option>
+            <label class="block text-slate-300 font-semibold mb-1">Outil / Simulateur lié</label>
+            <select id="cmdOutil" name="outil_slug"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+              {% for url_sim, label_sim in simulateurs_disponibles %}
+              <option value="{{ url_sim }}">{{ label_sim }}</option>
               {% endfor %}
             </select>
           </div>
@@ -103,129 +132,172 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Début (Heure UTC) *</label>
-            <input type="datetime-local" name="date_heure_utc" id="id_evt_debut" required
-                   class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+            <label class="block text-slate-300 font-semibold mb-1">Début (Heure UTC) *</label>
+            <input type="datetime-local" id="cmdDebut" name="date_heure_utc" required
+                   class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
           </div>
+
           <div>
-            <label class="block text-[11px] text-slate-400 mb-1">Durée (jours, 0 = ponctuel)</label>
-            <input type="number" name="duree_jours" id="id_evt_duree" min="0" value="3"
-                   class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
+            <label class="block text-slate-300 font-semibold mb-1">Durée (jours, 0 = ce soir)</label>
+            <input type="number" id="cmdDuree" name="duree_jours" value="2" min="0" max="30"
+                   class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
           </div>
         </div>
 
         <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Consignes R4/R5</label>
-          <textarea name="consignes" id="id_evt_consignes" rows="2"
+          <label class="block text-slate-300 font-semibold mb-1">Consignes R4/R5</label>
+          <textarea id="cmdConsignes" name="consignes" rows="2"
                     placeholder="Consignes affichées directement aux membres sur /events/..."
-                    class="w-full px-3 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100"></textarea>
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100"></textarea>
         </div>
 
-        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-          <input type="checkbox" name="memoriser_preset" class="rounded bg-slate-950 border-slate-700 text-amber-500">
+        <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+          <input type="checkbox" name="memoriser_preset" value="1" class="rounded bg-slate-950 border-slate-700 text-amber-500">
           <span>Mémoriser aussi comme nouveau bouton rapide</span>
         </label>
 
         <button type="submit"
-                class="w-full py-2.5 px-4 rounded-lg text-xs font-extrabold cursor-pointer transition"
-                style="background-color: #f59e0b; color: #090d16;">
+                style="background-color: var(--gold); color: #211800;"
+                class="w-full py-2.5 rounded-xl font-extrabold text-xs hover:opacity-90 cursor-pointer">
           📅 Publier dans l'Agenda Officiel
         </button>
       </form>
-    </div>
+    </section>
 
-    <!-- Liste des événements programmés (éditables & supprimables en direct) -->
-    <div class="lg:col-span-7 p-6 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-4">
-      <div class="flex items-center justify-between">
+    <!-- Colonne Droite (7 cols) : Agenda Actif avec Édition en ligne -->
+    <section class="lg:col-span-7 today-panel p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">📋 Agenda Actif</span>
-          <h2 class="text-base font-bold text-slate-100">Événements Programmés ({{ evenements_agenda|length }})</h2>
+          <p class="section-kicker">📋 Agenda Actif</p>
+          <h2>Événements Programmés ({{ evenements_agenda|length }})</h2>
         </div>
-        <a href="{% url 'events:dashboard' %}" class="text-xs font-bold text-amber-300 hover:underline">
+        <a href="{% url 'events:dashboard' %}" class="text-xs font-bold hover:underline" style="color: var(--gold-light);">
           Voir page Événements →
         </a>
       </div>
 
-      <div class="space-y-3 max-h-[560px] overflow-y-auto pr-1">
+            <div class="space-y-3">
+        {% if kvk_auto_info %}
+        <div class="p-3.5 rounded-xl bg-amber-950/25 border border-amber-500/40 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="event-type event-type--gold">Cycle Auto · Jour {{ kvk_auto_info.jour_actuel }}/7</span>
+              <strong class="text-amber-300">{{ kvk_auto_info.semaine_nom }}</strong>
+            </div>
+            <p class="text-[11px] text-slate-300">
+              Du <strong>{{ kvk_auto_info.debut_str }}</strong> au <strong>{{ kvk_auto_info.fin_str }} UTC</strong> (actif automatiquement sur /events/).
+            </p>
+          </div>
+
+          <form method="post" action="{% url 'alliance:creer_evenement' %}">
+            {% csrf_token %}
+            <input type="hidden" name="titre" value="{{ kvk_auto_info.semaine_nom }}">
+            <input type="hidden" name="categorie" value="{{ kvk_auto_info.semaine_code }}">
+            <input type="hidden" name="outil_slug" value="{{ kvk_auto_info.outil }}">
+            <input type="hidden" name="date_heure_utc" value="{{ kvk_auto_info.debut_iso }}">
+            <input type="hidden" name="duree_jours" value="6">
+            <input type="hidden" name="consignes" value="Suivez le calendrier quotidien du Supercycle sur /events/.">
+            <button type="submit"
+                    style="background-color: var(--gold); color: #211800;"
+                    class="px-3 py-1.5 rounded-lg font-extrabold text-[11px] hover:opacity-90 cursor-pointer whitespace-nowrap">
+              📌 Officialiser & Éditer
+            </button>
+          </form>
+        </div>
+        {% endif %}
+
         {% for ev in evenements_agenda %}
-        <div class="p-4 rounded-xl bg-slate-950/85 border border-slate-800 space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-semibold text-slate-400">{{ ev.get_categorie_display }}</span>
-                {% if ev.outil_slug %}
-                <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                  🔗 {{ ev.get_outil_slug_display }}
-                </span>
-                {% endif %}
-                {% if not ev.actif %}
-                <span class="px-2 py-0.5 text-[10px] font-bold rounded bg-rose-500/20 text-rose-300">Masqué</span>
+
+        <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2.5 text-xs">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="event-type event-type--gold">{{ ev.type_event }}</span>
+                {% if ev.url_outil %}
+                <a href="{{ ev.url_outil }}" class="event-type event-type--violet" style="text-decoration: none;">
+                  🎯 Outil lié
+                </a>
                 {% endif %}
               </div>
-              <h3 class="text-sm font-bold text-slate-100 mt-1">{{ ev.titre }}</h3>
-              <div class="text-[11px] text-slate-400 mt-0.5">
-                🕒 {{ ev.date_heure_utc|date:"d/m/Y à H:i" }} UTC · Durée : {{ ev.duree_jours }}j
+              <h3 class="text-base font-bold text-slate-100">{{ ev.titre_personnalise|default:ev.type_event }}</h3>
+              <div class="text-[11px] text-slate-400">
+                🕒 Du <strong class="text-slate-200">{{ ev.date_debut|date:"d/m/Y H:i" }}</strong>
+                au <strong class="text-slate-200">{{ ev.date_fin|date:"d/m/Y H:i" }} UTC</strong>
               </div>
-              {% if ev.consignes %}
-              <div class="text-[11px] text-slate-300 mt-1">📢 {{ ev.consignes }}</div>
-              {% endif %}
             </div>
 
             <form method="post" action="{% url 'alliance:supprimer_evenement' ev.id %}"
-                  onsubmit="return confirm('Supprimer cet événement de l\'agenda ?');">
+                  onsubmit="return confirm('Supprimer définitivement « {{ ev.titre_personnalise|default:ev.type_event|escapejs }} » ?');">
               {% csrf_token %}
-              <button type="submit" class="px-2.5 py-1 rounded text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 cursor-pointer whitespace-nowrap">
-                🗑 Supprimer
+              <button type="submit"
+                      class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 text-[11px] font-semibold cursor-pointer">
+                🗑️ Supprimer
               </button>
             </form>
           </div>
 
-                    <details class="pt-2 border-t border-slate-800/80">
-            <summary class="cursor-pointer text-[11px] font-semibold text-sky-400">✏ Modifier cet événement</summary>
-            <form method="post" action="{% url 'alliance:modifier_evenement' ev.id %}" class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {% if ev.consignes %}
+          <p class="p-2.5 rounded-lg bg-slate-900/80 border border-slate-800/80 text-slate-300 text-[11px]">
+            📢 {{ ev.consignes }}
+          </p>
+          {% endif %}
+
+          <!-- Accordéon d'édition rapide -->
+          <details class="pt-1">
+            <summary class="list-none cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-300 hover:text-amber-200 select-none">
+              <span>✏️ Modifier cet événement ▾</span>
+            </summary>
+
+            <form method="post" action="{% url 'alliance:modifier_evenement' ev.id %}" class="mt-3 pt-3 border-t border-slate-800 space-y-3">
               {% csrf_token %}
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-slate-400 mb-1">Titre</label>
+                  <input type="text" name="titre" value="{{ ev.titre_personnalise|default:ev.type_event }}" required
+                         class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">Catégorie</label>
+                  <select name="categorie" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+                    {% for cat in categories %}
+                    <option value="{{ cat.code }}" {% if ev.type_event == cat.code %}selected{% endif %}>{{ cat.nom }}</option>
+                    {% endfor %}
+                    <option value="AUTRE" {% if ev.type_event == "AUTRE" %}selected{% endif %}>📣 Autre</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-slate-400 mb-1">Début (UTC)</label>
+                  <input type="datetime-local" name="date_heure_utc" value="{{ ev.date_debut|date:'Y-m-d\TH:i' }}" required
+                         class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">Durée (jours)</label>
+                  <input type="number" name="duree_jours" value="1" min="0" max="30"
+                         class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">Outil lié</label>
+                                    <select name="outil_slug" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">
+                    {% for url_sim, label_sim in simulateurs_disponibles %}
+                    <option value="{{ url_sim }}" {% if ev.url_outil == url_sim %}selected{% endif %}>{{ label_sim }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
               <div>
-                <label class="block text-[10px] text-slate-400">Titre</label>
-                <input type="text" name="titre" value="{{ ev.titre }}"
-                       class="w-full px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400">Catégorie</label>
-                <select name="categorie" class="w-full px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
-                  {% for code, label in categories_evt %}
-                  <option value="{{ code }}" {% if ev.categorie == code %}selected{% endif %}>{{ label }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400">Début (UTC)</label>
-                <input type="datetime-local" name="date_heure_utc" value="{{ ev.date_heure_utc|date:'Y-m-d\TH:i' }}"
-                       class="w-full px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
-              </div>
-              <div>
-                <label class="block text-[10px] text-slate-400">Durée (jours)</label>
-                <input type="number" name="duree_jours" min="0" value="{{ ev.duree_jours }}"
-                       class="w-full px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[10px] text-slate-400">Outil lié</label>
-                <select name="outil_slug" class="w-full px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">
-                  {% for code, label in outils_evt %}
-                  <option value="{{ code }}" {% if ev.outil_slug == code %}selected{% endif %}>{{ label }}</option>
-                  {% endfor %}
-                </select>
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[10px] text-slate-400">Consignes</label>
+                <label class="block text-slate-400 mb-1">Consignes</label>
                 <textarea name="consignes" rows="2"
-                          class="w-full px-2.5 py-1 text-xs rounded bg-slate-900 border border-slate-700 text-slate-100">{{ ev.consignes }}</textarea>
+                          class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-100">{{ ev.consignes }}</textarea>
               </div>
-              <div class="sm:col-span-2 flex items-center justify-between pt-1">
-                <label class="inline-flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer">
-                  <input type="checkbox" name="actif" {% if ev.actif %}checked{% endif %} class="rounded bg-slate-900 border-slate-700">
-                  <span>Visible par les membres</span>
-                </label>
-                <button type="submit" class="px-3 py-1.5 rounded text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
+
+              <div class="flex justify-end">
+                <button type="submit" style="background-color: #059669; color: #ffffff;"
+                        class="px-3.5 py-1.5 rounded-lg font-bold hover:opacity-90 cursor-pointer">
                   💾 Enregistrer les modifications
                 </button>
               </div>
@@ -233,129 +305,159 @@
           </details>
         </div>
         {% empty %}
-        <p class="text-xs text-slate-500">Aucun événement enregistré dans l'agenda officiel.</p>
+        <div class="p-6 rounded-xl bg-slate-950/60 border border-slate-800 text-center text-xs text-slate-400">
+          Aucun événement enregistré dans l'agenda officiel.
+        </div>
         {% endfor %}
       </div>
-    </div>
-  </div>
-
-  <!-- ============================================================ -->
-  <!-- 2. OUTILS TACTIQUES & SIMULATEURS D'ALLIANCE                 -->
-  <!-- ============================================================ -->
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-
-    <div class="p-5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between">
-      <div>
-        <div class="text-[11px] font-semibold text-rose-400 uppercase tracking-wider">Dimanche · Légions 30+10</div>
-        <h3 class="text-base font-bold text-slate-100 mt-1">⚔ Swordland Showdown</h3>
-        <p class="text-xs text-slate-400 mt-1.5">
-          Composition des Légions 1 & 2, score Matchmaking Top 20 et rôles Tanks / Attackers / Support.
-        </p>
-      </div>
-      <div class="mt-4 pt-3 border-t border-slate-800">
-        <a href="{% url 'alliance:coordination_swordland' %}" class="text-xs font-bold text-sky-400 hover:text-sky-300">
-          Ouvrir le planificateur →
-        </a>
-      </div>
-    </div>
-
-    <div class="p-5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between">
-      <div>
-        <div class="text-[11px] font-semibold text-indigo-400 uppercase tracking-wider">Samedi · Cycle 4 Semaines</div>
-        <h3 class="text-base font-bold text-slate-100 mt-1">🛡 Tri-Alliance Clash</h3>
-        <p class="text-xs text-slate-400 mt-1.5">
-          Feuille de match 30+10, désignation des Callers et répartition Lane Anchors / Support / Reaction.
-        </p>
-      </div>
-      <div class="mt-4 pt-3 border-t border-slate-800">
-        <a href="{% url 'alliance:coordination_tri_alliance' %}" class="text-xs font-bold text-sky-400 hover:text-sky-300">
-          Ouvrir le planificateur →
-        </a>
-      </div>
-    </div>
-
-    <div class="p-5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between">
-      <div>
-        <div class="text-[11px] font-semibold text-amber-400 uppercase tracking-wider">20 Vagues · Renforts Croisés</div>
-        <h3 class="text-base font-bold text-slate-100 mt-1">🪓 Viking Vengeance</h3>
-        <p class="text-xs text-slate-400 mt-1.5">
-          Groupes équilibrés En ligne vs Hors ligne et calcul du plafond QG (Rally Cap ÷ 15).
-        </p>
-      </div>
-      <div class="mt-4 pt-3 border-t border-slate-800">
-        <a href="{% url 'alliance:coordination_vikings' %}" class="text-xs font-bold text-sky-400 hover:text-sky-300">
-          Ouvrir le générateur →
-        </a>
-      </div>
-    </div>
-
-    <div class="p-5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-col justify-between">
-      <div>
-        <div class="text-[11px] font-semibold text-purple-400 uppercase tracking-wider">Samedi · Château & 4 Tourelles</div>
-        <h3 class="text-base font-bold text-slate-100 mt-1">👑 Castle Battle</h3>
-        <p class="text-xs text-slate-400 mt-1.5">
-          Synchro Double Rallyes (50/20/30), 4 Tourelles (60/20/20 Saul/Gordon) et nomination du Roi.
-        </p>
-      </div>
-      <div class="mt-4 pt-3 border-t border-slate-800">
-        <a href="{% url 'alliance:coordination_castle_battle' %}" class="text-xs font-bold text-sky-400 hover:text-sky-300">
-          Ouvrir le planificateur →
-        </a>
-      </div>
-    </div>
-
-    <div class="p-5 rounded-xl bg-slate-900/85 border border-amber-500/35 flex flex-col justify-between">
-      <div>
-        <div class="text-[11px] font-semibold text-amber-300 uppercase tracking-wider">Cycle & Boutiques · Calculateur</div>
-        <h3 class="text-base font-bold text-slate-100 mt-1">🎪 Événements & Boutiques</h3>
-        <p class="text-xs text-slate-400 mt-1.5">
-          Mobilisation d'Alliance (20 slots / 200 %), Compétition d'Armement (Éclats / Équipement) et Boutiques JSON.
-        </p>
-      </div>
-      <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
-        <a href="{% url 'events:dashboard' %}" class="text-xs font-bold text-emerald-400 hover:text-emerald-300">
-          Ouvrir la page Événements →
-        </a>
-        {% if user.is_staff %}
-        <a href="{% url 'admin:events_evenementboutiquemodele_changelist' %}" class="text-[11px] text-amber-300 hover:underline">
-          + JSON
-        </a>
-        {% endif %}
-      </div>
-    </div>
+    </section>
 
   </div>
+
+  <!-- Salle de Guerre : Planificateurs d'Alliance -->
+  <section class="baskets-panel space-y-4">
+    <div>
+      <p class="section-kicker">Salle de Guerre & Coordination</p>
+      <h2>⚔️ Planificateurs d'Alliance & Événements Majeurs</h2>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+
+      <a href="{% url 'alliance:coordination_swordland' %}" style="text-decoration: none;"
+         class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1.5">
+          <span class="event-type event-type--red">Dimanche · Légions 30+10</span>
+          <h3 class="text-base font-bold text-slate-100">⚔️ Swordland Showdown</h3>
+          <p class="text-slate-400 leading-relaxed">Composition des Légions 1 & 2, score Matchmaking Top 20 et rôles Tanks / Attackers / Support.</p>
+        </div>
+        <span class="font-bold" style="color: var(--gold-light);">Ouvrir le planificateur →</span>
+      </a>
+
+      <a href="{% url 'alliance:coordination_tri_alliance' %}" style="text-decoration: none;"
+         class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1.5">
+          <span class="event-type event-type--blue">Samedi · Cycle 4 Semaines</span>
+          <h3 class="text-base font-bold text-slate-100">🛡️ Tri-Alliance Clash</h3>
+          <p class="text-slate-400 leading-relaxed">Feuille de match 30+10, désignation des Callers et répartition Lane Anchors / Support / Reaction.</p>
+        </div>
+        <span class="font-bold" style="color: var(--gold-light);">Ouvrir le planificateur →</span>
+      </a>
+
+      <a href="{% url 'alliance:coordination_vikings' %}" style="text-decoration: none;"
+         class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1.5">
+          <span class="event-type event-type--violet">20 Vagues · Renforts Croisés</span>
+          <h3 class="text-base font-bold text-slate-100">🪓 Viking Vengeance</h3>
+          <p class="text-slate-400 leading-relaxed">Groupes équilibrés En ligne vs Hors ligne et calcul du plafond QG (Rally Cap ÷ 15).</p>
+        </div>
+        <span class="font-bold" style="color: var(--gold-light);">Ouvrir le générateur →</span>
+      </a>
+
+      <a href="{% url 'alliance:coordination_castle_battle' %}" style="text-decoration: none;"
+         class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1.5">
+          <span class="event-type event-type--gold">Samedi · Château & 4 Tourelles</span>
+          <h3 class="text-base font-bold text-slate-100">👑 Castle Battle</h3>
+          <p class="text-slate-400 leading-relaxed">Synchro Double Rallyes (50/20/30), 4 Tourelles (60/20/20 Saul/Gordon) et nomination du Roi.</p>
+        </div>
+        <span class="font-bold" style="color: var(--gold-light);">Ouvrir le planificateur →</span>
+      </a>
+
+      <a href="{% url 'alliance:bear_trap_planner' %}" style="text-decoration: none;"
+         class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 transition flex flex-col justify-between gap-3">
+        <div class="space-y-1.5">
+          <span class="event-type event-type--red">Ruche 2D · Trap 1 & Trap 2</span>
+          <h3 class="text-base font-bold text-slate-100">🗺️ Plan de Ruche Bear Trap</h3>
+          <p class="text-slate-400 leading-relaxed">Placement tactique autour des pièges selon l'assiduité et la puissance des Rally Leaders.</p>
+        </div>
+        <span class="font-bold" style="color: var(--gold-light);">Ouvrir le plan de ruche →</span>
+      </a>
+
+      <div class="p-4 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-amber-400/50 transition flex flex-col justify-between gap-3">
+        <a href="{% url 'events:dashboard' %}" style="text-decoration: none;" class="space-y-1.5 block">
+          <span class="event-type event-type--gold">Cycle & Boutiques · Calculateur</span>
+          <h3 class="text-base font-bold text-slate-100">🎪 Événements & Boutiques</h3>
+          <p class="text-slate-400 leading-relaxed">Mobilisation d'Alliance, KvK Prep J1–J5, Officer Project et paniers optimaux par boutique.</p>
+        </a>
+        <div class="flex items-center justify-between">
+          <a href="{% url 'events:dashboard' %}" class="font-bold" style="color: var(--gold-light);">Ouvrir la page Événements →</a>
+          {% if user.is_staff %}
+          <a href="/admin/events/boutiqueevenement/" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/60 font-bold text-[10px]">
+            + JSON
+          </a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  {% if user.is_staff %}
+  <section id="bloc-config-serveur" class="baskets-panel space-y-4">
+    <div>
+      <p class="section-kicker">Administration Système</p>
+      <h2>🌐 Synchronisation Royaume & API MightPulse</h2>
+    </div>
+
+    <form method="post" action="{% url 'alliance:synchroniser_serveur' %}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs items-end">
+      {% csrf_token %}
+      <div>
+        <label class="block text-slate-400 mb-1">Royaume (Kingdom ID)</label>
+        <input type="number" name="kingdom_id" value="{{ config_serveur.kingdom_id|default:2236 }}"
+               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 font-bold">
+      </div>
+      <div>
+        <label class="block text-slate-400 mb-1">Tag Alliance</label>
+        <input type="text" name="alliance_tag" value="{{ config_serveur.alliance_tag|default:'' }}" placeholder="Ex: KST"
+               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+      </div>
+      <div>
+        <label class="block text-slate-400 mb-1">Âge serveur (jours)</label>
+        <input type="number" name="age_serveur_manuel" value="{{ config_serveur.age_serveur_jours|default:100 }}"
+               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+      </div>
+      <div>
+        <label class="block text-slate-400 mb-1">Clé API MightPulse</label>
+        <input type="password" name="mightpulse_api_key" placeholder="kss_..."
+               class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-100">
+      </div>
+      <div>
+        <button type="submit" style="background-color: var(--gold); color: #211800;"
+                class="w-full py-2 px-4 rounded-xl font-extrabold hover:opacity-90 cursor-pointer">
+          🔄 Synchroniser
+        </button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+
 </div>
 
 {{ presets_json|json_script:"presets-evt-data" }}
+
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-  const dataEl = document.getElementById("presets-evt-data");
-  if (!dataEl) return;
-  let presets = {};
-  try {
-    presets = JSON.parse(dataEl.textContent || "{}");
-  } catch (e) {
-    return;
-  }
+function updateUtcClockCmd() {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  const el = document.getElementById("clockUtc");
+  if (el) el.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
+}
+setInterval(updateUtcClockCmd, 1000);
+updateUtcClockCmd();
 
-  document.querySelectorAll(".btn-preset-evt").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const code = this.getAttribute("data-preset-code");
-      const p = presets[code];
-      if (!p) return;
-      const elTitre = document.getElementById("id_evt_titre");
-      const elCat = document.getElementById("id_evt_categorie");
-      const elOutil = document.getElementById("id_evt_outil");
-      const elDuree = document.getElementById("id_evt_duree");
-      const elCons = document.getElementById("id_evt_consignes");
+const presetsRawEl = document.getElementById("presets-evt-data");
+const presetsData = presetsRawEl ? JSON.parse(presetsRawEl.textContent || "{}") : {};
 
-      if (elTitre && p.titre) elTitre.value = p.titre;
-      if (elCat && p.categorie) elCat.value = p.categorie;
-      if (elOutil && p.outil_slug !== undefined) elOutil.value = p.outil_slug;
-      if (elDuree && p.duree_jours !== undefined) elDuree.value = p.duree_jours;
-      if (elCons && p.consignes !== undefined) elCons.value = p.consignes;
-    });
+document.querySelectorAll(".btn-preset-cmd").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const code = btn.dataset.presetCode;
+    const p = presetsData[code];
+    if (!p) return;
+    if (document.getElementById("cmdTitre")) document.getElementById("cmdTitre").value = p.titre || "";
+    if (document.getElementById("cmdCategorie") && p.categorie) document.getElementById("cmdCategorie").value = p.categorie;
+    if (document.getElementById("cmdOutil") && p.outil_slug !== undefined) document.getElementById("cmdOutil").value = p.outil_slug;
+    if (document.getElementById("cmdDuree") && p.duree_jours !== undefined) document.getElementById("cmdDuree").value = p.duree_jours;
+    if (document.getElementById("cmdConsignes")) document.getElementById("cmdConsignes").value = p.consignes || "";
   });
 });
 </script>

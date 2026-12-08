@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% load static humanize %}
+
+{% block title %}{{ simulation.nom }} — KingTrack{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="{% static 'css/events_hub.css' %}">
+
+<div class="events-shell" x-data="brawlData()" x-init="initData()">
+
+  <!-- En-tête Tactique harmonisé -->
+  <header class="events-heading">
+    <div>
+      <p class="section-kicker">Événement de Combat & Troupes · Affrontement d'Alliance</p>
+      <h1>⚔️ {{ simulation.nom }}</h1>
+      <p>
+        Récompense finale des coffres : <strong style="color: var(--gold-light);">{{ simulation.recompense_finale }}</strong>
+      </p>
+    </div>
+
+    <div class="events-actions-bar">
+      <a href="{% url 'events:dashboard' %}"
+         style="border: 1px solid var(--border); background: rgba(255,255,255,0.03);"
+         class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-800">
+        ← Retour au Hub
+      </a>
+
+      <div class="server-time">
+        <span>Heure Serveur (UTC)</span>
+        <strong id="clockUtc">--:--:--</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- Panneau Principal : Paliers des Coffres & Stratégie -->
+  <section class="today-panel">
+    <div class="today-panel__header">
+      <div class="today-panel__title">
+        <div>
+          <p class="section-kicker">Progression des Coffres Personnels</p>
+          <h2>Objectif Paliers · {{ simulation.recompense_finale }}</h2>
+        </div>
+        <div class="event-timer">
+          <span>Score Estimé</span>
+          <strong class="text-amber-400">{{ simulation.total_points|intcomma }} pts</strong>
+        </div>
+      </div>
+
+      <!-- Barre à paliers -->
+      <div class="milestones">
+        <div class="milestones__summary">
+          <span>Progression vers l'objectif ({{ simulation.pct_objectif }}%)</span>
+          <strong>{{ simulation.total_points|intcomma }} / {{ simulation.objectif_4_coffres|intcomma }} pts</strong>
+        </div>
+        <div class="milestones__track">
+          <div class="milestones__fill" style="width: {{ simulation.pct_barre }}%;"></div>
+          <i class="milestone {% if simulation.pct_barre >= 25 %}milestone--reached{% endif %}" style="left: 25%;">
+            1<small>Coffre 1</small>
+          </i>
+          <i class="milestone {% if simulation.pct_barre >= 50 %}milestone--reached{% endif %}" style="left: 50%;">
+            2<small>Coffre 2</small>
+          </i>
+          <i class="milestone {% if simulation.pct_barre >= 75 %}milestone--reached{% endif %}" style="left: 75%;">
+            3<small>Coffre 3</small>
+          </i>
+          <i class="milestone {% if simulation.coffres_completes %}milestone--reached{% endif %}" style="left: 100%;">
+            4<small>{{ simulation.objectif_4_coffres|intcomma }}</small>
+          </i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Note Stratégique -->
+    <div class="strategy-note" style="margin-top: 22px;">
+      <span>!</span>
+      <p><strong>Stratégie Alliance Brawl :</strong> {{ simulation.conseil }}</p>
+    </div>
+  </section>
+
+  <!-- Calculateur Complet & Actions Concrètes -->
+  <section class="baskets-panel space-y-4">
+    <form method="post" class="space-y-4 text-xs" @submit="sauvegarderLocalStorage()">
+      {% csrf_token %}
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <p class="section-kicker">Simulation Personnalisée</p>
+          <h2>📋 Barèmes & Quantités (Alliance Brawl)</h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <button type="button" @click="resetLocalStorage()"
+                  class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold transition">
+            🔄 Réinitialiser
+          </button>
+          <div class="flex items-center gap-2">
+            <label class="text-slate-400">Objectif :</label>
+            <input type="number" name="objectif_4_coffres" value="{{ simulation.objectif_4_coffres }}" min="10000" step="10000"
+                   style="border: 1px solid var(--border); color: var(--gold-light);"
+                   class="w-28 px-2.5 py-1.5 rounded-lg bg-slate-950 font-bold">
+          </div>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400">
+              <th class="py-2.5 px-2">Tâche éligible & Activité</th>
+              <th class="py-2.5 px-2 text-right">Points / unité</th>
+              <th class="py-2.5 px-2 text-center">Quantité prévue</th>
+              <th class="py-2.5 px-2 text-right">Points générés</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/70">
+            {% for l in simulation.lignes %}
+            <tr>
+              <td class="py-3 px-2">
+                <div class="font-semibold text-slate-100">{{ l.nom }}</div>
+              </td>
+              <td class="py-3 px-2 text-right text-sky-300 whitespace-nowrap">{{ l.points_unitaire|intcomma }} pts</td>
+              <td class="py-3 px-2 text-center whitespace-nowrap">
+                <input type="number" name="qte_{{ l.slug }}" x-model.number="saisie['qte_{{ l.slug }}']" min="0"
+                       class="w-28 px-2 py-1.5 text-center rounded-lg bg-slate-950 border border-slate-700 text-emerald-300 font-bold">
+              </td>
+              <td class="py-3 px-2 text-right font-bold whitespace-nowrap" style="color: var(--gold-light);">
+                {{ l.points_total|intcomma }} pts
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="submit"
+                style="background-color: #059669; color: #ffffff;"
+                class="px-5 py-2.5 rounded-xl font-bold hover:opacity-90 cursor-pointer">
+          🔄 Recalculer mon score Alliance Brawl
+        </button>
+      </div>
+    </form>
+  </section>
+
+</div>
+
+<script>
+function updateUtcClock() {
+    const now = new Date();
+    const pad = n => String(n).padStart(2, "0");
+    const elClock = document.getElementById("clockUtc");
+    if (elClock) {
+        elClock.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
+    }
+}
+setInterval(updateUtcClock, 1000);
+updateUtcClock();
+
+function brawlData() {
+    return {
+        saisie: {
+            {% for l in simulation.lignes %}
+            "qte_{{ l.slug }}": {{ l.qte }},
+            {% endfor %}
+        },
+        initData() {
+            const saved = localStorage.getItem("kingtrack_brawl_saisies");
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    Object.keys(this.saisie).forEach(k => {
+                        if (parsed[k] !== undefined) {
+                            this.saisie[k] = parsed[k];
+                            const inp = document.querySelector(`input[name="${k}"]`);
+                            if (inp) inp.value = parsed[k];
+                        }
+                    });
+                } catch(e) {}
+            }
+        },
+        sauvegarderLocalStorage() {
+            localStorage.setItem("kingtrack_brawl_saisies", JSON.stringify(this.saisie));
+        },
+        resetLocalStorage() {
+            localStorage.removeItem("kingtrack_brawl_saisies");
+            Object.keys(this.saisie).forEach(k => {
+                this.saisie[k] = 0;
+                const inp = document.querySelector(`input[name="${k}"]`);
+                if (inp) inp.value = 0;
+            });
+            window.location.reload();
+        }
+    }
+}
+</script>
+{% endblock %}

@@ -18,13 +18,17 @@ def calculer_bons_commandes(nb_commandes: int, order_rewards: dict) -> int:
     return total
 
 
-def simuler_evenement_boutique(config_json: dict, progression_joueur, solde_inventaire_boutique: int = 0) -> dict:
+def simuler_evenement_boutique(
+    config_json: dict, progression_joueur, solde_inventaire_boutique: int = 0
+) -> dict:
     meta = config_json.get("_meta", {})
     nb_actions = int(progression_joueur.actions_utilisees)
     nb_commandes = int(progression_joueur.commandes_terminees)
 
     # 1. Calcul des Bons de boutique gagnés via les commandes
-    bons_gagnes = calculer_bons_commandes(nb_commandes, config_json.get("orderRewards", {}))
+    bons_gagnes = calculer_bons_commandes(
+        nb_commandes, config_json.get("orderRewards", {})
+    )
 
     # 2. Paliers de consommation cumulatifs (explorationMilestones)
     paliers_debloques = []
@@ -41,13 +45,17 @@ def simuler_evenement_boutique(config_json: dict, progression_joueur, solde_inve
             for it in items_palier:
                 iid = it.get("itemId")
                 if iid:
-                    gains_paliers[iid] = gains_paliers.get(iid, 0) + int(it.get("qty", 0))
+                    gains_paliers[iid] = gains_paliers.get(iid, 0) + int(
+                        it.get("qty", 0)
+                    )
         else:
-            paliers_a_venir.append({
-                "points": seuil,
-                "manque": seuil - nb_actions,
-                "items": items_palier,
-            })
+            paliers_a_venir.append(
+                {
+                    "points": seuil,
+                    "manque": seuil - nb_actions,
+                    "items": items_palier,
+                }
+            )
 
     # 3. Missions gratuites + Packs sélectionnés (avec règle keepByDefault)
     keep_by_default = set(meta.get("keepByDefault") or [])
@@ -70,13 +78,20 @@ def simuler_evenement_boutique(config_json: dict, progression_joueur, solde_inve
                 if not iid:
                     continue
                 if not exclude_by_default or iid in keep_by_default:
-                    gains_packs_filtres[iid] = gains_packs_filtres.get(iid, 0) + int(it.get("qty", 0)) * qte_achetee
+                    gains_packs_filtres[iid] = (
+                        gains_packs_filtres.get(iid, 0)
+                        + int(it.get("qty", 0)) * qte_achetee
+                    )
 
-        packs_detail.append({
-            **pk,
-            "qte_achetee": qte_achetee,
-            "max_achats": 1 if pk.get("once") else int(pk.get("perDay", 1)) * int(meta.get("days", 3)),
-        })
+        packs_detail.append(
+            {
+                **pk,
+                "qte_achetee": qte_achetee,
+                "max_achats": 1
+                if pk.get("once")
+                else int(pk.get("perDay", 1)) * int(meta.get("days", 3)),
+            }
+        )
 
     return {
         "meta": meta,

@@ -6,25 +6,53 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('progression', '0006_herojoueur_eclats_specifiques'),
+        ("progression", "0006_herojoueur_eclats_specifiques"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='RoutineQuotidienneJoueur',
+            name="RoutineQuotidienneJoueur",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('date_utc', models.DateField()),
-                ('mode_routine', models.CharField(choices=[('EXPRESS', '⚡ Express (10 min — Journée chargée)'), ('STANDARD', '🌱 Standard F2P (30 min — Routine complète)'), ('COMPETITIF', '⚔️ Compétitif / Événement (KvK · Strongest Governor)')], default='STANDARD', max_length=20)),
-                ('taches_cochees_json', models.JSONField(blank=True, default=list)),
-                ('joueur', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='routines_quotidiennes', to=settings.AUTH_USER_MODEL)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("date_utc", models.DateField()),
+                (
+                    "mode_routine",
+                    models.CharField(
+                        choices=[
+                            ("EXPRESS", "⚡ Express (10 min — Journée chargée)"),
+                            ("STANDARD", "🌱 Standard F2P (30 min — Routine complète)"),
+                            (
+                                "COMPETITIF",
+                                "⚔️ Compétitif / Événement (KvK · Strongest Governor)",
+                            ),
+                        ],
+                        default="STANDARD",
+                        max_length=20,
+                    ),
+                ),
+                ("taches_cochees_json", models.JSONField(blank=True, default=list)),
+                (
+                    "joueur",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="routines_quotidiennes",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-date_utc'],
-                'unique_together': {('joueur', 'date_utc')},
+                "ordering": ["-date_utc"],
+                "unique_together": {("joueur", "date_utc")},
             },
         ),
     ]

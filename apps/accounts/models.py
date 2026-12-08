@@ -1,5 +1,9 @@
 from django.conf import settings
-from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
+from django.contrib.auth.models import (
+    AbstractBaseUser,
+    BaseUserManager,
+    PermissionsMixin,
+)
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -34,7 +38,9 @@ class MembreAlliance(AbstractBaseUser, PermissionsMixin):
     ]
 
     game_id = models.CharField(max_length=30, unique=True, verbose_name="Game ID")
-    pseudo_jeu = models.CharField(max_length=80, blank=True, default="", verbose_name="Pseudo en jeu")
+    pseudo_jeu = models.CharField(
+        max_length=80, blank=True, default="", verbose_name="Pseudo en jeu"
+    )
     role_alliance = models.CharField(max_length=5, choices=ROLES_CHOICES, default="R2")
     tag_alliance = models.CharField(max_length=15, default="CNW")
     serveur_id = models.PositiveIntegerField(default=1)
@@ -86,7 +92,11 @@ class ReferentielItem(models.Model):
 
 
 class InventaireItem(models.Model):
-    joueur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="inventaire_items")
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="inventaire_items",
+    )
     item = models.CharField(max_length=150)
     categorie = models.CharField(max_length=80, default="Général")
     stock_actuel = models.BigIntegerField(default=0)
@@ -132,8 +142,12 @@ def creer_inventaire_initial(sender, instance, created, **kwargs):
         ("Emblèmes d'Affinité Expert", "Experts / Maîtres"),
     ]
     InventaireItem.objects.bulk_create(
-        [InventaireItem(joueur=instance, item=nom, categorie=cat, stock_actuel=0) for nom, cat in items_initiaux]
+        [
+            InventaireItem(joueur=instance, item=nom, categorie=cat, stock_actuel=0)
+            for nom, cat in items_initiaux
+        ]
     )
+
 
 class PreferenceRoutineJoueur(models.Model):
     joueur = models.OneToOneField(
@@ -147,6 +161,8 @@ class PreferenceRoutineJoueur(models.Model):
         choices=RoutineQuotidienneJoueur.MODES_CHOICES,
         default="STANDARD",
     )
+
+
 @receiver(post_save, sender=settings.AUTH_USER_MODEL)
 def creer_inventaire_initial(sender, instance, created, **kwargs):
     if not created:

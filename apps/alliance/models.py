@@ -40,7 +40,12 @@ class JoueurAlliance(models.Model):
 
 
 class RelevePuissanceMembre(models.Model):
-    joueur = models.ForeignKey(JoueurAlliance, on_delete=models.CASCADE, related_name="releves_puissance", null=True)
+    joueur = models.ForeignKey(
+        JoueurAlliance,
+        on_delete=models.CASCADE,
+        related_name="releves_puissance",
+        null=True,
+    )
     date_releve = models.DateField(default=timezone.localdate)
     puissance_estimee = models.BigIntegerField(default=0)
     soldats_totaux = models.PositiveIntegerField(default=0)
@@ -63,7 +68,9 @@ class EvenementAlliance(models.Model):
     type_event = models.CharField(max_length=20, choices=TYPES_CHOICES, default="BEAR")
     titre = models.CharField(max_length=120)
     date_event = models.DateField(default=timezone.localdate)
-    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
+    cree_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     class Meta:
         ordering = ["-date_event", "-id"]
@@ -80,8 +87,15 @@ class ParticipationMembre(models.Model):
         ("EXCUSE", "🟡 Excusé"),
     ]
 
-    evenement = models.ForeignKey(EvenementAlliance, on_delete=models.CASCADE, related_name="participations")
-    joueur = models.ForeignKey(JoueurAlliance, on_delete=models.CASCADE, related_name="participations_alliance", null=True)
+    evenement = models.ForeignKey(
+        EvenementAlliance, on_delete=models.CASCADE, related_name="participations"
+    )
+    joueur = models.ForeignKey(
+        JoueurAlliance,
+        on_delete=models.CASCADE,
+        related_name="participations_alliance",
+        null=True,
+    )
     statut = models.CharField(max_length=15, choices=STATUTS_CHOICES, default="ABSENT")
     score_degats = models.BigIntegerField(default=0)
     commentaire = models.CharField(max_length=150, blank=True, default="")
@@ -104,6 +118,7 @@ def lier_compte_au_roster_alliance(sender, instance, created, **kwargs):
         },
     )
 
+
 class MedailleAlliance(models.Model):
     icone = models.CharField(max_length=10, default="🏅", verbose_name="Icône / Emoji")
     titre = models.CharField(max_length=100, unique=True)
@@ -119,10 +134,18 @@ class MedailleAlliance(models.Model):
 
 
 class AttributionMedaille(models.Model):
-    joueur = models.ForeignKey(JoueurAlliance, on_delete=models.CASCADE, related_name="medailles_recues")
-    medaille = models.ForeignKey(MedailleAlliance, on_delete=models.CASCADE, related_name="attributions")
-    attribue_par = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
-    motif = models.CharField(max_length=200, blank=True, default="", verbose_name="Motif / Événement")
+    joueur = models.ForeignKey(
+        JoueurAlliance, on_delete=models.CASCADE, related_name="medailles_recues"
+    )
+    medaille = models.ForeignKey(
+        MedailleAlliance, on_delete=models.CASCADE, related_name="attributions"
+    )
+    attribue_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    motif = models.CharField(
+        max_length=200, blank=True, default="", verbose_name="Motif / Événement"
+    )
     date_attribution = models.DateField(default=timezone.localdate)
 
     class Meta:
@@ -133,12 +156,23 @@ class AttributionMedaille(models.Model):
     def __str__(self):
         return f"{self.medaille} → {self.joueur.pseudo_jeu}"
 
+
 class ConfigurationServeur(models.Model):
-    kingdom_id = models.PositiveIntegerField(default=1, help_text="Numéro du royaume (kid)")
-    alliance_tag = models.CharField(max_length=10, default="", help_text="Tag exact de l'alliance (sensible à la casse)")
-    mightpulse_api_key = models.CharField(max_length=120, blank=True, default="", help_text="Clé API MightPulse (kss_...)")
-    est_cle_mighty = models.BooleanField(default=False, help_text="Cocher si compte Mighty (débloque Events & KvK live)")
-    
+    kingdom_id = models.PositiveIntegerField(
+        default=1, help_text="Numéro du royaume (kid)"
+    )
+    alliance_tag = models.CharField(
+        max_length=10,
+        default="",
+        help_text="Tag exact de l'alliance (sensible à la casse)",
+    )
+    mightpulse_api_key = models.CharField(
+        max_length=120, blank=True, default="", help_text="Clé API MightPulse (kss_...)"
+    )
+    est_cle_mighty = models.BooleanField(
+        default=False, help_text="Cocher si compte Mighty (débloque Events & KvK live)"
+    )
+
     date_ouverture_serveur = models.DateField(default=timezone.localdate)
     decalage_cycle_jours = models.IntegerField(default=0)
     derniere_synchro_utc = models.DateTimeField(null=True, blank=True)
@@ -150,13 +184,16 @@ class ConfigurationServeur(models.Model):
     def age_serveur_jours(self) -> int:
         return max(1, (timezone.localdate() - self.date_ouverture_serveur).days + 1)
 
+
 class PriseSanctuaire(models.Model):
     TYPES_CHOICES = [
         ("SANCTUAIRE", "⛩️ Sanctuaire"),
         ("FORTERESSE", "🏰 Forteresse"),
     ]
 
-    type_batiment = models.CharField(max_length=15, choices=TYPES_CHOICES, default="SANCTUAIRE")
+    type_batiment = models.CharField(
+        max_length=15, choices=TYPES_CHOICES, default="SANCTUAIRE"
+    )
     nom = models.CharField(max_length=100, help_text="Ex: Sanctuaire de Combat #1")
     date_prise = models.DateField(default=timezone.localdate)
     participants = models.ManyToManyField(
@@ -176,7 +213,11 @@ class PriseSanctuaire(models.Model):
 
 
 class TypeRessourceSanctuaire(models.Model):
-    nom = models.CharField(max_length=100, unique=True, help_text="Ex: Coffre Sanctuaire, Coffre Forteresse, Truegold...")
+    nom = models.CharField(
+        max_length=100,
+        unique=True,
+        help_text="Ex: Coffre Sanctuaire, Coffre Forteresse, Truegold...",
+    )
     plafond_par_joueur = models.PositiveIntegerField(
         default=2,
         help_text="Quantité maximale cumulable par joueur sur le cycle en cours",
@@ -222,13 +263,16 @@ class DistributionRessourceSanctuaire(models.Model):
     def __str__(self):
         return f"{self.joueur.pseudo_jeu} : +{self.quantite} {self.type_ressource.nom}"
 
+
 class AliasJoueurAlliance(models.Model):
     joueur = models.ForeignKey(
         JoueurAlliance,
         on_delete=models.CASCADE,
         related_name="aliases_ocr",
     )
-    alias = models.CharField(max_length=100, unique=True, verbose_name="Pseudo OCR / Ancien pseudo")
+    alias = models.CharField(
+        max_length=100, unique=True, verbose_name="Pseudo OCR / Ancien pseudo"
+    )
 
     class Meta:
         ordering = ["joueur__pseudo_jeu", "alias"]
@@ -238,12 +282,17 @@ class AliasJoueurAlliance(models.Model):
     def __str__(self):
         return f"{self.alias} → {self.joueur.pseudo_jeu}"
 
+
 class PlanBearTrap(models.Model):
     nom = models.CharField(max_length=100, default="Plan Officiel Bear Trap")
     largeur_grille = models.PositiveIntegerField(default=44)
     hauteur_grille = models.PositiveIntegerField(default=44)
-    origine_x = models.IntegerField(default=500, help_text="Coordonnée X en jeu du bord gauche")
-    origine_y = models.IntegerField(default=500, help_text="Coordonnée Y en jeu du bord haut")
+    origine_x = models.IntegerField(
+        default=500, help_text="Coordonnée X en jeu du bord gauche"
+    )
+    origine_y = models.IntegerField(
+        default=500, help_text="Coordonnée Y en jeu du bord haut"
+    )
     layout_json = models.JSONField(default=dict, blank=True)
     modifie_le = models.DateTimeField(auto_now=True)
 
