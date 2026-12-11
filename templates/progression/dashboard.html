@@ -21,6 +21,7 @@
             </p>
         </div>
 
+
         <!-- Sélecteur d'onglets du module Progression -->
         <div class="flex flex-wrap gap-2 bg-[#111622] p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
             <button @click="ongletActif = 'apercu'"
@@ -45,6 +46,44 @@
             </button>
         </div>
     </div>
+    {% if radar_kvk_global %}
+<section class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #10b981;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+    <div>
+      <h2 style="margin: 0;">🧭 Feuille de Route Globale : Hors-KvK vs Réserves KvK (J-{{ radar_kvk_global.jours_avant_kvk_j1 }})</h2>
+      <small style="opacity: 0.85;">Actions immédiates sans perte de points KvK vs réserves sanctuarisées pour la préparation.</small>
+    </div>
+    <span style="padding: 0.35rem 0.8rem; border-radius: 6px; background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-weight: 600; font-size: 0.88rem;">
+      🏆 Potentiel KvK sécurisé : ~{{ radar_kvk_global.total_pts_kvk_projetes|intcomma }} pts
+    </span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;">
+    <div style="padding: 0.8rem; border-radius: 8px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25);">
+      <h3 style="margin-top: 0; color: #34d399; font-size: 0.98rem;">✅ À faire maintenant (Hors-KvK)</h3>
+      {% for act in radar_kvk_global.actions_hors_kvk %}
+        <div style="padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem;">
+          <a href="{{ act.url }}" style="text-decoration: none; color: inherit;">
+            <strong>{{ act.module }} :</strong> {{ act.titre }} ➡️
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div style="padding: 0.8rem; border-radius: 8px; background: rgba(245, 158, 11, 0.06); border: 1px solid rgba(245, 158, 11, 0.25);">
+      <h3 style="margin-top: 0; color: #fbbf24; font-size: 0.98rem;">🔒 Sanctuarisé pour le KvK Prep</h3>
+      {% for res in radar_kvk_global.reserves_kvk %}
+        <div style="padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem;">
+          <a href="{{ res.url }}" style="text-decoration: none; color: inherit;">
+            <span style="padding: 1px 6px; border-radius: 4px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; font-size: 0.74rem; font-weight: 600;">{{ res.jour }}</span>
+            <strong>{{ res.module }}</strong> : <span style="color: #a78bfa;">+{{ res.pts|intcomma }} pts</span> ➡️
+          </a>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 {% if widget_events %}
 <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-4">
 

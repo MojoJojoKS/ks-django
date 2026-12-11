@@ -431,6 +431,16 @@ def dashboard_progression(request):
         inv_dict=inv_dict,
     )
 
+    from core.synergy_engine import construire_radar_hors_kvk_vs_kvk
+
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    radar_kvk_global = construire_radar_hors_kvk_vs_kvk(
+        user=request.user,
+        inv_dict=inv_dict,
+        age_serveur=age_srv,
+        decalage_cycle=decalage_srv,
+    )
+
     return render(
         request,
         "progression/dashboard.html",
@@ -463,6 +473,7 @@ def dashboard_progression(request):
             "pourcentage_routine": pourcentage_routine,
             "routine_completee": routine_completee,
             "widget_events": widget_events,
+            "radar_kvk_global": radar_kvk_global,
         },
     )
 

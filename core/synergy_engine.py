@@ -1,5 +1,164 @@
 from datetime import timedelta
 from django.utils import timezone
+from core.building_engine import construire_tableau_bord_batiments
+from core.gear_engine import (
+    analyser_timing_kvk_equipements,
+    simuler_roadmap_charmes,
+    simuler_roadmap_gov_gear,
+    simuler_roadmap_hero_gear,
+)
+from core.tech_engine import construire_optimiseur_academie
+from core.troop_engine import detecter_jours_avant_kvk_j4, planifier_entrainement_kvk_j4
+
+def construire_radar_hors_kvk_vs_kvk(user, inv_dict: dict, age_serveur: int = 100, decalage_cycle: int = 0) -> dict:
+    """
+    Agrège sur le Dashboard principal toutes les actions autorisées Hors-KvK
+    et les réserves sécurisées pour le prochain KvK Prep.
+    """
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_serveur, decalage_cycle=decalage_cycle)
+    jours_j1 = max(0, info_kvk["jours"] - 3)
+    jours_j2 = max(0, info_kvk["jours"] - 2)
+    jours_j4 = info_kvk["jours"]
+
+    olander_obj = user.experts.filter(expert_id="olander", debloque=True).first() if hasattr(user, "experts") else None
+    olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
+
+    actions_hors_kvk = []
+    reserves_kvk = []
+
+    # 1. Bâtiments
+    bilan_bat = construire_tableau_bord_batiments(
+        batiments_qs=user.batiments.all(),
+        stocks={
+            "truegold": inv_dict.get("Truegold (Or Pur)", 0),
+            "tempered_tg": inv_dict.get("Tempered Truegold (TTG)", 0),
+            "accel_const": inv_dict.get("Accélérateurs Construction (min)", 0),
+        },
+        bonus_vitesse_const_pct=float(getattr(user, "bonus_vitesse_construction", 120.0) or 120.0),
+        olander_oration_lvl=olander_lvl,
+        jours_avant_kvk=jours_j1,
+        deux_files_construction=bool(getattr(user, "deux_files_construction", False)),
+    )
+    for act in bilan_bat["plan_hors_kvk"]["actions_autorisees"][:2]:
+        actions_hors_kvk.append({
+            "module": "🏰 Bâtiments",
+            "titre": f"{act['batiment']} : {act['action']}",
+            "url": "/batiments/",
+        })
+    if bilan_bat["simu_kvk_j1"]["pts_kvk_j1"] > 0:
+        reserves_kvk.append({
+            "jour": "KvK Jour 1",
+            "module": "🏰 Truegold & Const.",
+            "pts": bilan_bat["simu_kvk_j1"]["pts_kvk_j1"],
+            "url": "/batiments/",
+        })
+
+    # 2. Recherches Académie
+    etat_acad = getattr(user, "etat_academie", None)
+    if etat_acad:
+        total_acc_rech = inv_dict.get("Accélérateurs Recherche (min)", 0) + inv_dict.get("Accélérateurs Universels (min)", 0)
+        bilan_tech = construire_optimiseur_academie(
+            niveaux_actuels=etat_acad.niveaux_tech_json or {},
+            niveau_academie=etat_acad.niveau_academie,
+            bonus_vitesse_pct=etat_acad.bonus_vitesse_pct,
+            budget_accel_secondes=total_acc_rech * 60,
+            jours_avant_kvk_j2=jours_j2,
+            olander_oration_lvl=olander_lvl,
+        )
+        pka = bilan_tech["plan_kvk_acad"]
+        if pka["file_hors_kvk"]:
+            st = pka["file_hors_kvk"][0]
+            actions_hors_kvk.append({
+                "module": "🔬 Académie",
+                "titre": f"{st['nom']} Lv.{st['step']} ({st['duree_str']} · 0 speedup)",
+                "url": "/recherches/",
+            })
+        if pka["pts_kvk_stock_accel"] > 0:
+            reserves_kvk.append({
+                "jour": "KvK Jour 2",
+                "module": "🔬 Speedups Recherche",
+                "pts": pka["pts_kvk_stock_accel"],
+                "url": "/recherches/",
+            })
+
+    # 3. Troupes (Entraînement T-1 Hors-KvK -> Promotion KvK J4)
+    troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in user.troupes.all())
+    plan_trp = planifier_entrainement_kvk_j4(
+        tier_cible="T10",
+        bonus_vitesse_base_pct=120.0,
+        ministre_education_j4=True,
+        total_acc_dispo_min=inv_dict.get("Accélérateurs Entraînement (min)", 0),
+        jours_avant_kvk_j4=jours_j4,
+        unites_deja_a_promouvoir=troupes_prom,
+        olander_oration_lvl=olander_lvl,
+    )
+    actions_hors_kvk.append({
+        "module": "⚔️ Casernes",
+        "titre": f"Former des {plan_trp['tier_hors_kvk']} en continu (+{plan_trp['troupes_formees_hors_kvk']:,} projetées d'ici J4)",
+        "url": "/troupes/",
+    })
+    if plan_trp["points_kvk_promo_j4"] > 0:
+        reserves_kvk.append({
+            "jour": "KvK Jour 4",
+            "module": "⚔️ Promotion Troupes",
+            "pts": plan_trp["points_kvk_promo_j4"],
+            "url": "/troupes/",
+        })
+
+    # 4. Équipements (EXP Hero Gear Hors-KvK vs Charmes/Gov Gear/Hammers KvK)
+    ratios = {
+        "Infanterie": user.ratio_infanterie,
+        "Cavalerie": user.ratio_cavalerie,
+        "Archers": user.ratio_archers,
+    }
+    rm_hero = simuler_roadmap_hero_gear(
+        list(user.hero_gear.values()),
+        {
+            "xp_gear": inv_dict.get("EXP d'Équipement Héros (Points)", 0),
+            "hammers": inv_dict.get("Forgehammer (Marteau de Forge)", 0),
+            "mythic_gear": inv_dict.get("Coffres Équipement Mythique Héros", 0),
+            "mithril": inv_dict.get("Mithril (Ascension Red Gear)", 0),
+        },
+        ratios,
+        {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+    )
+    rm_charmes = simuler_roadmap_charmes(
+        list(user.charmes.values("piece", "classe", "slot_num", "niveau")),
+        {
+            "guides": inv_dict.get("Charm Guide (Guide de Charme)", 0),
+            "designs": inv_dict.get("Charm Design (Plan de Charme)", 0),
+            "secrets": inv_dict.get("Charm Secret (Joyau de Charme)", 0),
+        },
+        ratios,
+    )
+    timing_gear = analyser_timing_kvk_equipements(
+        gov_faisables=[],
+        charmes_faisables=[r for r in rm_charmes if r["faisable"]],
+        hero_faisables=[r for r in rm_hero if r["faisable"]],
+        jours_avant_kvk_j1=jours_j1,
+        olander_oration_lvl=olander_lvl,
+    )
+    for hg in timing_gear["hors_kvk_immediat"][:2]:
+        actions_hors_kvk.append({
+            "module": "🔨 Hero Gear",
+            "titre": f"{hg['action']} (0 pt KvK)",
+            "url": "/gear/",
+        })
+    if timing_gear["total_pts_kvk"] > 0:
+        reserves_kvk.append({
+            "jour": "KvK J1/J4/J5",
+            "module": "🛡️ Charmes & Hammers",
+            "pts": timing_gear["total_pts_kvk"],
+            "url": "/gear/",
+        })
+
+    return {
+        "jours_avant_kvk_j1": jours_j1,
+        "date_kvk_j4": info_kvk["date_j4"],
+        "actions_hors_kvk": actions_hors_kvk,
+        "reserves_kvk": reserves_kvk,
+        "total_pts_kvk_projetes": sum(r["pts"] for r in reserves_kvk),
+    }
 
 
 def construire_resume_accueil_events(
