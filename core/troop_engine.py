@@ -10,6 +10,24 @@ PUISSANCE_PAR_UNITE = {
     "T11": 88,
 }
 
+HEROS_MYTHIQUES_KINGSHOT = {
+    "amadeus",
+    "helga",
+    "jabel",
+    "saul",
+    "zoe",
+    "marlin",
+    "hilde",
+    "eric",
+    "petra",
+    "jaeger",
+    "alcar",
+    "margot",
+    "thrud",
+    "long fei",
+}
+
+
 CLASSE_HEROS_KINGSHOT = {
     # Infanterie
     "howard": "Infanterie",
@@ -246,10 +264,11 @@ def simuler_multimarches_bear_hunt(
     gen_serveur: int,
     effectifs_casernes: dict[str, int],
     heros_qs=None,
+    limiter_joiners_archers: bool = True,
 ) -> dict:
     """
     Simule le déploiement simultané de 1 marche Leader + (N-1) marches Joiners pour le Bear Hunt,
-    en répartissant les stocks réels des 3 casernes et en affectant les héros débloqués.
+    en répartissant les stocks réels des 3 casernes et en affectant le Trio Leader et les Joiners S+.
     """
     nb_m = max(1, min(7, int(nb_marches)))
     cap = max(10_000, int(capacite_marche))
@@ -265,10 +284,50 @@ def simuler_multimarches_bear_hunt(
     else:
         r_inf, r_cav, r_arc = (10, 30, 60)
 
-    # 1. Sélection des héros (Leader + Joiners S+)
-    actifs = list(heros_qs) if heros_qs is not None else []
+    # 1. Sélection des héros (Trio Leader Bear Hunt + Joiners S+)
+    actifs = [h for h in (heros_qs or []) if getattr(h, "actif", True)]
+
+    pool_bear = []
+    for h in actifs:
+        etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
+        if etoiles <= 0:
+            continue
+        score_global, etoiles, arme_excl = _calculer_score_heros(h)
+        pool_bear.append(
+            {
+                "id": getattr(h, "id", getattr(h, "nom", "")),
+                "nom": str(getattr(h, "nom", "")).strip(),
+                "etoiles": etoiles,
+                "arme": arme_excl,
+                "classe": _normaliser_classe(getattr(h, "classe", "")),
+                "score_global": score_global,
+            }
+        )
+    pool_bear.sort(key=lambda x: (x["score_global"], x["etoiles"]), reverse=True)
+
+    # Extrait le Trio Leader (1 Infanterie + 1 Cavalerie + 1 Archer) pour la Marche #1
+    trio_leader = _extraire_trio_par_classe(pool_bear)
+    ids_leaders = {h["id"] for h in trio_leader}
+
+    if trio_leader:
+        hero_lead_txt = " · ".join(
+            f"{h['nom']} ({h['classe'][:3]} {h['etoiles']:.1f}⭐)" for h in trio_leader
+        )
+        alerte_lead = (
+            None
+            if len(trio_leader) == 3
+            else "⚠️ Trio incomplet : activez 1 Inf + 1 Cav + 1 Arc dans /heros/"
+        )
+    else:
+        hero_lead_txt = "Trio Offensif Principal (Configurez vos héros)"
+        alerte_lead = "⚠️ Aucun héros actif détecté"
+
+    # Sélectionne les Joiners S+ restants (sans réutiliser ceux du Trio Leader)
     joiners_dispo = []
     for h in actifs:
+        hid = getattr(h, "id", getattr(h, "nom", ""))
+        if hid in ids_leaders:
+            continue
         nom = str(getattr(h, "nom", "")).strip()
         etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
         if nom in JOINERS_BEAR_S_PLUS and etoiles > 0:
@@ -306,8 +365,8 @@ def simuler_multimarches_bear_hunt(
         {
             "numero": 1,
             "role": "👑 Marche #1 · Rally Leader",
-            "hero_lead": "Trio Offensif Principal (Widgets Bear)",
-            "alerte_hero": None,
+            "hero_lead": hero_lead_txt,
+            "alerte_hero": alerte_lead,
             "inf": lead_inf,
             "cav": lead_cav,
             "arc": lead_arc,
@@ -326,27 +385,53 @@ def simuler_multimarches_bear_hunt(
     cav_par_j = reste_cav // nb_joiners if nb_joiners > 0 else 0
     inf_par_j = reste_inf // nb_joiners if nb_joiners > 0 else 0
 
-    for idx in range(nb_joiners):
-        j_arc = min(arc_par_j, cap)
-        place_restante = cap - j_arc
-        j_cav = min(cav_par_j, place_restante)
-        place_restante -= j_cav
-        j_inf = min(inf_par_j, place_restante)
+    noms_deja_pris = {h["nom"].lower() for h in trio_leader} | {
+        j["nom"].lower() for j in joiners_dispo
+    }
+    suggestions_restantes = [
+        nom for nom in JOINERS_BEAR_S_PLUS if nom.lower() not in noms_deja_pris
+    ]
+    idx_sugg = 0
 
+    for idx in range(nb_joiners):
+        j_arc = min(arc_par_j, cible_arc_j if limiter_joiners_archers else cap)
+
+        if limiter_joiners_archers:
+            # Mode Ratio Pur : on plafonne Infanterie et Cavalerie aux cibles DPS
+            # sans combler le vide avec du surplus d'Infanterie
+            j_inf = min(inf_par_j, cible_inf_j)
+            j_cav = min(cav_par_j, cible_cav_j)
+        else:
+            # Mode Remplissage 100% : complète les places vides avec Cavalerie puis Infanterie
+            place_restante = cap - j_arc
+            j_cav = min(cav_par_j, place_restante)
+            place_restante -= j_cav
+            j_inf = min(inf_par_j, place_restante)
+
+        alertes_m = []
         if idx < len(joiners_dispo):
             jh = joiners_dispo[idx]
             hero_txt = f"{jh['nom']} ({jh['etoiles']:.1f}⭐)"
-            alerte_h = (
-                None if jh["pret_4s"] else f"⚠️ {jh['nom']} < 4⭐ (talent non maxé)"
-            )
+            if not jh["pret_4s"]:
+                alertes_m.append(f"⚠️ {jh['nom']} < 4⭐ (talent non maxé)")
         else:
             sugg = (
-                JOINERS_BEAR_S_PLUS[idx]
-                if idx < len(JOINERS_BEAR_S_PLUS)
-                else "Joiner S+"
+                suggestions_restantes[idx_sugg]
+                if idx_sugg < len(suggestions_restantes)
+                else "Joiner S+ (Amane / Margot)"
             )
+            idx_sugg += 1
             hero_txt = f"À débloquer ({sugg})"
-            alerte_h = "Aucun joiner S+ affecté"
+            alertes_m.append("Aucun joiner S+ affecté")
+
+        if limiter_joiners_archers and j_arc < cible_arc_j:
+            alertes_m.append(f"🎯 Ratio DPS pur ({j_arc:,}/{cible_arc_j:,} Arc dispo)")
+        elif (
+            not limiter_joiners_archers and j_arc < cible_arc_j and j_inf > cible_inf_j
+        ):
+            alertes_m.append(
+                f"📉 Complété avec +{j_inf - cible_inf_j:,} Inf (manque d'Archers)"
+            )
 
         tot_j = j_inf + j_cav + j_arc
         marches.append(
@@ -354,7 +439,7 @@ def simuler_multimarches_bear_hunt(
                 "numero": idx + 2,
                 "role": f"🏹 Marche #{idx + 2} · Joiner",
                 "hero_lead": hero_txt,
-                "alerte_hero": alerte_h,
+                "alerte_hero": " · ".join(alertes_m) if alertes_m else None,
                 "inf": j_inf,
                 "cav": j_cav,
                 "arc": j_arc,
@@ -404,6 +489,7 @@ def construire_tableau_bord_troupes(
     tier_entrainement: str = "T10",
     capacite_rallye_hq: int = 1_200_000,
     difficulte_vikings: int = 21,
+    limiter_joiners_archers: bool = True,
 ) -> dict:
     """Agrège les effectifs des 3 casernes, les promotions KvK, Bear Hunt, Vikings et vitesse."""
     lignes_casernes = []
@@ -471,6 +557,7 @@ def construire_tableau_bord_troupes(
         gen_serveur=gen_serveur,
         effectifs_casernes=effectifs_map,
         heros_qs=heros_qs,
+        limiter_joiners_archers=limiter_joiners_archers,
     )
 
     vikings_plan = simuler_escouades_vikings(
@@ -642,27 +729,29 @@ def _normaliser_classe(classe_brut: str) -> str:
 
 def _calculer_score_heros(h) -> tuple[float, float, int]:
     """
-    Calcule la puissance tactique réelle d'un HeroJoueur à partir de son roster :
-    - Étoiles (poids majeur)
-    - Équipement exclusif (arme signature)
-    - Niveau du héros & Génération
-    - Scores de combat (front, back, rallye)
+    Calcule la puissance tactique réelle d'un HeroJoueur :
+    un Mythique 4★ avec arme exclusive surpasse un Épique 5★ en lead de rallye.
     """
+    nom = str(getattr(h, "nom", "")).strip().lower()
     etoiles = float(getattr(h, "etoiles", 0) or 0)
     niveau = int(getattr(h, "niveau", 0) or 0)
     arme_excl = int(getattr(h, "equipement_exclusif", 0) or 0)
     generation = int(getattr(h, "generation", 1) or 1)
+    est_mythique = nom in HEROS_MYTHIQUES_KINGSHOT or arme_excl > 0
+
     score_combat = (
         int(getattr(h, "score_front", 0) or 0)
         + int(getattr(h, "score_back", 0) or 0)
         + int(getattr(h, "score_rallye", 0) or 0)
     )
 
+    bonus_rarete = 180_000 if est_mythique else 0
     score_global = (
-        (etoiles * 100_000)
-        + (arme_excl * 25_000)
+        bonus_rarete
+        + (etoiles * 90_000)
+        + (arme_excl * 45_000)
         + (niveau * 1_000)
-        + (generation * 5_000)
+        + (generation * 12_000)
         + (score_combat * 100)
     )
     return (score_global, etoiles, arme_excl)
@@ -679,35 +768,62 @@ def simuler_escouades_vikings(
     """
     Calcule les escouades de renforts Viking Vengeance (75% Inf / 25% Cav / 0% Arc)
     avec strictement 1 héros par classe (1 Inf + 1 Cav + 1 Arc) issu de HeroJoueur (actif=True),
-    et retourne toutes les clés attendues par templates/progression/troupes.html.
+    en privilégiant les héros Bear/Vikings (Chenko, Yeonwoo, Amadeus, Amane, Margot...) en renfort.
     """
     eff = effectifs_casernes or {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
     dispo_inf = int(eff.get("Infanterie", 0))
     dispo_cav = int(eff.get("Cavalerie", 0))
     dispo_arc = int(eff.get("Archers", 0))
 
-    # 1. Récupération des héros débloqués (actif=True) et tri par score d'équipement/étoiles
-    pool_heros = []
+    # 1. Récupération des héros débloqués (actif=True)
+    pool_ville = []
+    pool_renforts = []
+    priorite_vikings = {
+        nom.lower(): idx for idx, nom in enumerate(LEADERS_VIKINGS_JOINERS)
+    }
+
     if heros_qs is not None:
         for h in heros_qs:
             if not getattr(h, "actif", True):
                 continue
+            etoiles = float(getattr(h, "etoiles", 0) or 0)
+            if etoiles <= 0:
+                continue
+
             score_global, etoiles, arme_excl = _calculer_score_heros(h)
-            pool_heros.append(
-                {
-                    "nom": h.nom.strip(),
-                    "etoiles": etoiles,
-                    "equipement_exclusif": arme_excl,
-                    "niveau": int(getattr(h, "niveau", 0) or 0),
-                    "classe": _normaliser_classe(getattr(h, "classe", "")),
-                    "score_global": score_global,
-                }
-            )
+            nom_clean = h.nom.strip()
+            rang_vik = priorite_vikings.get(nom_clean.lower(), 99)
 
-    pool_heros.sort(key=lambda x: (x["score_global"], x["etoiles"]), reverse=True)
+            fiche_h = {
+                "id": getattr(h, "id", nom_clean),
+                "nom": nom_clean,
+                "etoiles": etoiles,
+                "equipement_exclusif": arme_excl,
+                "niveau": int(getattr(h, "niveau", 0) or 0),
+                "classe": _normaliser_classe(getattr(h, "classe", "")),
+                "score_global": score_global,
+                "rang_vikings": rang_vik,
+                "est_bear_lead": rang_vik < 99,
+            }
+            pool_ville.append(fiche_h)
+            pool_renforts.append(dict(fiche_h))
 
-    # 2. Garde de Ville : Top 1 Infanterie + Top 1 Cavalerie + Top 1 Archers
-    garde_ville = _extraire_trio_par_classe(pool_heros)
+    # 2. Garde de Ville : Top 1 Infanterie + Top 1 Cavalerie + Top 1 Archers (puissance brute)
+    pool_ville.sort(key=lambda x: (x["score_global"], x["etoiles"]), reverse=True)
+    garde_ville = _extraire_trio_par_classe(pool_ville)
+    ids_garde = {h["id"] for h in garde_ville}
+
+    # Préparation du pool des renforts alliés (sans les 3 héros gardés en ville)
+    pool_renforts = [h for h in pool_renforts if h["id"] not in ids_garde]
+    pool_renforts.sort(
+        key=lambda x: (
+            x["est_bear_lead"],
+            -x["rang_vikings"],
+            x["etoiles"],
+            x["score_global"],
+        ),
+        reverse=True,
+    )
 
     # 3. Répartition des troupes et des trios de héros sur les escouades de renfort
     escouades = []
@@ -729,7 +845,8 @@ def simuler_escouades_vikings(
             inf_envoi += bonus_inf
             dispo_inf -= bonus_inf
 
-        trio = _extraire_trio_par_classe(pool_heros)
+        # Pioche dans pool_renforts (et non plus pool_heros)
+        trio = _extraire_trio_par_classe(pool_renforts)
         if trio:
             lead_hero = f"{trio[0]['nom']} ({trio[0]['etoiles']:.1f}⭐)"
             if len(trio) > 1:

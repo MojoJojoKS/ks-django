@@ -354,6 +354,94 @@
         </div>
         {% endif %}
     </div>
+<section class="card" style="margin-top: 1.5rem;">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem;">
+  <div>
+    <h2>
+      {% if mode_combat == "OFFENSIF" %}
+        ⚔️ Attribution d'Équipement & Escouade Offensive (Rallye)
+      {% else %}
+        🛡️ Attribution d'Équipement & Escouade Défensive (Garnison)
+      {% endif %}
+    </h2>
+    <p>
+      {% if mode_combat == "OFFENSIF" %}
+        Composition optimisée pour mener vos <strong>Rallyes et Attaques</strong> (priorité aux bonus d'attaque et létalité).
+      {% else %}
+        Composition optimisée pour la <strong>Défense de Ville et Garnison</strong> (priorité aux PV, défense et réduction de dégâts).
+      {% endif %}
+    </p>
+  </div>
+
+  <!-- SÉLECTEUR DE MODE OFFENSIF / DÉFENSIF -->
+  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+  <a href="?mode_combat=DEFENSIF{% if strategie_choisie %}&strategie={{ strategie_choisie|urlencode }}{% endif %}{% if afficher_futurs %}&futurs=1{% endif %}"
+     style="padding: 0.45rem 0.9rem; border-radius: 6px; text-decoration: none; {% if mode_combat == 'DEFENSIF' %}background: #2563eb; color: #fff; font-weight: bold;{% else %}background: rgba(255,255,255,0.08); color: #cbd5e1;{% endif %}">
+    🛡️ Défensif (Garnison)
+  </a>
+  <a href="?mode_combat=OFFENSIF{% if strategie_choisie %}&strategie={{ strategie_choisie|urlencode }}{% endif %}{% if afficher_futurs %}&futurs=1{% endif %}"
+     style="padding: 0.45rem 0.9rem; border-radius: 6px; text-decoration: none; {% if mode_combat == 'OFFENSIF' %}background: #dc2626; color: #fff; font-weight: bold;{% else %}background: rgba(255,255,255,0.08); color: #cbd5e1;{% endif %}">
+    ⚔️ Offensif (Rallye)
+  </a>
+  <a href="?mode_combat=BEAR{% if strategie_choisie %}&strategie={{ strategie_choisie|urlencode }}{% endif %}{% if afficher_futurs %}&futurs=1{% endif %}"
+     style="padding: 0.45rem 0.9rem; border-radius: 6px; text-decoration: none; {% if mode_combat == 'BEAR' %}background: #d97706; color: #fff; font-weight: bold;{% else %}background: rgba(255,255,255,0.08); color: #cbd5e1;{% endif %}">
+    🐻 Bear Hunt & Vikings
+  </a>
+</div>
+
+</div>
+
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+    
+    <!-- COLONNE 1 : LEADERS -->
+    <div class="card">
+      <h3>👑 Leaders (Sets Principaux #1–#3)</h3>
+      <p><small>Trio titulaire recevant vos pièces forgées et imbuées.</small></p>
+      {% for h in repartition_equipement.Leader %}
+        <div style="padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.08);">
+          <strong>{{ h.nom }}</strong> (Gen {{ h.gen }} · {{ h.classe }})<br>
+          <span style="display:inline-block; margin: 3px 0; padding: 2px 8px; border-radius: 4px; background: rgba(16, 185, 129, 0.18); color: #34d399; font-size: 0.8rem; font-weight: 600;">
+            🗡️ {{ h.set_badge }}
+          </span><br>
+          <small style="opacity: 0.9;">{{ h.set_resume }}</small><br>
+          {% if h.set_focus %}<small style="color: #93c5fd;">Focus : {{ h.set_focus }}</small><br>{% endif %}
+          <small>{{ h.etoiles_short }} · Niv. {{ h.niveau }} · Arme +{{ h.arme }} · <strong>{{ h.label_tier }}</strong></small>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- COLONNE 2 : ÉQUILIBRÉS -->
+    <div class="card">
+      <h3>⚖️ Équilibrés (Sets Secondaires #4–#6)</h3>
+      <p><small>Trio de rotation (garnison & marches secondaires).</small></p>
+      {% for h in repartition_equipement.Equilibre %}
+        <div style="padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.08);">
+          <strong>{{ h.nom }}</strong> (Gen {{ h.gen }} · {{ h.classe }})<br>
+          <span style="display:inline-block; margin: 3px 0; padding: 2px 8px; border-radius: 4px; background: rgba(59, 130, 246, 0.18); color: #60a5fa; font-size: 0.8rem; font-weight: 600;">
+            🛡️ {{ h.set_badge }}
+          </span><br>
+          <small style="opacity: 0.85;">{{ h.set_resume }}</small><br>
+          <small>{{ h.etoiles_short }} · Niv. {{ h.niveau }} · Arme +{{ h.arme }} · Gar <strong>{{ h.tier_garrison }}</strong></small>
+        </div>
+      {% endfor %}
+    </div>
+
+    <!-- COLONNE 3 : JOINERS -->
+    <div class="card">
+      <h3>🤝 Joiners (Aucun set requis)</h3>
+      <p><small>À placer en 1er slot de renfort uniquement pour leur bonus de compétence.</small></p>
+      {% for h in repartition_equipement.Joiner %}
+        <div style="padding: 0.6rem 0; border-bottom: 1px solid rgba(255,255,255,0.08);">
+          <strong>{{ h.nom }}</strong> (Gen {{ h.gen }} · {{ h.classe }})<br>
+          <small>{{ h.etoiles_short }} · Niv. {{ h.niveau }} · Gar <strong>{{ h.tier_garrison }}</strong> (Score Joiner: {{ h.score_joiner }})</small>
+        </div>
+      {% endfor %}
+    </div>
+
+  </div>
+</section>
+
 
     <!-- ======================================================================= -->
     <!-- ROADMAP D'ALLOCATION DES ÉCLATS                                         -->

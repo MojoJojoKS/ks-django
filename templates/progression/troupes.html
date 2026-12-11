@@ -60,6 +60,45 @@
     <!-- SIMULATEUR MULTI-MARCHES BEAR HUNT (1 LEADER + N JOINERS)               -->
     <!-- ======================================================================= -->
     <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
+        <!-- BANDEAU ÉTAT DES 3 SETS D'ÉQUIPEMENT PRINCIPAUX -->
+<section class="card" style="margin: 1rem 0; padding: 0.85rem 1.1rem; border-left: 4px solid #10b981;">
+  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;">
+    <div>
+      <strong>🗡️ Porteurs actuels des 3 Sets Principaux (Hero Gear)</strong><br>
+      <small style="opacity: 0.85;">Vérifiez que vos équipements sont bien sur le bon trio avant de lancer vos marches :</small>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.06); font-size: 0.85rem;">
+        🛡️ <strong>Set #1 Infanterie :</strong>
+        {% if porteurs_actuels.Infanterie %}
+          <span style="color: #34d399; font-weight: 600;">{{ porteurs_actuels.Infanterie }}</span>
+        {% else %}
+          <span style="color: #fbbf24;">Non assigné</span>
+        {% endif %}
+      </span>
+
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.06); font-size: 0.85rem;">
+        🐎 <strong>Set #2 Cavalerie :</strong>
+        {% if porteurs_actuels.Cavalerie %}
+          <span style="color: #34d399; font-weight: 600;">{{ porteurs_actuels.Cavalerie }}</span>
+        {% else %}
+          <span style="color: #fbbf24;">Non assigné</span>
+        {% endif %}
+      </span>
+
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.06); font-size: 0.85rem;">
+        🏹 <strong>Set #3 Archers :</strong>
+        {% if porteurs_actuels.Archers %}
+          <span style="color: #34d399; font-weight: 600;">{{ porteurs_actuels.Archers }}</span>
+        {% else %}
+          <span style="color: #fbbf24;">Non assigné</span>
+        {% endif %}
+      </span>
+    </div>
+  </div>
+</section>
+
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
                 <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🐻 Optimisation Chasse à l'Ours</span>
@@ -75,7 +114,23 @@
                     <option value="5" {% if nb_marches == 5 %}selected{% endif %}>5 marches (1 Lead + 4 Joiners)</option>
                     <option value="6" {% if nb_marches == 6 %}selected{% endif %}>6 marches (1 Lead + 5 Joiners)</option>
                 </select>
+                <label style="display: inline-flex; align-items: center; gap: 0.4rem; margin-left: 0.75rem; font-size: 0.85rem; cursor: pointer;">
+  <input type="hidden" name="lim_arc" value="0">
+  <input type="checkbox" name="lim_arc" value="1" {% if limiter_joiners_archers %}checked{% endif %} onchange="this.form.submit()">
+  🎯 Limiter aux Archers dispo (éviter dilution Inf)
+</label>
+
             </form>
+
+            <form method="post" style="display: inline-block; margin-left: 0.75rem;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="equiper_trio_evenement">
+                <input type="hidden" name="mode_combat" value="BEAR">
+                <button type="submit" class="btn btn-sm" style="background: #d97706; color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
+                    🗡️ Équiper le Trio Bear Hunt (Sets #1–#3)
+                </button>
+            </form>
+
         </div>
 
         <!-- Bilan des réserves nécessaires pour déployer les N marches pleines -->
@@ -179,6 +234,25 @@
                 </button>
             </form>
         </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0;">
+  <form method="post" style="margin: 0;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="equiper_trio_evenement">
+    <input type="hidden" name="mode_combat" value="DEFENSIF">
+    <button type="submit" class="btn btn-sm" style="background: #2563eb; color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
+      🛡️ Équiper Garde de Ville (Vagues 1–19)
+    </button>
+  </form>
+
+  <form method="post" style="margin: 0;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="equiper_trio_evenement">
+    <input type="hidden" name="mode_combat" value="BEAR">
+    <button type="submit" class="btn btn-sm" style="background: #d97706; color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
+      ⚔️ Équiper Trio Rallye QG (Vagues 10 & 20)
+    </button>
+  </form>
+</div>
 
         <!-- 1. Garnison de Ville (Garde) & État de vidage de la cité -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">

@@ -1,5 +1,9 @@
 import re
-import cv2
+
+try:
+    import cv2
+except ImportError:
+    cv2 = None
 import numpy as np
 import pytesseract
 
@@ -496,11 +500,10 @@ def generer_diagnostic_pilier_complet(
     réelles de l'utilisateur et de son inventaire.
     """
     import os
+
     from core.hero_engine import simuler_plan_heros
-    from core.island_engine import simuler_plan_ile
     from core.pet_master_engine import (
         charger_json_safe,
-        simuler_plan_experts,
         simuler_plan_pets,
     )
     from core.research_engine import (

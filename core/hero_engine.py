@@ -1,3 +1,10 @@
+from core.gear_engine import (
+    PRIORITE_PIECES_HERO_GEAR,
+    bonus_stat_hero_gear,
+    calculer_xp_reforge_recuperable,
+)
+from core.troop_engine import JOINERS_BEAR_S_PLUS
+
 BAREME_ETOILES = (
     {"de": 0.0, "vers": 1.0, "total_eclats": 10, "debloque": "Compétence Passive 1"},
     {"de": 1.0, "vers": 2.0, "total_eclats": 40, "debloque": "Compétence Passive 2"},
@@ -889,3 +896,337 @@ def simuler_plan_heros(
         masquer_futurs=False,
     )
     return bilan["etapes"]
+
+
+# Référentiel des profils défensifs de garnison (Rareté, nature de la 1ère compétence d'expédition, widget défensif)
+PROFILS_GARNISON_HEROS = {
+    # --- GEN 1 ---
+    "jabel": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    "zoe": {"rarete": "Mythique", "skill1": "mixte", "widget_def": True},
+    "helga": {"rarete": "Mythique", "skill1": "offensif", "widget_def": False},
+    "saul": {"rarete": "Mythique", "skill1": "mixte", "widget_def": False},
+    "amadeus": {"rarete": "Mythique", "skill1": "offensif", "widget_def": False},
+    "howard": {"rarete": "Epique", "skill1": "defensif", "widget_def": False},
+    "gordon": {"rarete": "Epique", "skill1": "defensif", "widget_def": False},
+    "chenko": {"rarete": "Epique", "skill1": "mixte", "widget_def": False},
+    "quinn": {"rarete": "Epique", "skill1": "offensif", "widget_def": False},
+    # --- GEN 2 ---
+    "hilde": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    "marlin": {"rarete": "Mythique", "skill1": "offensif", "widget_def": False},
+    # --- GEN 3 ---
+    "eric": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    "jaeger": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    "petra": {"rarete": "Mythique", "skill1": "offensif", "widget_def": False},
+    # --- GEN 4 ---
+    "alcar": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    "margot": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    # --- GEN 5+ ---
+    "thrud": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+    "long fei": {"rarete": "Mythique", "skill1": "defensif", "widget_def": True},
+}
+
+
+def classer_equipement_garnison(heros_qs) -> dict:
+    """
+    Prend un QuerySet de HeroJoueur et retourne 3 listes triées (Leader, Equilibre, Joiner)
+    en se basant sur le niveau, les étoiles, l'arme exclusive et le kit défensif du héros.
+    """
+    leaders = []
+    equilibres = []
+    joiners = []
+
+    poids_skill1 = {"defensif": 1.0, "mixte": 0.75, "offensif": 0.25}
+    poids_rarete = {"Mythique": 1.0, "Epique": 0.60, "Rare": 0.30}
+
+    # On filtre uniquement les héros débloqués (etoiles > 0 ou actif)
+    for h in heros_qs.filter(etoiles__gt=0):
+        cle = h.nom.strip().lower()
+        meta = PROFILS_GARNISON_HEROS.get(
+            cle, {"rarete": "Mythique", "skill1": "mixte", "widget_def": False}
+        )
+
+        # 1. Estimation du niveau de la 1ère compétence d'expédition selon les étoiles
+        # (Dans KingShot, les paliers de skills sont débloqués par les étoiles : 1★=niv1 .. 5★=niv5)
+        niv_skill_estime = max(1, min(5, int(h.etoiles)))
+
+        # 2. Score JOINER (Soutien de garnison : dépend uniquement du Skill 1)
+        score_joiner = round(
+            (niv_skill_estime / 5.0) * 100 * poids_skill1.get(meta["skill1"], 0.5), 1
+        )
+
+        # 3. Score LEADER (Chef de garnison : Étoiles, Niveau, Arme exclusive, Génération)
+        facteur_rarete = poids_rarete.get(meta["rarete"], 0.7)
+        facteur_gen = 1.0 + (max(1, h.generation) - 1) * 0.08
+        facteur_arme = 1.0 if meta["widget_def"] else 0.35
+
+        pts_etoiles = (min(5.0, float(h.etoiles)) / 5.0) * 45
+        pts_niveau = (min(80, int(h.niveau)) / 80.0) * 20
+        pts_arme = (min(10, int(h.equipement_exclusif)) / 10.0) * 20 * facteur_arme
+        # Bonus issu de tes scores tactiques existants sur HeroJoueur
+        pts_tactique = ((h.score_front + h.score_rallye) / 200.0) * 15
+
+        score_leader = round(
+            min(
+                100.0,
+                (pts_etoiles + pts_niveau + pts_arme + pts_tactique)
+                * facteur_rarete
+                * facteur_gen,
+            ),
+            1,
+        )
+
+        item = {
+            "id": h.id,
+            "nom": h.nom,
+            "classe": h.classe,
+            "generation": h.generation,
+            "etoiles": h.etoiles,
+            "niveau": h.niveau,
+            "arme": h.equipement_exclusif,
+            "score_leader": score_leader,
+            "score_joiner": score_joiner,
+        }
+
+        # 4. Répartition dans les 3 catégories
+        est_leader = score_leader >= 55.0
+        est_joiner = score_joiner >= 60.0
+
+        if est_leader and est_joiner:
+            item["conseil_equipement"] = "Set Secondaire / Principal (Polyvalent)"
+            equilibres.append(item)
+        elif est_leader:
+            item["conseil_equipement"] = "Set Prioritaire (Meilleures pièces Mythiques)"
+            leaders.append(item)
+        elif est_joiner:
+            item["conseil_equipement"] = "Aucun équipement requis (Skill 1 uniquement)"
+            joiners.append(item)
+
+    # Tri décroissant par performance dans chaque liste
+    leaders.sort(key=lambda x: x["score_leader"], reverse=True)
+    equilibres.sort(key=lambda x: x["score_leader"] + x["score_joiner"], reverse=True)
+    joiners.sort(key=lambda x: x["score_joiner"], reverse=True)
+
+    return {
+        "Leader": leaders,
+        "Equilibre": equilibres,
+        "Joiner": joiners,
+    }
+
+
+def classer_equipement_depuis_fiches(
+    fiches: list[dict],
+    pieces_list: list[dict] | None = None,
+    mode_combat: str = "DEFENSIF",
+) -> dict:
+    """
+    Constitue des escouades complètes (Infanterie / Cavalerie / Archers) selon 3 modes :
+    - 'DEFENSIF' : Garnison / Défense de ville (tier_garrison)
+    - 'OFFENSIF' : Rallye / Attaque PvP (tier_rally)
+    - 'BEAR'     : Chasse à l'Ours & Vikings (tier_bear + Joiners dégâts purs)
+    """
+    mode = str(mode_combat or "DEFENSIF").strip().upper()
+    if mode not in ("DEFENSIF", "OFFENSIF", "BEAR"):
+        mode = "DEFENSIF"
+
+    CLASSES_ESCOUADE = ("Infanterie", "Cavalerie", "Archers")
+    INDEX_CLASSE = {"Infanterie": 1, "Cavalerie": 2, "Archers": 3}
+    poids_tier = {"S+": 1.0, "S": 0.9, "A": 0.72, "B": 0.45, "C": 0.2, "D": 0.0}
+    poids_rarete = {"Mythique": 1.0, "Épique": 0.55, "Epique": 0.55, "Rare": 0.25}
+    joiners_bear_lower = {j.lower() for j in JOINERS_BEAR_S_PLUS}
+
+    # 1. Analyse des 12 pièces du Set Principal par classe
+    sets_principaux = {}
+    if pieces_list:
+        for cl in CLASSES_ESCOUADE:
+            pieces_cl = [p for p in pieces_list if p.get("classe") == cl]
+            if pieces_cl:
+                pieces_cl.sort(
+                    key=lambda x: PRIORITE_PIECES_HERO_GEAR.get(
+                        (cl, x["piece"]), {"rang": 99}
+                    )["rang"]
+                )
+                top_piece = pieces_cl[0]
+                bonus_top = bonus_stat_hero_gear(
+                    top_piece["rarete"],
+                    top_piece["niveau_amelioration"],
+                    top_piece["niveau_forge"],
+                )
+                resume_pieces = " · ".join(
+                    f"{p['piece'][:3]}. {p['rarete'][0]}{p['niveau_amelioration']}(+{p['niveau_forge']})"
+                    for p in pieces_cl
+                )
+                porteur_actuel = next(
+                    (
+                        str(p.get("hero_porteur") or "").strip()
+                        for p in pieces_cl
+                        if str(p.get("hero_porteur") or "").strip()
+                    ),
+                    "",
+                )
+                sets_principaux[cl] = {
+                    "resume": resume_pieces,
+                    "focus": (
+                        f"{top_piece['piece']} ({top_piece['rarete']} "
+                        f"Niv.{top_piece['niveau_amelioration']} / Forge +{top_piece['niveau_forge']} → +{bonus_top}%)"
+                    ),
+                    "porteur_actuel": porteur_actuel,
+                }
+
+    xp_reforge_dispo = (
+        calculer_xp_reforge_recuperable(pieces_list) if pieces_list else 0
+    )
+
+    # 2. Calcul des scores selon le mode sélectionné
+    actifs = []
+    for f in fiches:
+        etoiles = float(f.get("etoiles") or 0)
+        if not f.get("actif") or etoiles <= 0:
+            continue
+
+        nom = str(f.get("nom") or "").strip()
+        tier_gar = str(f.get("tier_garrison") or "C").strip().upper()
+        tier_ral = str(f.get("tier_rally") or "C").strip().upper()
+        tier_bear = str(f.get("tier_bear") or tier_ral).strip().upper()
+
+        mult_gar = poids_tier.get(tier_gar, 0.2)
+        mult_ral = poids_tier.get(tier_ral, 0.2)
+        mult_bear = poids_tier.get(tier_bear, 0.2)
+
+        rarete = str(f.get("rarete") or "Mythique")
+        mult_rarete = poids_rarete.get(rarete, 0.6)
+        gen = int(f.get("gen") or 1)
+        niveau = int(f.get("niveau") or 1)
+        arme = int(f.get("arme") or 0)
+
+        progression_skill1 = min(1.0, etoiles / 4.0)
+
+        if mode == "BEAR":
+            tier_principal = tier_bear
+            label_tier = f"Bear {tier_bear}"
+            # Priorité absolue aux Joiners S+ de dégâts (Chenko, Yeonwoo, Amadeus, Amane, Margot...)
+            bonus_joiner_bear = 1.25 if nom.lower() in joiners_bear_lower else 0.75
+            score_joiner = round(
+                min(100.0, progression_skill1 * mult_bear * bonus_joiner_bear * 100), 1
+            )
+            mult_leader = max(mult_bear, mult_ral * 0.80)
+        elif mode == "OFFENSIF":
+            tier_principal = tier_ral
+            label_tier = f"Ral {tier_ral}"
+            score_joiner = round(progression_skill1 * mult_ral * 100, 1)
+            mult_leader = max(mult_ral, mult_gar * 0.70)
+        else:
+            tier_principal = tier_gar
+            label_tier = f"Gar {tier_gar}"
+            score_joiner = round(progression_skill1 * mult_gar * 100, 1)
+            mult_leader = max(mult_gar, mult_ral * 0.75)
+
+        facteur_gen = 1.0 + (gen - 1) * 0.07
+        pts_etoiles = (min(5.0, etoiles) / 5.0) * 45
+        pts_niveau = (min(100, niveau) / 100.0) * 20
+        pts_arme = (min(10, arme) / 10.0) * 35
+
+        score_leader = round(
+            min(
+                100.0,
+                (pts_etoiles + pts_niveau + pts_arme)
+                * mult_rarete
+                * mult_leader
+                * facteur_gen,
+            ),
+            1,
+        )
+
+        actifs.append(
+            {
+                "id": f.get("id"),
+                "nom": nom,
+                "gen": gen,
+                "classe": f.get("classe"),
+                "rarete": rarete,
+                "etoiles": etoiles,
+                "etoiles_short": f.get("etoiles_short"),
+                "niveau": niveau,
+                "arme": arme,
+                "tier_garrison": tier_gar,
+                "tier_rally": tier_ral,
+                "tier_bear": tier_bear,
+                "tier_actif": tier_principal,
+                "label_tier": label_tier,
+                "score_leader": score_leader,
+                "score_joiner": score_joiner,
+                "est_alternatif": tier_principal not in ("S+", "S"),
+            }
+        )
+
+    utilises = set()
+
+    # 3. ESCOUADE LEADER -> Trio titulaire (Sets #1, #2, #3)
+    leaders = []
+    for cl in CLASSES_ESCOUADE:
+        candidats_cl = [h for h in actifs if h["classe"] == cl]
+        candidats_cl.sort(key=lambda x: x["score_leader"], reverse=True)
+        if candidats_cl:
+            meilleur = dict(candidats_cl[0])
+            num_set = INDEX_CLASSE[cl]
+            info_set = sets_principaux.get(cl)
+            porteur = info_set["porteur_actuel"] if info_set else ""
+
+            meilleur["set_badge"] = f"Set Principal #{num_set} · {cl}"
+            meilleur["set_resume"] = (
+                info_set["resume"] if info_set else "4 pièces principales"
+            )
+            meilleur["set_focus"] = info_set["focus"] if info_set else ""
+            meilleur["porteur_actuel"] = porteur
+            meilleur["deja_equipe"] = (
+                porteur.lower() == meilleur["nom"].lower() if porteur else False
+            )
+
+            leaders.append(meilleur)
+            utilises.add(meilleur["id"])
+
+    # 4. ESCOUADE ÉQUILIBRÉE -> Trio secondaire de rotation (Sets #4, #5, #6)
+    equilibres = []
+    for cl in CLASSES_ESCOUADE:
+        candidats_cl = [
+            h
+            for h in actifs
+            if h["id"] not in utilises and h["classe"] == cl and h["etoiles"] >= 2.5
+        ]
+        candidats_cl.sort(
+            key=lambda x: x["score_leader"] + x["score_joiner"], reverse=True
+        )
+        if candidats_cl:
+            second = dict(candidats_cl[0])
+            num_set = INDEX_CLASSE[cl] + 3
+            second["set_badge"] = f"Set Secondaire #{num_set} · {cl}"
+            second["set_resume"] = "Pièces de réserve (Ne pas dépenser de Forgehammers)"
+            second["set_focus"] = ""
+            second["porteur_actuel"] = ""
+            second["deja_equipe"] = False
+
+            equilibres.append(second)
+            utilises.add(second["id"])
+
+    # 5. JOINERS -> Soutiens de renfort (Chenko, Yeonwoo, Amadeus, Amane, Margot en tête en mode BEAR)
+    joiners = []
+    for h in actifs:
+        if (
+            h["id"] not in utilises
+            and h["etoiles"] >= 2.5
+            and (
+                h["tier_actif"] in ("S+", "S", "A", "B")
+                or (mode == "BEAR" and h["nom"].lower() in joiners_bear_lower)
+            )
+        ):
+            j = dict(h)
+            j["set_badge"] = "Aucun set requis (1er slot renfort)"
+            joiners.append(j)
+    joiners.sort(key=lambda x: x["score_joiner"], reverse=True)
+
+    return {
+        "mode_combat": mode,
+        "Leader": leaders,
+        "Equilibre": equilibres,
+        "Joiner": joiners,
+        "xp_reforge_dispo": xp_reforge_dispo,
+    }

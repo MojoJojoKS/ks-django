@@ -1,53 +1,73 @@
-import os
 import json
+import os
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
 from django.http import JsonResponse
+from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from datetime import datetime, timezone as dt_timezone
-from apps.accounts.models import PreferenceRoutineJoueur, InventaireItem
-from apps.progression.models import RoutineQuotidienneJoueur
-
-from apps.accounts.models import InventaireItem
+from apps.accounts.models import InventaireItem, PreferenceRoutineJoueur
+from apps.alliance.models import ConfigurationServeur
 from apps.events.views import _extraire_plan_avancement_joueur
-from core.synergy_engine import construire_resume_accueil_events
-
-from core.island_engine import simuler_plan_ile
-from core.progression_tracker_engine import (
-    evaluer_9_piliers,
-    analyser_piliers_synergie,
-    extraire_puissances_bilan_ocr,
-    DETAILS_OBJECTIFS_PILIERS,
-    generer_diagnostic_pilier_complet,
+from core.building_engine import (
+    CATALOGUE_BATIMENTS,
+    construire_tableau_bord_batiments,
+    evaluer_timeline_truegold,
 )
-
+from core.governor_duel_engine import generer_composition_governor_duel
+from core.hero_engine import (
+    CATALOGUE_37_HEROS,
+    STRATEGIES_HEROS,
+    calculer_cout_objectif_hero,
+    calculer_formations_tactiques,
+    classer_equipement_depuis_fiches,
+    classer_equipement_garnison,
+    construire_tableau_bord_heros,
+    evaluer_generation_serveur,
+    simuler_plan_heros,
+)
+from core.island_engine import simuler_plan_ile
 from core.master_engine import (
     ORDRES_PRIORITE_GUIDE,
     charger_referentiel_masters,
     construire_tableau_bord_masters,
+    evaluer_disponibilite_masters_serveur,
 )
-
-from core.hero_engine import evaluer_generation_serveur
-from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
-from core.routine_engine import calculer_timers_utc, construire_checklist_quotidienne
-
+from core.mightpulse_client import MightPulseError, obtenir_client_mightpulse
+from core.pet_engine import (
+    CATALOGUE_14_PETS,
+    STRATEGIES_PETS,
+    construire_tableau_bord_pets,
+    evaluer_timeline_pets_serveur,
+)
 from core.pet_master_engine import (
     charger_json_safe,
     simuler_plan_experts,
     simuler_plan_pets,
 )
-from core.governor_duel_engine import generer_composition_governor_duel
-
-
+from core.progression_tracker_engine import (
+    DETAILS_OBJECTIFS_PILIERS,
+    analyser_piliers_synergie,
+    evaluer_9_piliers,
+    extraire_puissances_bilan_ocr,
+    generer_diagnostic_pilier_complet,
+)
 from core.research_engine import (
     charger_referentiel_recherches,
     extraire_catalogue_technologies,
     simuler_roadmap_recherches,
 )
+from core.routine_engine import calculer_timers_utc, construire_checklist_quotidienne
+from core.synergy_engine import construire_resume_accueil_events
+from core.tech_engine import (
+    ANGLES_RECHERCHE,
+    appliquer_prerequis_cascades,
+    construire_optimiseur_academie,
+)
+from core.troop_engine import TIERS_TROUPES, construire_tableau_bord_troupes
+
 from .models import (
     BatimentJoueur,
     EtatAcademieJoueur,
@@ -56,50 +76,11 @@ from .models import (
     HeroJoueur,
     OrientationRechercheJoueur,
     PetJoueur,
+    RelevePuissanceJoueur,
     RoutineQuotidienneJoueur,
+    SeuilServeurPilier,
     TroupeJoueur,
 )
-
-from core.hero_engine import (
-    CATALOGUE_37_HEROS,
-    STRATEGIES_HEROS,
-    calculer_cout_objectif_hero,
-    construire_tableau_bord_heros,
-    evaluer_generation_serveur,
-    calculer_formations_tactiques,
-    simuler_plan_heros,
-)
-
-from core.pet_engine import (
-    CATALOGUE_14_PETS,
-    STRATEGIES_PETS,
-    construire_tableau_bord_pets,
-    evaluer_timeline_pets_serveur,
-)
-
-from core.building_engine import (
-    CATALOGUE_BATIMENTS,
-    construire_tableau_bord_batiments,
-    evaluer_timeline_truegold,
-)
-
-from core.tech_engine import (
-    ANGLES_RECHERCHE,
-    appliquer_prerequis_cascades,
-    construire_optimiseur_academie,
-)
-
-
-from apps.alliance.models import ConfigurationServeur
-from core.master_engine import evaluer_disponibilite_masters_serveur
-
-from apps.alliance.models import ConfigurationServeur
-from core.mightpulse_client import (
-    MightPulseClient,
-    MightPulseError,
-    obtenir_client_mightpulse,
-)
-from .models import RelevePuissanceJoueur, SeuilServeurPilier
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
@@ -666,15 +647,9 @@ def sauvegarder_ile_pets_experts(request):
     return redirect("progression:dashboard")
 
 
-from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-
-from apps.alliance.models import ConfigurationServeur
-from core.mightpulse_client import MightPulseClient, MightPulseError
-from .models import RelevePuissanceJoueur, SeuilServeurPilier
 
 
 @login_required
@@ -989,13 +964,6 @@ def detail_pilier(request, pilier_slug: str):
             "diagnostic": diagnostic,
         },
     )
-
-
-from core.master_engine import (
-    ORDRES_PRIORITE_GUIDE,
-    charger_referentiel_masters,
-    construire_tableau_bord_masters,
-)
 
 
 @login_required
@@ -1452,6 +1420,36 @@ def heros_academy(request):
                         request,
                         "❌ Stock total d'éclats (nominatifs + génériques) insuffisant.",
                     )
+        elif action == "appliquer_porteurs_gear":
+            mode_combat = request.POST.get("mode_combat", "DEFENSIF")
+            # Recalcule la répartition actuelle
+            bilan_tmp = construire_tableau_bord_heros(
+                heros_qs=request.user.heros.all(),
+                stocks={},
+                gen_serveur_max=evaluer_generation_serveur(
+                    ConfigurationServeur.objects.first().age_serveur_jours
+                    if ConfigurationServeur.objects.first()
+                    else 1,
+                    ConfigurationServeur.objects.first().kingdom_id
+                    if ConfigurationServeur.objects.first()
+                    else 2236,
+                )["gen_actuelle"],
+                strategie=STRATEGIES_HEROS[0],
+                masquer_futurs=True,
+            )
+            rep = classer_equipement_depuis_fiches(bilan_tmp["fiches"])
+
+            for h_lead in rep["Leader"]:
+                request.user.hero_gear.filter(classe=h_lead["classe"]).update(
+                    hero_porteur=h_lead["nom"]
+                )
+
+            messages.success(
+                request,
+                "✅ Les 3 Sets Principaux (12 pièces) ont été assignés automatiquement à votre trio Leader !",
+            )
+            return redirect(request.path)
+
             return redirect(f"{request.path}?sel={hid}")
 
     # 3. Lecture du serveur, des stocks et des filtres GET
@@ -1539,6 +1537,18 @@ def heros_academy(request):
     if hero_actif:
         hero_actif["etoiles_val_str"] = _normaliser_valeur_etoile(hero_actif["etoiles"])
 
+    # Juste avant le return render(request, "progression/heros.html", {...})
+    repartition_garnison = classer_equipement_garnison(request.user.heros.all())
+    # Récupère les pièces d'équipement du joueur (adapte le related_name si différent)
+    mode_combat = request.GET.get("mode_combat", "DEFENSIF").upper()
+    if mode_combat not in ("DEFENSIF", "OFFENSIF", "BEAR"):
+        mode_combat = "DEFENSIF"
+
+    pieces_joueur = list(request.user.hero_gear.values())
+    repartition_equipement = classer_equipement_depuis_fiches(
+        bilan["fiches"], pieces_list=pieces_joueur, mode_combat=mode_combat
+    )
+
     return render(
         request,
         "progression/heros.html",
@@ -1553,6 +1563,9 @@ def heros_academy(request):
             "strategie_choisie": strategie,
             "afficher_futurs": afficher_futurs,
             "simu_objectif": simu_objectif,
+            "repartition_garnison": repartition_garnison,
+            "repartition_equipement": repartition_equipement,
+            "mode_combat": mode_combat,
         },
     )
 
@@ -1600,6 +1613,40 @@ def troupes_academy(request):
                 )
             messages.success(request, "✅ Stocks d'accélérateurs enregistrés !")
             return redirect(request.path)
+
+        elif action == "equiper_trio_evenement":
+            mode_cible = request.POST.get("mode_combat", "BEAR").upper()
+            if mode_cible not in ("DEFENSIF", "OFFENSIF", "BEAR"):
+                mode_cible = "BEAR"
+
+            config_tmp = ConfigurationServeur.objects.first()
+            radar_tmp = evaluer_generation_serveur(
+                config_tmp.age_serveur_jours if config_tmp else 1,
+                config_tmp.kingdom_id if config_tmp else 2236,
+            )
+            bilan_h_tmp = construire_tableau_bord_heros(
+                heros_qs=request.user.heros.all(),
+                stocks={},
+                gen_serveur_max=radar_tmp["gen_actuelle"],
+                strategie=STRATEGIES_HEROS[0],
+                masquer_futurs=True,
+            )
+            rep = classer_equipement_depuis_fiches(
+                bilan_h_tmp["fiches"], mode_combat=mode_cible
+            )
+
+            noms_equipes = []
+            for h_lead in rep["Leader"]:
+                request.user.hero_gear.filter(classe=h_lead["classe"]).update(
+                    hero_porteur=h_lead["nom"]
+                )
+                noms_equipes.append(f"{h_lead['nom']} ({h_lead['classe'][:3]})")
+
+            messages.success(
+                request,
+                f"🗡️ Équipements principaux basculés en mode {mode_cible} sur : {' · '.join(noms_equipes)} !",
+            )
+            return redirect(request.get_full_path())
 
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
@@ -1649,6 +1696,8 @@ def troupes_academy(request):
     qte_train_raw = request.GET.get("qte_train", "").strip()
     qte_custom = int(qte_train_raw) if qte_train_raw.isdigit() else None
 
+    limiter_joiners_archers = request.GET.get("lim_arc", "1") == "1"
+
     bilan = construire_tableau_bord_troupes(
         troupes_qs=request.user.troupes.all(),
         stocks=stocks,
@@ -1663,7 +1712,19 @@ def troupes_academy(request):
         tier_entrainement=tier_entrainement,
         capacite_rallye_hq=capacite_rallye_hq,
         difficulte_vikings=difficulte_vikings,
+        limiter_joiners_archers=limiter_joiners_archers,
     )
+
+    porteurs_actuels = {
+        p.classe: p.hero_porteur for p in request.user.hero_gear.all() if p.hero_porteur
+    }
+    # Récupère le porteur actuel enregistré sur chaque classe de PieceHeroGear
+    porteurs_actuels = {}
+    for cl in ("Infanterie", "Cavalerie", "Archers"):
+        piece_cl = (
+            request.user.hero_gear.filter(classe=cl).exclude(hero_porteur="").first()
+        )
+        porteurs_actuels[cl] = piece_cl.hero_porteur if piece_cl else None
 
     return render(
         request,
@@ -1682,16 +1743,10 @@ def troupes_academy(request):
             "qte_train_raw": qte_train_raw,
             "capacite_rallye_hq": capacite_rallye_hq,
             "difficulte_vikings": difficulte_vikings,
+            "porteurs_actuels": porteurs_actuels,
+            "limiter_joiners_archers": limiter_joiners_archers,
         },
     )
-
-
-from core.pet_engine import (
-    CATALOGUE_14_PETS,
-    STRATEGIES_PETS,
-    construire_tableau_bord_pets,
-    evaluer_timeline_pets_serveur,
-)
 
 
 @login_required
@@ -2296,8 +2351,8 @@ def governor_duel(request):
 def _construire_paliers_etoiles() -> list[dict]:
     """Génère les 31 combinaisons officielles (0★ Tier 0 à 5★ Tier 0, 6 segments par étoile)."""
     paliers = []
-    for etoile in range(0, 5):
-        for tier in range(0, 6):
+    for etoile in range(5):
+        for tier in range(6):
             val = round(etoile + (tier / 6.0), 4)
             label = f"{etoile}★ · Tier {tier}" if tier > 0 else f"{etoile}★ · Tier 0"
             paliers.append(
