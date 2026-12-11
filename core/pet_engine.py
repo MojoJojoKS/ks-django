@@ -228,6 +228,84 @@ STATS_RAFFINAGE_META = (
     ("arc_leth", "⚔️ Létalité Archers", "Archers", "Létalité"),
 )
 
+from core.kvk_engine import OLANDER_ORATION_PALIERS
+
+def analyser_timing_kvk_pets(
+    bilan_pets: dict,
+    stocks: dict[str, int],
+    jours_avant_kvk_j3: int = 12,
+    olander_oration_lvl: int = 0,
+) -> dict:
+    """
+    Sépare les dépenses Familiers entre :
+    - 'hors_kvk_immediat' : Nourriture de familier (Pet Food, 0 pt KvK) & montées de niveau jusqu'au cap actuel
+    - 'reserve_kvk_j3'    : Avancements de palier (Manuals, Potions, Medallions) & Advanced Marks (15 000 pts)
+    et calcule le score KvK Jour 3 sécurisé en sac.
+    """
+    oration = OLANDER_ORATION_PALIERS.get(
+        max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0]
+    )
+    mult_olander = 1.0 + (oration["bonus_pct"] / 100.0)
+
+    hors_kvk_immediat = []
+    reserve_kvk_j3 = []
+
+    food_dispo = int(stocks.get("food", 0))
+    manuals_dispo = int(stocks.get("manuals", 0))
+    potions_dispo = int(stocks.get("potions", 0))
+    medallions_dispo = int(stocks.get("medallions", 0))
+    adv_marks_dispo = int(stocks.get("adv_marks", 0))
+
+    # 1. Actions Hors-KvK : Familiers débloqués qui ne sont pas encore au plafond de leur palier (ex: Niv. 14/20)
+    for c in bilan_pets.get("cartes", []):
+        if not c.get("debloque"):
+            continue
+        niv = int(c.get("niveau", 1))
+        niv_max = int(c.get("niv_max", 100))
+        plafond_palier = ((niv // 10) + 1) * 10
+        if niv < min(niv_max, plafond_palier) and food_dispo > 0:
+            hors_kvk_immediat.append(
+                {
+                    "pet": c["nom_fr"],
+                    "action": f"Monter Niv. {niv} ➡️ Niv. {min(niv_max, plafond_palier)} (Pet Food)",
+                    "conseil": "✅ Dépenser Pet Food maintenant (0 pt en KvK)",
+                }
+            )
+
+    # 2. Réserves KvK Jour 3 (Barèmes officiels KvK J3)
+    pts_adv_marks = adv_marks_dispo * 15_000
+    if adv_marks_dispo > 0:
+        reserve_kvk_j3.append(
+            {
+                "ressource": f"🎲 {adv_marks_dispo:,} Advanced Taming Marks",
+                "detail": "Raffinage Familiers au Jour 3 (15 000 pts / marque)",
+                "pts": int(round(pts_adv_marks * mult_olander)),
+            }
+        )
+
+    pts_avancement_stock = (
+        (manuals_dispo * 4_000)
+        + (potions_dispo * 20_000)
+        + (medallions_dispo * 50_000)
+    )
+    if pts_avancement_stock > 0:
+        reserve_kvk_j3.append(
+            {
+                "ressource": f"📜 {manuals_dispo} Manuals · {potions_dispo} Potions · {medallions_dispo} Medallions",
+                "detail": "Avancements de palier (+10 niveaux) au Jour 3",
+                "pts": int(round(pts_avancement_stock * mult_olander)),
+            }
+        )
+
+    total_pts_j3 = sum(x["pts"] for x in reserve_kvk_j3)
+
+    return {
+        "jours_avant_kvk_j3": jours_avant_kvk_j3,
+        "hors_kvk_immediat": hors_kvk_immediat[:6],
+        "reserve_kvk_j3": reserve_kvk_j3,
+        "total_pts_kvk_j3": total_pts_j3,
+        "olander_bonus_pct": oration["bonus_pct"],
+    }
 
 def charger_referentiel_pets(chemin_json: str) -> list[dict]:
     if not os.path.exists(chemin_json):
@@ -329,6 +407,8 @@ def construire_tableau_bord_pets(
     strategie: str = STRATEGIES_PETS[0],
     masquer_futurs: bool = False,
     compte_ferme: bool = False,
+    jours_avant_kvk_j3: int = 12,
+    olander_oration_lvl: int = 0,
 ) -> dict:
     """
     Prépare les cartes des 14 Familiers, vérifie les Gatekeepers (Élan 15 / Rhino 30),
@@ -531,11 +611,18 @@ def construire_tableau_bord_pets(
             }
         )
 
+    timing_kvk_pets = analyser_timing_kvk_pets(
+        bilan_pets={"cartes": cartes, "alertes_gatekeepers": alertes_gatekeepers},
+        stocks=stocks,
+        jours_avant_kvk_j3=jours_avant_kvk_j3,
+        olander_oration_lvl=olander_oration_lvl,
+    )
     return {
         "cartes": cartes,
         "nb_captures": sum(1 for c in cartes if c["capture"]),
         "alertes_gatekeepers": alertes_gatekeepers,
         "roadmap": roadmap,
+        "timing_kvk_pets": timing_kvk_pets,
     }
 
 

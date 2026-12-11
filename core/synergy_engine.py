@@ -151,6 +151,21 @@ def construire_radar_hors_kvk_vs_kvk(user, inv_dict: dict, age_serveur: int = 10
             "pts": timing_gear["total_pts_kvk"],
             "url": "/gear/",
         })
+    # 5. Familiers (Pet Food Hors-KvK vs Advanced Marks & Avancements KvK J3)
+    adv_marks = inv_dict.get("Marques de Dressage Avancées (Advanced Marks)", inv_dict.get("Wild Marks", 0))
+    manuals = inv_dict.get("Manuels de Croissance (Growth Manuals)", 0)
+    potions = inv_dict.get("Potions Nutritives (Nutrient Potions)", 0)
+    medallions = inv_dict.get("Médaillons de Promotion (Promotion Medallions)", 0)
+
+    mult_ol = 1.0 + (olander_lvl * 0.02)
+    pts_pets_j3 = int(round(((adv_marks * 15000) + (manuals * 4000) + (potions * 20000) + (medallions * 50000)) * mult_ol))
+    if pts_pets_j3 > 0:
+        reserves_kvk.append({
+            "jour": "KvK Jour 3",
+            "module": "🐺 Familiers (Marks & Avanc.)",
+            "pts": pts_pets_j3,
+            "url": "/pets/",
+        })
 
     return {
         "jours_avant_kvk_j1": jours_j1,

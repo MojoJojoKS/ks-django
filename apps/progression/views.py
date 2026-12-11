@@ -928,6 +928,21 @@ def detail_pilier(request, pilier_slug: str):
     seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
 
     val_actuelle = int(valeurs_j.get(pilier_slug, 0))
+    if val_actuelle == 0:
+        bilan_calc = _calculer_puissance_detaillee(request.user)
+        correspondance_calc = {
+            "building_power": bilan_calc["batiments"],
+            "troop_power": bilan_calc["troupes"],
+            "hero_power": bilan_calc["heros"],
+            "hero_gear_power": bilan_calc["hero_gear"],
+            "governor_gear": bilan_calc["gov_gear"],
+            "governor_charm": bilan_calc["gov_charms"],
+            "tech_power": bilan_calc["tech"],
+            "pet_power": bilan_calc["pets"],
+            "master_power": bilan_calc["experts"],
+        }
+        val_actuelle = int(correspondance_calc.get(pilier_slug, 0))
+
     seuil_s = int(seuils_db.get(pilier_slug, 0))
     seuil_ss = int(seuil_s * 1.25) if seuil_s > 0 else 0
 
@@ -1989,6 +2004,20 @@ def pets_academy(request):
         ),
     }
 
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
+    # Le Jour 3 (Mercredi) du KvK est 1 jour avant le Jour 4 (Jeudi)
+    jours_avant_kvk_j3 = max(0, info_kvk["jours"] - 1)
+
+    olander_obj = (
+        request.user.experts.filter(expert_id="olander", debloque=True).first()
+        if hasattr(request.user, "experts")
+        else None
+    )
+    olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
+
     bilan = construire_tableau_bord_pets(
         pets_qs=request.user.pets.all(),
         stocks=stocks,
@@ -1996,13 +2025,17 @@ def pets_academy(request):
         strategie=strategie,
         masquer_futurs=not afficher_futurs,
         compte_ferme=compte_ferme,
+        jours_avant_kvk_j3=jours_avant_kvk_j3,
+        olander_oration_lvl=olander_lvl,
     )
+
 
     sel_id = request.GET.get("sel", "").lower()
     pet_actif = next(
         (c for c in bilan["cartes"] if c["id"] == sel_id),
-        bilan["cartes"] if bilan["cartes"] else None,
+        bilan["cartes"][0] if bilan["cartes"] else None,
     )
+
 
     return render(
         request,

@@ -167,13 +167,22 @@
             <p class="text-xs text-slate-300 leading-relaxed">
                 Pour maximiser vos récompenses de classement, concentrez vos améliorations sur :
             </p>
-            <div class="p-3 rounded-xl bg-[#141A27] border border-slate-800 text-xs font-bold text-amber-400">
-                🗓️ {{ meta.jour_optimal }}
-            </div>
+            <div style="margin: 0.65rem 0; padding: 0.45rem 0.75rem; border-radius: 6px; background: rgba(245, 158, 11, 0.16); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; font-weight: 600; font-size: 0.88rem;">
+  🗓️ {{ meta.timing_evenement }}
+</div>
 
-            <a href="{{ meta.lien_outil }}" class="block text-center py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
-                ⚡ Ouvrir : {{ meta.nom_outil }}
-            </a>
+            <div style="display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.85rem;">
+  {% if meta.url_outil %}
+    <a href="{{ meta.url_outil }}" class="btn btn-primary" style="text-align: center; text-decoration: none; font-weight: 600;">
+      {{ meta.icone }} {{ meta.nom_outil|default:"Ouvrir l'outil dédié" }} ➡️
+    </a>
+  {% endif %}
+
+  <a href="/events/kvk/" class="btn" style="text-align: center; text-decoration: none;">
+    ⚡ Ouvrir : Planificateur KvK Prep
+  </a>
+</div>
+
         </div>
     </div>
 

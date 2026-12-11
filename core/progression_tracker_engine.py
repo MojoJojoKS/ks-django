@@ -19,124 +19,134 @@ MOTS_CLES_PILIERS = {
     "troop_power": ["troop power"],
 }
 
-DETAILS_OBJECTIFS_PILIERS = {
+_RAW_DETAILS_PILIERS = {
     "building_power": {
-        "titre": "Building Power (Bâtiments & Truegold)",
+        "titre": "Building Power (Bâtiments)",
         "icone": "🏰",
-        "jour_optimal": "Strongest Governor Jour 1 · KvK Prep Jour 1",
-        "lien_outil": "/events/kvk/",
-        "nom_outil": "Planificateur KvK Prep",
-        "objectifs_rang_s": (
-            "Monter l'Hôtel de Ville (Town Center) au niveau 30 puis débloquer les paliers Truegold (TG1 à TG5).",
-            "Prioriser les bâtiments prérequis : Ambassade, Académie, Infirmerie et les 3 Casernes.",
-            "Conserver tous les Truegold et accélérateurs de construction pour le Jour 1 du Strongest Governor ou KvK.",
-        ),
-        "astuce_r4": "Activez le titre Ministre de l'Intérieur et le bonus d'Île Oasis avant de lancer les gros chantiers.",
+        "url_outil": "/batiments/",
+        "nom_outil": "Ouvrir le Planificateur Bâtiments",
+        "timing": "Strongest Governor J1 · KvK Prep Jour 1",
+        "actions": [
+            "Hors-KvK : Gardez vos files actives en continu vers TC 30 et faites vos conversions quotidiennes au Creuset Truegold.",
+            "KvK Jour 1 : Libérez votre Truegold (2 000 pts/TG), Tempered TG (30 000 pts/TTG) et Accélérateurs Construction (30 pts/min).",
+            "Activez impérativement le titre Ministre de l'Intérieur (+50 %) et l'Aide d'Alliance avant d'accélérer.",
+        ],
+        "conseil": "Après TC 30, montez toujours l'Ambassade et votre Camp principal au même niveau TG pour débloquer le palier suivant du Centre-Ville.",
     },
     "tech_power": {
-        "titre": "Tech Power (Recherches Académie)",
+        "titre": "Tech Power (Recherche)",
         "icone": "🔬",
-        "jour_optimal": "Strongest Governor Jour 1 · KvK Prep Jour 5",
-        "lien_outil": "/recherches/",
-        "nom_outil": "🔬 Gérer mes Recherches Académie",
-        "objectifs_rang_s": (
-            "Maximiser Tool Enhancement (arbre Growth) en priorité pour réduire le temps de toutes les recherches.",
-            "Débloquer Command Tactics (files de marche) et Regimental Expansion (taille des marches).",
-            "Garder les recherches courtes de l'arbre Battle (1–2h) en réserve pour marquer des points en événement.",
-        ),
-        "astuce_r4": "Ne laissez jamais la file de recherche vide et activez le Ministre de la Recherche avant un gros lancement.",
-    },
-    "troop_power": {
-        "titre": "Troop Power (Effectifs & Tiers)",
-        "icone": "⚔️",
-        "jour_optimal": "Strongest Governor Jours 4 & 6 · KvK Prep Jour 3",
-        "lien_outil": "/troupes/",
-        "nom_outil": "⚔️ Gérer mes Troupes & Formations",
-        "objectifs_rang_s": (
-            "Promouvoir toutes les troupes de tiers inférieurs (T6–T9) vers votre tiers maximal (T10 / T11).",
-            "Maintenir la production continue des 3 casernes avec une répartition équilibrée (50% Inf / 20% Cav / 30% Arch).",
-            "Vider les accélérateurs d'entraînement uniquement lors des jours Combat Training.",
-        ),
-        "astuce_r4": "Demandez la nomination de Ministre de l'Éducation et activez le bonus Capacité d'Entraînement avant de accélérer.",
+        "url_outil": "/recherches/",
+        "nom_outil": "Ouvrir l'Optimiseur Académie",
+        "timing": "Strongest Governor J1 · KvK Prep Jour 2",
+        "actions": [
+            "Hors-KvK : Enchaînez en file naturelle (0 speedup) les recherches courtes (<= 36h) et les bonus de vitesse (Tooling / Research Speed).",
+            "KvK Jour 2 : Accélérez vos recherches longues de combat (Battle) et paliers hauts (30 pts/min).",
+            "Demandez le titre Ministre de la Science + Aide d'Alliance avant d'utiliser vos speedups de recherche.",
+        ],
+        "conseil": "Chaque pourcent gagné en Vitesse de Recherche réduit définitivement le coût en speedups de toutes vos futures technologies.",
     },
     "hero_power": {
-        "titre": "Hero Power (Étoiles, Niveaux & Widgets)",
+        "titre": "Hero Power (Héros)",
         "icone": "👑",
-        "jour_optimal": "Strongest Governor Jours 2 & 7 · KvK Prep Jour 2",
-        "lien_outil": "/events/kvk/",
-        "nom_outil": "Planificateur KvK Prep",
-        "objectifs_rang_s": (
-            "Monter vos 5 héros principaux au niveau 80 et viser 4 à 5 étoiles sur les héros de génération actuelle.",
-            "Débloquer et améliorer l'équipement exclusif (Widget) au niveau +4 minimum sur votre trio principal.",
-            "Réserver les éclats mythiques universels et tirages de Roulette aux jours Hero Development.",
-        ),
-        "astuce_r4": "Concentrez vos éclats sur une seule génération à la fois plutôt que de disperser sur plusieurs héros.",
-    },
-    "hero_gear_power": {
-        "titre": "Hero Gear Power (Équipement & Forge)",
-        "icone": "🗡️",
-        "jour_optimal": "Strongest Governor Jour 2 · KvK Prep Jour 4",
-        "lien_outil": "/gear/",
-        "nom_outil": "Calculateur d'Équipement",
-        "objectifs_rang_s": (
-            "Équiper les 3 sets mythiques principaux (Infanterie, Cavalerie, Archers) avant d'améliorer les héros secondaires.",
-            "Prioriser les Gants & Bottes sur l'Infanterie (Santé/Défense) et Casque & Armure sur les Archers (Léthality/Attaque).",
-            "Monter la Forge (Mastery Forging) par paliers homogènes et viser l'ascension Red Gear (+101) avec le Mithril.",
-        ),
-        "astuce_r4": "Conservez vos Forgehammers et Mithril pour le Jour 4 du KvK Prep (rendement maximal en points).",
-    },
-    "governor_gear": {
-        "titre": "Governor Gear Power (Équipement Gouverneur)",
-        "icone": "🛡️",
-        "jour_optimal": "Strongest Governor Jour 2 · KvK Prep Jour 4",
-        "lien_outil": "/gear/",
-        "nom_outil": "Calculateur d'Équipement",
-        "objectifs_rang_s": (
-            "Monter les 6 pièces d'équipement du Gouverneur de manière équilibrée pour activer les bonus de set.",
-            "Prioriser les pièces d'Infanterie et d'Archers pour les rallyes et la défense de garnison.",
-            "Échanger vos jetons Alliance Championship contre des Gilded Threads et Artisan's Vision.",
-        ),
-        "astuce_r4": "Utilisez le simulateur Gear pour calculer le coût exact en Satin, Fils Dorés et Visions d'Artisan.",
-    },
-    "governor_charm": {
-        "titre": "Governor Charm Power (Charmes)",
-        "icone": "💎",
-        "jour_optimal": "Strongest Governor Jour 2 · KvK Prep Jour 4",
-        "lien_outil": "/gear/",
-        "nom_outil": "Calculateur d'Équipement",
-        "objectifs_rang_s": (
-            "Équiper les 18 emplacements de charmes (3 par pièce) et les monter par paliers complets.",
-            "Privilégier la Léthalité et la Santé (Infanterie & Archers en tête).",
-            "Stocker les Charm Guides et Charm Designs jusqu'au Jour 4 du KvK Prep.",
-        ),
-        "astuce_r4": "Les améliorations de charmes offrent l'un des meilleurs ratios points/ressources en KvK.",
+        "url_outil": "/heros/",
+        "nom_outil": "Ouvrir l'Académie des Héros",
+        "timing": "KvK Prep Jour 2 (Éclats/Roulette) · Jour 5 (Widgets)",
+        "actions": [
+            "Économisez vos Gemmes pour la Roulette Héros (120 tirages = 162 000 gemmes) le Jour 2 du KvK.",
+            "Montez vos Joiners clés (Chenko, Yeonwoo, Hilde, Howard, Gordon) à 4.0⭐ pour débloquer leur compétence d'Expédition Niv. 5.",
+            "Sanctuarisez vos Coffres de Widgets d'Arme Exclusive pour le Jour 5 du KvK (8 000 pts / widget).",
+        ],
+        "conseil": "Privilégiez les paliers pairs (+2, +4, +6) sur les widgets de votre trio Leader principal.",
     },
     "pet_power": {
         "titre": "Pet Power (Familiers)",
         "icone": "🐺",
-        "jour_optimal": "Strongest Governor Jours 3 & 5 · KvK Prep Jour 5",
-        "lien_outil": "/events/kvk/",
-        "nom_outil": "Planificateur KvK Prep",
-        "objectifs_rang_s": (
-            "Débloquer tous les familiers disponibles de la génération du serveur et monter leurs niveaux de base.",
-            "Raffiner les attributs (Refinement) avec vos Wild Marks en ciblant l'Attaque et la Santé des troupes.",
-            "Conserver la nourriture de familier, manuels et médaillons pour les jours dédiés.",
-        ),
-        "astuce_r4": "Les compétences actives de familiers (dégâts et buffs de marche) s'appliquent aussi en Alliance Championship.",
+        "url_outil": "/pets/",
+        "nom_outil": "Ouvrir l'Académie des Familiers",
+        "timing": "Strongest Governor J3 · KvK Prep Jour 3",
+        "actions": [
+            "Hors-KvK : Dépensez votre Nourriture de Familier (Pet Food) dès maintenant (0 pt en KvK) jusqu'au plafond de palier.",
+            "KvK Jour 3 : Gardez vos Manuels, Potions et Médaillons pour les avancements (+10 niv.).",
+            "KvK Jour 3 : Conservez vos Advanced Marks (15 000 pts / marque) pour raffiner Létalité et Santé.",
+        ],
+        "conseil": "Les compétences actives de familiers (dégâts et buffs de marche) s'appliquent aussi en Alliance Championship.",
+    },
+    "troop_power": {
+        "titre": "Troop Power (Troupes)",
+        "icone": "⚔️",
+        "url_outil": "/troupes/",
+        "nom_outil": "Ouvrir le Planificateur Troupes",
+        "timing": "Strongest Governor J4 · KvK Prep Jour 4",
+        "actions": [
+            "Hors-KvK : Entraînez des troupes Tier-1 (ex. T9) en continu dans vos 3 casernes sans dépenser de speedups.",
+            "KvK Jour 4 : Promouvez massivement tout votre stock Tier-1 vers votre Tier max (25 pts / troupe promue).",
+            "Activez le titre Ministre de l'Éducation (+50 %) avant de lancer vos promotions avec speedups.",
+        ],
+        "conseil": "La promotion T9 → T10 rapporte un excellent ratio points/minute tout en évitant d'avoir des troupes obsolètes à l'infirmerie.",
+    },
+    "hero_gear_power": {
+        "titre": "Hero Gear Power (Équipement Héros)",
+        "icone": "🗡️",
+        "url_outil": "/gear/",
+        "nom_outil": "Ouvrir l'Atelier Équipements",
+        "timing": "Hors-KvK (EXP) · KvK Jour 4 (Mithril) · Jour 5 (Hammers)",
+        "actions": [
+            "Hors-KvK : Dépensez votre EXP d'Équipement Héros dès maintenant (0 pt en KvK) sur les 6 pièces prioritaires (Gants/Plastron Inf, Casque/Bottes Arc & Cav).",
+            "KvK Jour 4 : Gardez votre Mithril (140 000 pts / Mithril) pour les paliers d'Imbuement Rouge (120, 160, 200).",
+            "KvK Jour 5 : Conservez vos Forgehammers (4 000 pts / hammer) pour monter la Mastery de vos 3 sets principaux.",
+        ],
+        "conseil": "Ne dépensez jamais de Forgehammers sur les pièces secondaires (rangs 7 à 12) : elles servent uniquement de banque d'EXP.",
+    },
+    "governor_gear": {
+        "titre": "Governor Gear Power",
+        "icone": "🛡️",
+        "url_outil": "/gear/",
+        "nom_outil": "Ouvrir l'Atelier Équipements",
+        "timing": "Strongest Governor J5 · KvK Prep Jour 5",
+        "actions": [
+            "Hors-KvK : Validez chaque semaine vos échanges 100 % (Satin / Fils Dorés ➡️ Visions d'Artisan) avant le reset du dimanche soir.",
+            "KvK Jour 5 : Dépensez vos stocks de Satin, Fils Dorés et Visions d'Artisan (36 pts / point de score).",
+            "Montez vos 6 pièces de manière équilibrée (Infanterie en premier) pour débloquer les bonus de set complets (3/6 et 6/6).",
+        ],
+        "conseil": "Évitez les échanges d'urgence à 50 % sauf s'il vous manque 1 ou 2 Visions pour boucler un palier en fin de KvK Jour 5.",
+    },
+    "governor_charm": {
+        "titre": "Governor Charm Power",
+        "icone": "💎",
+        "url_outil": "/gear/",
+        "nom_outil": "Ouvrir l'Atelier Charmes",
+        "timing": "KvK Prep Jour 1 · Officer Project",
+        "actions": [
+            "KvK Jour 1 : Sanctuarisez vos Guides, Plans et Joyaux de Charme (70 pts / point de charme).",
+            "Priorisez les charmes d'Infanterie (Santé) et d'Archers (Létalité) selon votre rôle.",
+            "Gardez vos 18 charmes au même niveau pour maximiser le rendement par matériau dépensé.",
+        ],
+        "conseil": "Les Charmes Gouverneur apportent des bonus directs de Létalité et de Santé qui font la différence en rallye et garnison.",
     },
     "master_power": {
-        "titre": "Master Power (Experts)",
+        "titre": "Master Power (Experts / Maîtres)",
         "icone": "📜",
-        "jour_optimal": "Strongest Governor · KvK Prep Jour 5",
-        "lien_outil": "/masters/",
-        "nom_outil": "🎓 Gérer mes Maîtres & Experts",
-        "objectifs_rang_s": (
-            "Débloquer chaque Expert disponible et monter son niveau d'Affinité pour débloquer ses 4 compétences.",
-            "Investir les Manuscrits d'Expert et l'EXP de compétence en priorité sur les bonus de combat et de vitesse.",
-            "Récupérer quotidiennement les emblèmes et manuscrits gratuits.",
-        ),
-        "astuce_r4": "Ce pilier est souvent le plus gros levier de rattrapage rapide pour passer du rang C/B au rang S.",
+        "url_outil": "/masters/",
+        "nom_outil": "Ouvrir la Master Academy",
+        "timing": "Hors-KvK (Sessions XP) · KvK Prep Jour 5 (Manuscrits)",
+        "actions": [
+            "Hors-KvK : Lancez vos sessions gratuites d'entraînement XP sur les compétences de vos Maîtres actifs.",
+            "KvK Jour 5 : Conservez vos Manuscrits d'Expert et Emblèmes d'Affinité pour valider les paliers de niveau.",
+            "Montez en priorité Olander (bonus points KvK + coffre supplémentaire) et Valora (vitesse de recherche).",
+        ],
+        "conseil": "Olander améliore directement votre rentabilité sur tous les futurs KvK Prep grâce à sa compétence Oration.",
     },
+}
+
+DETAILS_OBJECTIFS_PILIERS = {
+    k: {
+        **v,
+        "objectifs_rang_s": v["actions"],
+        "timing_evenement": v["timing"],
+        "astuce_r4": v["conseil"],
+    }
+    for k, v in _RAW_DETAILS_PILIERS.items()
 }
 
 
@@ -627,25 +637,18 @@ def generer_diagnostic_pilier_complet(
 
     elif pilier_slug == "pet_power":
         food = inv_map.get("Nourriture de Familier (Pet Food)", 0)
-        wild = inv_map.get("Wild Marks", 0)
-        indicateurs = [
-            {"label": "Nourriture en sac", "valeur": f"{food:,}"},
-            {"label": "Wild Marks (Raffinage)", "valeur": f"{wild:,}"},
-        ]
-        ref_pets = charger_json_safe(
-            os.path.join(base_dir, "data", "pets.json"), key="pets"
+        adv_marks = inv_map.get(
+            "Marques de Dressage Avancées (Advanced Marks)",
+            inv_map.get("Wild Marks", 0),
         )
-        pets_deb = list(user.pets.filter(debloque=True).values())
-        plan_p = simuler_plan_pets(ref_pets, pets_deb, {"food": food})
-        for p in plan_p[:10]:
-            etapes.append(
-                {
-                    "titre": f"{p['nom_fr']} : Niv. {p['de_niv']} ➡️ {p['vers_niv']}",
-                    "detail": p.get("effet_debloque", "Amélioration stats"),
-                    "cout": f"{p['food']:,} Pet Food",
-                    "statut": "✅ Prêt" if p["faisable"] else "⏳ Économiser",
-                }
-            )
+        manuals = inv_map.get("Manuels de Croissance (Growth Manuals)", 0)
+        medallions = inv_map.get("Médaillons de Promotion (Promotion Medallions)", 0)
+        stocks_affiches = [
+            {"label": "Nourriture en sac (Hors-KvK)", "valeur": food},
+            {"label": "Advanced Marks (KvK J3)", "valeur": adv_marks},
+            {"label": "Manuels & Médaillons (KvK J3)", "valeur": manuals + medallions},
+        ]
+
 
     elif pilier_slug == "master_power":
         from core.master_engine import (
