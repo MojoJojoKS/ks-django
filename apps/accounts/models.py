@@ -169,3 +169,45 @@ def creer_inventaire_initial(sender, instance, created, **kwargs):
         return
     PreferenceRoutineJoueur.objects.get_or_create(joueur=instance)
     # ... votre code existant pour items_initiaux ...
+
+
+from django.db.models.signals import post_save, pre_save
+from django.dispatch import receiver
+
+
+class HistoriqueStockRessource(models.Model):
+    joueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="historique_stocks",
+    )
+    item = models.CharField(max_length=150)
+    stock_avant = models.BigIntegerField(default=0)
+    stock_apres = models.BigIntegerField(default=0)
+    delta = models.BigIntegerField(default=0)
+    motif = models.CharField(max_length=100, blank=True, default="Relevé inventaire")
+    date_releve = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-date_releve"]
+
+    def __str__(self):
+        signe = "+" if self.delta >= 0 else ""
+        return f"{self.item} : {signe}{self.delta} ({self.date_releve:%d/%m %H:%M})"
+
+
+@receiver(pre_save, sender=InventaireItem)
+def tracer_variation_inventaire_save(sender, instance, **kwargs):
+    if not instance.pk:
+        return
+    ancien = InventaireItem.objects.filter(pk=instance.pk).only("stock_actuel").first()
+    if ancien and int(ancien.stock_actuel) != int(instance.stock_actuel):
+        diff = int(instance.stock_actuel) - int(ancien.stock_actuel)
+        HistoriqueStockRessource.objects.create(
+            joueur=instance.joueur,
+            item=instance.item,
+            stock_avant=ancien.stock_actuel,
+            stock_apres=instance.stock_actuel,
+            delta=diff,
+            motif="Mise à jour auto",
+        )

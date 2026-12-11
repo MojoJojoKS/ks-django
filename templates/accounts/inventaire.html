@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block content %}
 <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
@@ -64,6 +65,69 @@
         </div>
       </div>
     </div>
+<!-- TABLEAU DE TRÉSORERIE & BUDGET LIBRE HORS-KVK -->
+<section class="card" style="margin: 1.25rem 0;">
+  <div class="card-header">
+    <h2>📈 Trésorerie & Budget Libre Hors-KvK (Prochain KvK dans {{ jours_avant_kvk_j1 }} j.)</h2>
+    <p><small>Calcule votre revenu hebdomadaire moyen à chaque mise à jour de stock et sécurise vos réserves KvK.</small></p>
+  </div>
+
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+      <thead>
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left;">
+          <th style="padding: 0.5rem;">Ressource Stratégique</th>
+          <th style="padding: 0.5rem;">Stock Actuel</th>
+          <th style="padding: 0.5rem;">Revenu / Sem.</th>
+          <th style="padding: 0.5rem;">Projeté KvK</th>
+          <th style="padding: 0.5rem;">Réserve KvK</th>
+          <th style="padding: 0.5rem;">Verdict & Budget Libre</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in bilan_tresorerie %}
+          <tr style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+            <td style="padding: 0.45rem;"><strong>{{ r.item }}</strong></td>
+            <td style="padding: 0.45rem;">{{ r.stock_actuel|intcomma }}</td>
+            <td style="padding: 0.45rem;">
+              {% if r.donnees_fiables %}
+                <span style="color: #60a5fa;">+{{ r.revenu_hebdo|floatformat:0|intcomma }}/sem.</span>
+              {% else %}
+                <small style="opacity: 0.6;">En attente de relevés</small>
+              {% endif %}
+            </td>
+            <td style="padding: 0.45rem;"><strong>{{ r.stock_projete_kvk|intcomma }}</strong></td>
+            <td style="padding: 0.45rem;"><small>{{ r.seuil_kvk|intcomma }} ({{ r.jour_kvk }})</small></td>
+            <td style="padding: 0.45rem;">
+              {% if r.statut == "VERT" %}
+                <span style="color: #34d399; font-weight: 600;">{{ r.conseil }}</span>
+              {% elif r.statut == "ORANGE" %}
+                <span style="color: #fbbf24;">{{ r.conseil }}</span>
+              {% else %}
+                <span style="color: #f87171;">{{ r.conseil }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if derniers_mouvements %}
+    <details style="margin-top: 1rem;">
+      <summary style="cursor: pointer; font-size: 0.88rem; opacity: 0.85;">📜 Voir les 10 derniers mouvements enregistrés</summary>
+      <ul style="margin-top: 0.5rem; font-size: 0.85rem; padding-left: 1.2rem;">
+        {% for m in derniers_mouvements %}
+          <li>
+            <strong>{{ m.item }}</strong> : {{ m.stock_avant|intcomma }} ➡️ {{ m.stock_apres|intcomma }}
+            (<span style="color: {% if m.delta >= 0 %}#34d399{% else %}#f87171{% endif %};">{% if m.delta >= 0 %}+{% endif %}{{ m.delta|intcomma }}</span>)
+            — <small style="opacity: 0.7;">{{ m.date_releve|date:"d/m H:i" }} · {{ m.motif }}</small>
+          </li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+</section>
 
     <!-- 2. Monnaies Boutiques & Événements -->
     {% if monnaies_boutiques %}

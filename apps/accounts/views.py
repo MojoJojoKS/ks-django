@@ -1,36 +1,29 @@
+from datetime import UTC, datetime
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.shortcuts import redirect, render, get_object_or_404
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-from datetime import datetime, timezone as dt_timezone
-from .models import InventaireItem, MembreAlliance, PreferenceRoutineJoueur
-from apps.alliance.views import _puissance_et_soldats_joueur
-from apps.alliance.models import EvenementAlliance
-from apps.progression.models import RoutineQuotidienneJoueur
-from apps.accounts.models import InventaireItem
-from apps.events.views import _extraire_plan_avancement_joueur
-from core.synergy_engine import construire_resume_accueil_events
 
+from apps.accounts.models import InventaireItem
+from apps.alliance.models import EvenementAlliance
+from apps.alliance.views import _puissance_et_soldats_joueur
+from apps.progression.models import RoutineQuotidienneJoueur
+
+from .models import InventaireItem, MembreAlliance, PreferenceRoutineJoueur
 
 MULTIPLICATEURS_TIER = {"T6": 18, "T7": 26, "T8": 38, "T9": 55, "T10": 80, "T11": 115}
 
-from apps.events.models import BoutiqueEvenement, EvenementBoutiqueModele
-
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
-from apps.events.models import (
-    EvenementBoutiqueModele,
-    ProgrammationEvenementAlliance,
-    EvenementAlliance,
-)
-from .models import InventaireItem
-
 from apps.alliance.models import (
-    EvenementAlliance,
     JoueurAlliance,
     ParticipationMembre,
+)
+from apps.events.models import (
+    BoutiqueEvenement,
+    EvenementAlliance,
+    EvenementBoutiqueModele,
+    ProgrammationEvenementAlliance,
 )
 
 MONNAIES_PERMANENTES = (
@@ -126,6 +119,32 @@ def mon_inventaire(request):
         if it.categorie != "Monnaies Boutiques":
             autres_categories.setdefault(it.categorie, []).append(it)
 
+    from apps.alliance.models import ConfigurationServeur
+    from core.stock_tracker_engine import analyser_flux_et_budget_libre
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    from .models import HistoriqueStockRessource
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    decalage_srv = (
+        int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    )
+
+    info_kvk = detecter_jours_avant_kvk_j4(
+        age_serveur=age_srv, decalage_cycle=decalage_srv
+    )
+    jours_avant_kvk_j1 = max(0, info_kvk["jours"] - 3)
+
+    bilan_tresorerie = analyser_flux_et_budget_libre(
+        inventaire_qs=items,
+        historique_qs=HistoriqueStockRessource.objects.filter(joueur=request.user),
+        jours_avant_prochain_kvk=jours_avant_kvk_j1,
+    )
+    derniers_mouvements = HistoriqueStockRessource.objects.filter(joueur=request.user)[
+        :10
+    ]
+
     return render(
         request,
         "accounts/inventaire.html",
@@ -137,9 +156,12 @@ def mon_inventaire(request):
             "types_events_choices": ProgrammationEvenementAlliance.TYPES_EVENTS,
             "events_programmes_r4": ProgrammationEvenementAlliance.objects.all(),
             "boutiques_r4": EvenementBoutiqueModele.objects.all(),
-            "events_alliance_r4": EvenementAlliance.objects.order_by("-date_event")[
+            "events_alliance_r4": EvenementAlliance.objects.order_by("-date_heure_utc")[
                 :10
             ],
+            "bilan_tresorerie": bilan_tresorerie,
+            "derniers_mouvements": derniers_mouvements,
+            "jours_avant_kvk_j1": jours_avant_kvk_j1,
         },
     )
 
@@ -184,12 +206,37 @@ def sauvegarder_inventaire_et_profil(request):
 
     user.save()
 
+    from .models import HistoriqueStockRessource
+
+    nb_variations = 0
     for key, val in request.POST.items():
         if key.startswith("stock_"):
             item_id = int(key.replace("stock_", ""))
-            InventaireItem.objects.filter(id=item_id, joueur=user).update(
-                stock_actuel=max(0, int(val or 0))
-            )
+            inv_obj = InventaireItem.objects.filter(id=item_id, joueur=user).first()
+            if inv_obj:
+                nouveau_stock = max(0, int(val or 0))
+                if int(inv_obj.stock_actuel) != nouveau_stock:
+                    HistoriqueStockRessource.objects.create(
+                        joueur=user,
+                        item=inv_obj.item,
+                        stock_avant=inv_obj.stock_actuel,
+                        stock_apres=nouveau_stock,
+                        delta=nouveau_stock - int(inv_obj.stock_actuel),
+                        motif="Relevé manuel",
+                    )
+                    InventaireItem.objects.filter(id=inv_obj.id).update(
+                        stock_actuel=nouveau_stock
+                    )
+                    nb_variations += 1
+
+    if nb_variations > 0:
+        messages.success(
+            request,
+            f"💾 Inventaire enregistré ({nb_variations} variation(s) archivée(s) dans votre historique de trésorerie).",
+        )
+    else:
+        messages.success(request, "💾 Profil et inventaire enregistrés.")
+    return redirect("accounts:inventaire")
 
     return redirect("accounts:inventaire")
 
@@ -310,7 +357,7 @@ def mon_profil_exploits(request):
             pref_routine.save(update_fields=["mode_routine_defaut", "age_serveur"])
 
             # Synchronise immédiatement la routine du jour (UTC) pour le dashboard
-            date_utc = datetime.now(dt_timezone.utc).date()
+            date_utc = datetime.now(UTC).date()
             RoutineQuotidienneJoueur.objects.update_or_create(
                 joueur=user,
                 date_utc=date_utc,
