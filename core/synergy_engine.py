@@ -167,6 +167,19 @@ def construire_radar_hors_kvk_vs_kvk(user, inv_dict: dict, age_serveur: int = 10
             "url": "/pets/",
         })
 
+    # 6. Experts / Maîtres (File passive Hors-KvK vs Manuscrits, Emblèmes & Speedups J5)
+    man_exp = inv_dict.get("Manuscrits d'Expert (Manuscripts)", 0)
+    acc_exp = inv_dict.get("Accélérateurs Compétence Expert (min)", 0)
+    emb_exp = inv_dict.get("Emblèmes d'Affinité Génériques", 0)
+    pts_masters_j5 = int(round(((acc_exp * 30) + (man_exp * 350) + (emb_exp * 6000)) * (1.0 + olander_lvl * 0.02)))
+    if pts_masters_j5 > 0:
+        reserves_kvk.append({
+            "jour": "KvK Jour 5",
+            "module": "🎓 Master Academy",
+            "pts": pts_masters_j5,
+            "url": "/masters/",
+        })
+
     return {
         "jours_avant_kvk_j1": jours_j1,
         "date_kvk_j4": info_kvk["date_j4"],

@@ -14,6 +14,7 @@ urlpatterns = [
     ),
     # path("brawl/", views.brawl_calculator, name="brawl_calculator"),
     path("kvk/", views.kvk_planner, name="kvk_planner"),
+    path("sog/", views.sog_planner, name="sog_planner"),
     # Boutiques & Événements JSON
     path(
         "<slug:slug>/sauvegarder/",

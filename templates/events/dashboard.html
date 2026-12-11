@@ -21,6 +21,7 @@
          class="px-4 py-2.5 rounded-xl text-xs font-extrabold hover:opacity-90">
         ⚔️ Planificateur KvK (J1–J5)
       </a>
+      <a href="/events/sog/" class="btn" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">👑 Planificateur SoG (7j)</a>
 
       {% if event_roulette_actif %}
       <a href="{% url 'events:hero_roulette' %}"
@@ -116,6 +117,14 @@
             <p class="section-kicker">{{ current_event.kicker|default:"Événement en cours" }}</p>
             <h2>{{ current_event.title }}</h2>
           </div>
+          {% if lien_planificateur %}
+  <div style="margin: 0.75rem 0;">
+    <a href="{{ lien_planificateur.url }}" style="display: inline-block; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-size: 0.9rem; {{ lien_planificateur.style }}">
+      {{ lien_planificateur.label }} ➡️
+    </a>
+  </div>
+{% endif %}
+
           <div class="event-timer">
             <span>Fin du jour dans</span>
             <strong id="countdownUtc">--:--:--</strong>

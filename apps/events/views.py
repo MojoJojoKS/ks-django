@@ -1215,6 +1215,27 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
             if pertinent:
                 budget_hors_kvk.append(r)
 
+    # Juste avant le return { de _construire_donnees_hub_events :
+    titre_low = current_event["title"].lower()
+    est_sog_actif = any(
+        mot in titre_low for mot in ("strongest governor", "gouverneur", "sog", "hall of governors")
+    )
+    est_kvk_actif = kvk_ev_sel is not None or ("kvk" in titre_low)
+
+    lien_planificateur = None
+    if est_sog_actif:
+        lien_planificateur = {
+            "url": "/events/sog/",
+            "label": "👑 Ouvrir le Planificateur Strongest Governor (Arbitrage ROI)",
+            "style": "background: #f59e0b; color: #0f172a; font-weight: 700;",
+        }
+    elif est_kvk_actif:
+        lien_planificateur = {
+            "url": "/events/kvk/",
+            "label": "⚡ Ouvrir le Planificateur KvK Prep",
+            "style": "background: #8b5cf6; color: #fff; font-weight: 700;",
+        }
+
     return {
         "kingdom": kingdom_num,
         "selected_idx": selected_idx,
@@ -1224,6 +1245,7 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         "priority_resources": priority_resources,
         "budget_hors_kvk": budget_hors_kvk,
         "jours_avant_kvk_j1": jours_avant_kvk_j1,
+        "lien_planificateur": lien_planificateur,
     }
 
 
@@ -3107,3 +3129,129 @@ def officer_project_planner(request):
             "est_officier": _est_officier(request.user),
         },
     )
+
+@login_required
+def sog_planner(request):
+    """Planificateur Strongest Governor (7 Jours) avec Arbitrage ROI / Reconstitution avant KvK."""
+    from apps.accounts.models import HistoriqueStockRessource, InventaireItem
+    from apps.alliance.models import ConfigurationServeur
+    from core.sog_engine import JOURS_SOG_7, simuler_plan_sog_7_jours
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    decalage_srv = (
+        int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    )
+
+    info_kvk = detecter_jours_avant_kvk_j4(
+        age_serveur=age_srv, decalage_cycle=decalage_srv
+    )
+    jours_avant_kvk_j1 = max(0, info_kvk["jours"] - 3)
+
+    inv_qs = InventaireItem.objects.filter(joueur=request.user)
+    inv_map = {it.item: it.stock_actuel for it in inv_qs}
+
+    troupes_a_prom = (
+        sum(int(t.qte_a_promouvoir or 0) for t in request.user.troupes.all())
+        if hasattr(request.user, "troupes")
+        else 0
+    )
+
+    inv_qs = request.user.inventaire_items.all()
+    inv_map = {it.item: it.stock_actuel for it in inv_qs}
+
+    def _stock_par_mots(*mots_cles) -> int:
+        total = 0
+        for nom_it, qte in inv_map.items():
+            nom_l = nom_it.lower()
+            if all(m.lower() in nom_l for m in mots_cles):
+                total += int(qte or 0)
+        return total
+
+    troupes_a_prom = (
+        sum(int(t.qte_a_promouvoir or 0) for t in request.user.troupes.all())
+        if hasattr(request.user, "troupes")
+        else 0
+    )
+    widgets_nom = (
+        sum(int(getattr(h, "widgets_specifiques", 0) or 0) for h in request.user.heros.all())
+        if hasattr(request.user, "heros")
+        else 0
+    )
+
+    stocks = {
+        "truegold": inv_map.get("Truegold (Or Pur)") or _stock_par_mots("truegold", "or pur"),
+        "tempered_tg": inv_map.get("Tempered Truegold (TTG)") or _stock_par_mots("tempered"),
+        "accel_const": inv_map.get("Accélérateurs Construction (min)") or _stock_par_mots("construction", "min"),
+        "hero_shards_mythic": inv_map.get("Éclats Héros Mythique (Or)") or _stock_par_mots("éclats", "mythique"),
+        "hero_shards_epic": inv_map.get("Éclats Héros Épique (Violet)") or _stock_par_mots("éclats", "épique"),
+        "roulette_spins": (inv_map.get("Gemmes (Hero Roulette - 1500/tirage)") or _stock_par_mots("gemmes")) // 1500,
+        "exclusive_widget": (inv_map.get("Coffres Widgets Arme Exclusive") or _stock_par_mots("widget")) + widgets_nom,
+        "troops_promoted": troupes_a_prom,
+        "troops_trained": (inv_map.get("Accélérateurs Entraînement (min)") or _stock_par_mots("entraînement", "min")) // 2,
+        "accel_train": inv_map.get("Accélérateurs Entraînement (min)") or _stock_par_mots("entraînement", "min"),
+        "gather_food_wood": 40,
+        "gather_stone": 30,
+        "gather_iron": 30,
+        "accel_tech": inv_map.get("Accélérateurs Recherche (min)") or _stock_par_mots("recherche", "min"),
+        "pet_adv_marks": inv_map.get("Marques de Dressage Avancées (Advanced Marks)") or _stock_par_mots("advanced", "marks") + _stock_par_mots("wild marks"),
+        "pet_manuals": inv_map.get("Manuels de Croissance (Growth Manuals)") or _stock_par_mots("manuels"),
+        "pet_medallions": inv_map.get("Médaillons de Promotion (Promotion Medallions)") or _stock_par_mots("médaillons"),
+        "forgehammer": inv_map.get("Forgehammer (Marteau de Forge)") or _stock_par_mots("forgehammer"),
+        "mithril": inv_map.get("Mithril (Ascension Red Gear)") or _stock_par_mots("mithril"),
+        "charm_design": (inv_map.get("Charm Design (Plan de Charme)") or _stock_par_mots("charm design")) * 15,
+        "gov_vision": inv_map.get("Visions d'Artisan (Artisan's Vision)") or _stock_par_mots("vision"),
+        "sprint_accel_all": inv_map.get("Accélérateurs Universels (min)") or _stock_par_mots("universels", "min"),
+        "sprint_tg": inv_map.get("Truegold (Or Pur)") or _stock_par_mots("truegold", "or pur"),
+        "sprint_troops": troupes_a_prom,
+    }
+
+
+    mode_allocation = (
+        request.GET.get("mode")
+        or request.POST.get("mode_allocation")
+        or "ARBITRAGE_ROI"
+    )
+    if mode_allocation not in ("STRICT_LIBRE", "ARBITRAGE_ROI", "FULL_RUSH"):
+        mode_allocation = "ARBITRAGE_ROI"
+
+    quantites_saisies = {}
+    if request.method == "POST":
+        for j in JOURS_SOG_7:
+            for cle, _, _, _ in j["items"]:
+                if cle in request.POST:
+                    try:
+                        quantites_saisies[cle] = max(0, int(request.POST.get(cle) or 0))
+                    except ValueError:
+                        quantites_saisies[cle] = 0
+
+
+    from core.sog_engine import extraire_actions_roadmaps_sog, simuler_plan_sog_7_jours
+
+    actions_roadmaps = extraire_actions_roadmaps_sog(
+        user=request.user,
+        inv_map=inv_map,
+        jours_avant_kvk=jours_avant_kvk_j1,
+    )
+
+    simulation = simuler_plan_sog_7_jours(
+        stocks=stocks,
+        inventaire_qs=inv_qs,
+        historique_qs=HistoriqueStockRessource.objects.filter(joueur=request.user),
+        jours_avant_kvk=jours_avant_kvk_j1,
+        mode_allocation=mode_allocation,
+        quantites_saisies=quantites_saisies if request.method == "POST" else None,
+        actions_roadmaps=actions_roadmaps,
+    )
+
+    return render(
+        request,
+        "events/sog.html",
+        {
+            "simulation": simulation,
+            "info_kvk": info_kvk,
+            "jours_avant_kvk_j1": jours_avant_kvk_j1,
+        },
+    )
+

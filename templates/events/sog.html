@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Planificateur Strongest Governor (SoG) — KingTrack{% endblock %}
+
+{% block content %}
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
+  <div>
+    <h1 style="margin: 0;">👑 Planificateur Strongest Governor (7 Jours)</h1>
+    <p style="margin: 0.25rem 0 0 0; opacity: 0.85;">
+      Prochain KvK Prep dans <strong>{{ jours_avant_kvk_j1 }} jour(s)</strong>. Optimisez vos <strong>3 coffres journaliers</strong> sans mettre en danger vos réserves KvK.
+    </p>
+  </div>
+
+  <!-- SÉLECTEUR DE STRATÉGIE D'ARBITRAGE -->
+  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+    <a href="?mode=STRICT_LIBRE" style="padding: 0.45rem 0.85rem; border-radius: 6px; text-decoration: none; font-size: 0.85rem; {% if simulation.mode_allocation == 'STRICT_LIBRE' %}background: #10b981; color: #fff; font-weight: 700;{% else %}background: rgba(255,255,255,0.08); color: #cbd5e1;{% endif %}">
+      🟢 Strict Budget Libre
+    </a>
+    <a href="?mode=ARBITRAGE_ROI" style="padding: 0.45rem 0.85rem; border-radius: 6px; text-decoration: none; font-size: 0.85rem; {% if simulation.mode_allocation == 'ARBITRAGE_ROI' %}background: #f59e0b; color: #fff; font-weight: 700;{% else %}background: rgba(255,255,255,0.08); color: #cbd5e1;{% endif %}">
+      🟡 Arbitrage ROI (Emprunt reconstituable)
+    </a>
+    <a href="?mode=FULL_RUSH" style="padding: 0.45rem 0.85rem; border-radius: 6px; text-decoration: none; font-size: 0.85rem; {% if simulation.mode_allocation == 'FULL_RUSH' %}background: #ef4444; color: #fff; font-weight: 700;{% else %}background: rgba(255,255,255,0.08); color: #cbd5e1;{% endif %}">
+      🔴 Full Rush (Tout le sac)
+    </a>
+  </div>
+</div>
+
+<!-- RÉSUMÉ GLOBAL DES 7 JOURS -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+  <div class="card">
+    <small style="opacity: 0.75;">Score Total Projeté (7 Jours)</small><br>
+    <strong style="font-size: 1.4rem; color: #a78bfa;">{{ simulation.score_total|intcomma }} pts</strong>
+  </div>
+  <div class="card">
+    <small style="opacity: 0.75;">3e Coffres Journaliers Débloqués</small><br>
+    <strong style="font-size: 1.4rem; color: #34d399;">{{ simulation.coffres_3_debloques }} / 7 jours</strong>
+  </div>
+  <div class="card">
+    <small style="opacity: 0.75;">Fenêtre de Reconstitution KvK</small><br>
+    <strong style="font-size: 1.4rem; color: #60a5fa;">{{ jours_avant_kvk_j1 }} jours</strong>
+  </div>
+</div>
+{% with rec=simulation.totaux_recompenses %}
+<section class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #10b981;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+    <div>
+      <h2 style="margin: 0; font-size: 1.1rem;">🎁 Butin Cumulé Remporté sur les 7 Jours ({{ rec.total_coffres_debloques }} / 21 coffres)</h2>
+      <small style="opacity: 0.85;">Total des récompenses garanties débloquées avec votre simulation actuelle (hors classement final) :</small>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 0.65rem;">
+    <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(59, 130, 246, 0.16); color: #93c5fd; font-size: 0.88rem; font-weight: 600;">
+      💎 {{ rec.gemmes|intcomma }} Gemmes
+    </span>
+    <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(245, 158, 11, 0.16); color: #fbbf24; font-size: 0.88rem; font-weight: 600;">
+      ⭐ {{ rec.eclats_or|intcomma }} Éclats Mythiques (Or)
+    </span>
+    <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(234, 179, 8, 0.16); color: #fde047; font-size: 0.88rem; font-weight: 600;">
+      ✨ {{ rec.tg|intcomma }} Truegold
+    </span>
+    <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(16, 185, 129, 0.16); color: #34d399; font-size: 0.88rem; font-weight: 600;">
+      ⏱️ {{ rec.accel_h|intcomma }}h d'Accélérateurs
+    </span>
+    {% if rec.widgets > 0 %}
+      <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(139, 92, 246, 0.16); color: #c4b5fd; font-size: 0.88rem; font-weight: 600;">
+        🗡️ {{ rec.widgets }} Coffres Widgets
+      </span>
+    {% endif %}
+    {% if rec.hammers > 0 %}
+      <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(239, 68, 68, 0.16); color: #fca5a5; font-size: 0.88rem; font-weight: 600;">
+        🔨 {{ rec.hammers }} Forgehammers
+      </span>
+    {% endif %}
+    {% if rec.adv_marks > 0 %}
+      <span style="padding: 0.4rem 0.8rem; border-radius: 6px; background: rgba(20, 184, 166, 0.16); color: #5eead4; font-size: 0.88rem; font-weight: 600;">
+        🐺 {{ rec.adv_marks }} Advanced Marks
+      </span>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}
+
+<!-- FORMULAIRE DES 7 JOURS -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1.1rem;">
+  {% for j in simulation.jours %}
+    <div class="card" style="border-left: 4px solid {% if j.niveau_risque == 'VERT' %}#10b981{% elif j.niveau_risque == 'ORANGE' %}#f59e0b{% else %}#ef4444{% endif %};">
+      <div style="display: flex; justify-content: space-between; align-items: start; gap: 0.5rem;">
+        <div>
+          <h3 style="margin: 0;">{{ j.nom }}</h3>
+          <small style="opacity: 0.8;">{{ j.theme }}</small>
+        </div>
+        <div style="text-align: right;">
+          <strong style="font-size: 1.1rem; color: #a78bfa;">{{ j.pts_jour|intcomma }} pts</strong><br>
+          <small>Coffres : <strong>{{ j.coffres_valides }}/3</strong></small>
+        </div>
+      </div>
+
+      <!-- BARRE DE PROGRESSION VERS LE 3E COFFRE -->
+      <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; margin: 0.6rem 0; overflow: hidden;">
+        <div style="width: {{ j.pct_coffre_3 }}%; height: 100%; background: {% if j.coffres_valides == 3 %}#10b981{% else %}#3b82f6{% endif %};"></div>
+      </div>
+
+      <!-- OBJECTIF RECOMMANDÉ -->
+      <div style="margin: 0.5rem 0; padding: 0.45rem 0.65rem; border-radius: 6px; background: rgba(59, 130, 246, 0.12); border-left: 3px solid #3b82f6; font-size: 0.8rem;">
+        <strong>🎯 Palier conseillé : Coffre #{{ j.palier_cible_recommande }}</strong> — {{ j.raison_cible }}
+      </div>
+
+      <!-- LISTE DES 3 COFFRES & RÉCOMPENSES -->
+      <div style="display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem;">
+        {% for pal in j.paliers %}
+          <div style="padding: 0.4rem 0.6rem; border-radius: 5px; font-size: 0.79rem; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+            {% if pal.atteint %}
+              background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
+            {% elif pal.est_cible_reco %}
+              background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4);
+            {% else %}
+              background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); opacity: 0.85;
+            {% endif %}
+          ">
+            <div>
+              <strong>Coffre #{{ pal.num }} ({{ pal.seuil|intcomma }} pts)</strong>
+              {% if pal.est_cible_reco %}
+                <span style="padding: 1px 5px; border-radius: 4px; background: rgba(245, 158, 11, 0.25); color: #fbbf24; font-size: 0.7rem; font-weight: 700; margin-left: 4px;">🎯 Cible ROI</span>
+              {% endif %}
+              <br>
+              <span style="opacity: 0.9;">🎁 {{ pal.recompense }}</span>
+            </div>
+
+            <div style="text-align: right; white-space: nowrap;">
+              {% if pal.atteint %}
+                <span style="color: #34d399; font-weight: 700;">✅ Débloqué</span>
+              {% else %}
+                <span style="color: #fbbf24;">-{{ pal.manque|intcomma }} pts</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- AMÉLIORATIONS CONCRÈTES À EFFECTUER -->
+      <div style="padding: 0.6rem 0.75rem; border-radius: 6px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25);">
+        <strong style="font-size: 0.8rem; color: #c4b5fd; display: block; margin-bottom: 0.45rem;">
+          🧭 Améliorations à effectuer :
+        </strong>
+        {% for act in j.actions_roadmap %}
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.82rem;">
+            <div>
+              <strong>{{ act.titre }}</strong><br>
+              <small style="opacity: 0.8;">
+                {{ act.detail }}
+                {% if act.pts_estimes > 0 %}
+                  · <span style="color: #a78bfa; font-weight: 600;">+{{ act.pts_estimes|intcomma }} pts</span>
+                {% endif %}
+              </small>
+            </div>
+            <a href="{{ act.url }}" style="padding: 0.3rem 0.65rem; border-radius: 5px; background: rgba(139, 92, 246, 0.25); color: #ede9fe; text-decoration: none; font-size: 0.76rem; font-weight: 600; white-space: nowrap;">
+              Ouvrir ➡️
+            </a>
+          </div>
+        {% empty %}
+          <p style="margin: 0; font-size: 0.8rem; opacity: 0.8;">
+            🔒 Aucune dépense recommandée : gardez vos ressources pour le KvK Prep (ou complétez vos niveaux dans les outils).
+          </p>
+        {% endfor %}
+      </div>
+
+      <p style="margin: 0.65rem 0 0 0; font-size: 0.8rem; opacity: 0.85;">💡 {{ j.conseil }}</p>
+    </div>
+  {% endfor %}
+</div>
+
+{% endblock %}
