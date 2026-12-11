@@ -1059,17 +1059,16 @@ def masters_academy(request):
     )
     respect_caps = request.GET.get("caps", "1") == "1"
     mode_kvk_strict = request.GET.get("kvk", "0") == "1"
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
-    kid_srv = config_srv.kingdom_id if config_srv else 0
-    radar_serveur = evaluer_disponibilite_masters_serveur(age_srv, kid_srv)
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
 
-    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
-    stocks = {
-        "manuscrits": inv_map.get("Manuscrits d'Expert (Manuscripts)", 0),
-        "xp": inv_map.get("EXP Compétence Expert", 0),
-        "emblemes": inv_map.get("Emblèmes d'Affinité Expert", 0),
-    }
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
+    # Le Jour 5 (Vendredi) du KvK est 1 jour après le Jour 4 (Jeudi)
+    jours_avant_kvk_j5 = info_kvk["jours"] + 1
 
     bilan = construire_tableau_bord_masters(
         referentiel=ref_masters,
@@ -1078,7 +1077,9 @@ def masters_academy(request):
         profil_jeu=profil_choisi,
         respecter_soft_caps=respect_caps,
         mode_kvk_strict=mode_kvk_strict,
+        jours_avant_kvk_j5=jours_avant_kvk_j5,
     )
+
 
     sel_id = request.GET.get("sel", "").lower()
     master_actif = next(

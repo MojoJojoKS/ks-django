@@ -111,6 +111,71 @@
         </div>
     </div>
 
+    {% with tkm=bilan.timing_kvk_masters %}
+<section class="card" style="margin: 1.25rem 0; border-left: 4px solid #8b5cf6;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem;">
+    <div>
+      <h2 style="margin: 0; font-size: 1.15rem;">🎓 Stratégie Master Academy : Hors-KvK vs KvK Jour 5 (dans {{ tkm.jours_avant_kvk_j5 }} j.)</h2>
+      <small style="opacity: 0.85;">
+        Laissez tourner la <strong>file passive (1 XP/sec)</strong> en continu hors KvK, et gardez vos <strong>Manuscrits, Emblèmes & Speedups</strong> pour le Jour 5.
+      </small>
+    </div>
+
+    <span style="padding: 0.35rem 0.8rem; border-radius: 6px; background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-size: 0.85rem; font-weight: 600;">
+      🏆 Score KvK Jour 5 en sac : ~{{ tkm.total_pts_j5|intcomma }} pts
+    </span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem;">
+    <!-- COLONNE 1 : SUIVI SPÉCIAL OLANDER -->
+    <div style="padding: 0.85rem; border-radius: 8px; background: rgba(245, 158, 11, 0.07); border: 1px solid rgba(245, 158, 11, 0.28);">
+      <h3 style="margin-top: 0; color: #fbbf24; font-size: 0.96rem;">🎖️ Suivi Stratégique Olander (Bonus KvK)</h3>
+      {% if tkm.olander_debloque %}
+        <p style="margin: 0 0 0.4rem 0; font-size: 0.86rem;">
+          Affinité : <strong>Lv. {{ tkm.olander_aff }}</strong> · Compétence <strong>Oration Lv. {{ tkm.oration_lvl }}</strong>
+        </p>
+        <p style="margin: 0 0 0.4rem 0; font-size: 0.85rem; color: #34d399;">
+          ✅ Bonus actif : <strong>+{{ tkm.oration_bonus_pct }} % pts KvK</strong>
+          {% if tkm.coffre_olander %} + Coffre <strong>{{ tkm.coffre_olander|intcomma }} pts</strong>{% endif %}
+        </p>
+        {% if tkm.oration_lvl < 10 %}
+          <small style="opacity: 0.8;">
+            Prochain palier (Lv. {{ tkm.oration_lvl|add:1 }}) : <strong>+{{ tkm.next_oration_bonus_pct }} %</strong>
+            {% if tkm.next_coffre_olander %}(Coffre {{ tkm.next_coffre_olander|intcomma }} pts){% endif %}.
+          </small>
+        {% endif %}
+      {% else %}
+        <p style="margin: 0; font-size: 0.85rem;">
+          ⏳ <strong>Olander non encore débloqué</strong> (Vague 3 · Jour 185+).<br>
+          <small style="opacity: 0.8;">Préparez <strong>20 Emblèmes d'Affinité</strong> dès maintenant pour l'amener immédiatement au palier <em>Acquaintance 1 (Lv. 10)</em> dès son ouverture.</small>
+        </p>
+      {% endif %}
+    </div>
+
+    <!-- COLONNE 2 : AUTORISÉ HORS-KVK -->
+    <div style="padding: 0.85rem; border-radius: 8px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25);">
+      <h3 style="margin-top: 0; color: #34d399; font-size: 0.96rem;">✅ Autorisé Hors-KvK (0 pt KvK)</h3>
+      <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.5;">
+        <li><strong>File passive (1 XP/sec) :</strong> Vous cumulerez <strong>+{{ tkm.xp_passive_dispo_j5|intcomma }} XP gratuits</strong> d'ici le Jour 5 du KvK.</li>
+        <li><strong>Journey Supplies :</strong> Dépensez vos 40 rations/jour (plafond 100) pour farmer de l'EXP et des Cadeaux.</li>
+        <li><strong>Cadeaux d'Affinité :</strong> Utilisez-les librement hors KvK jusqu'au blocage d'une porte d'emblèmes.</li>
+      </ul>
+    </div>
+
+    <!-- COLONNE 3 : SANCTUARISÉ POUR KVK JOUR 5 -->
+    <div style="padding: 0.85rem; border-radius: 8px; background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.25);">
+      <h3 style="margin-top: 0; color: #c4b5fd; font-size: 0.96rem;">🔒 À Garder pour le KvK Jour 5</h3>
+      <ul style="margin: 0; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.5;">
+        <li><strong>{{ tkm.nb_etapes_pretes_j5 }} compétence(s)</strong> prêtes à valider ou accélérer au Jour 5.</li>
+        <li><strong>Accélérateurs Compétence :</strong> Scorent à <strong>30 pts/min</strong> au Jour 5 du KvK Prep.</li>
+        <li><strong>Emblèmes & Manuscrits :</strong> Validez les portes d'affinité (Pan Lv.50, Valora Lv.40, Wilson Lv.80) le vendredi du KvK.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endwith %}
+
+
         <!-- ======================================================================= -->
     <!-- GRILLE DES 10 MAÎTRES (GAUCHE) + PANNEAU LATÉRAL DE DÉTAIL (DROITE)     -->
     <!-- ======================================================================= -->

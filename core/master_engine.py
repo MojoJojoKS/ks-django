@@ -153,6 +153,65 @@ JALONS_ARRIVEE_MASTERS = (
     },
 )
 
+from core.kvk_engine import OLANDER_ORATION_PALIERS
+
+def analyser_timing_kvk_masters(
+    cartes: list[dict],
+    etapes_atteignables: list[dict],
+    etapes_apprentissage: list[dict],
+    stocks: dict[str, int],
+    jours_avant_kvk_j5: int = 14,
+) -> dict:
+    """
+    Calcule :
+    - Le statut dédié d'Olander (niveau d'affinité, niveau Oration, bonus KvK % & coffre bonus)
+    - Les actions autorisées Hors-KvK (file passive 1 XP/sec, Journey/Adventure Supplies)
+    - Le score KvK Jour 5 sécurisé en sac (Accélérateurs Compétence Expert 30 pts/min + Manuscrits + Emblèmes).
+    """
+    olander_carte = next((c for c in cartes if c["id"] == "olander"), None)
+    olander_debloque = bool(olander_carte and olander_carte.get("debloque"))
+    olander_aff = int(olander_carte.get("niveau_affinite", 0)) if olander_debloque else 0
+
+    oration_lvl = 0
+    if olander_debloque and olander_carte.get("skills"):
+        oration_lvl = int(olander_carte["skills"][0].get("niveau", 0))
+
+    oration_info = OLANDER_ORATION_PALIERS.get(
+        max(0, min(10, oration_lvl)), OLANDER_ORATION_PALIERS[0]
+    )
+    next_oration_info = OLANDER_ORATION_PALIERS.get(min(10, oration_lvl + 1), oration_info)
+    mult_olander = 1.0 + (oration_info["bonus_pct"] / 100.0)
+
+    # Estimation des points KvK Jour 5 en sac
+    accel_min = int(stocks.get("accel_min", 0))
+    manuscrits = int(stocks.get("manuscrits", 0))
+    emb_gen = int(stocks.get("emblemes_generiques", 0))
+    emb_spec_total = sum(int(c.get("emblemes_specifiques", 0)) for c in cartes)
+
+    # Barème KvK Jour 5 : 30 pts/min d'accélération + valeur des manuscrits & emblèmes dépensés
+    pts_accel_j5 = accel_min * 30
+    pts_manuscrits_j5 = manuscrits * 350
+    pts_emblemes_j5 = (emb_gen + emb_spec_total) * 6_000
+    total_pts_j5 = int(round((pts_accel_j5 + pts_manuscrits_j5 + pts_emblemes_j5) * mult_olander))
+
+    # File passive gratuite d'ici le Jour 5 (86 400 XP / jour = 1 XP/sec)
+    xp_passive_dispo_j5 = max(0, int(jours_avant_kvk_j5)) * 86_400
+
+    return {
+        "jours_avant_kvk_j5": jours_avant_kvk_j5,
+        "olander_debloque": olander_debloque,
+        "olander_aff": olander_aff,
+        "oration_lvl": oration_lvl,
+        "oration_bonus_pct": oration_info["bonus_pct"],
+        "coffre_olander": oration_info["coffre_bonus"],
+        "next_oration_bonus_pct": next_oration_info["bonus_pct"],
+        "next_coffre_olander": next_oration_info["coffre_bonus"],
+        "olander_prochaine_porte": olander_carte.get("prochaine_porte") if olander_carte else None,
+        "xp_passive_dispo_j5": xp_passive_dispo_j5,
+        "total_pts_j5": total_pts_j5,
+        "nb_etapes_pretes_j5": len(etapes_atteignables) + len(etapes_apprentissage),
+    }
+
 
 def evaluer_disponibilite_masters_serveur(age_serveur_jours: int, kid: int = 0) -> dict:
     """Calcule l'état d'ouverture de la Master Academy et le compte à rebours des prochaines vagues."""
@@ -217,6 +276,7 @@ def construire_tableau_bord_masters(
     profil_jeu: str,
     respecter_soft_caps: bool = True,
     mode_kvk_strict: bool = False,
+    jours_avant_kvk_j5: int = 14
 ) -> dict:
     """
     Calcule les cartes des 10 Maîtres, le franchissement des portes d'emblèmes
@@ -496,6 +556,14 @@ def construire_tableau_bord_masters(
         else:
             etapes_apprentissage.append(etape_formatee)
 
+    timing_kvk_masters = analyser_timing_kvk_masters(
+        cartes=cartes,
+        etapes_atteignables=etapes_atteignables,
+        etapes_apprentissage=etapes_apprentissage,
+        stocks=stocks,
+        jours_avant_kvk_j5=jours_avant_kvk_j5
+    )
+
     return {
         "cartes": cartes,
         "total_master_power": total_master_power,
@@ -512,4 +580,5 @@ def construire_tableau_bord_masters(
         "etapes_skills": etapes_atteignables
         + etapes_apprentissage
         + etapes_manque_ressources,
+        "timing_kvk_masters": timing_kvk_masters,
     }
