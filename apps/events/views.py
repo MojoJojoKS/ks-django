@@ -42,6 +42,85 @@ from .models import (
     SuiviMobilisationAlliance,
 )
 
+def _initialiser_boutiques_par_defaut():
+    """Crée automatiquement les boutiques standards si aucune n'est encore configurée en base."""
+    if BoutiqueEvenement.objects.exists():
+        return
+
+    config_defaut = [
+        (
+            "Boutique d'Alliance",
+            "Jetons d'Alliance",
+            "🛡️",
+            1,
+            [
+                ("Éclat Héros Mythique (Or)", "hero_shards", 1, 40000, 5, 98, "Priorité #1 chaque semaine"),
+                ("Marques de Dressage Avancées", "adv_marks", 1, 8000, 5, 88, "Raffinage Familiers (KvK J3)"),
+                ("Téléporteur Avancé (-70 %)", "tp_avance", 1, 24000, 2, 92, "Stock sécurité Bear / Vikings / KvK"),
+                ("Accélérateurs 8h (-70 %)", "accel", 480, 12000, 5, 85, "À garder pour les jours KvK"),
+            ],
+        ),
+        (
+            "Boutique d'Arène",
+            "Jetons d'Arène",
+            "⚔️",
+            2,
+            [
+                ("Coffres Équipement Mythique Héros", "mythic_gear", 1, 12000, 1, 100, "Priorité #1 : vos 3 sets principaux"),
+                ("Mithril (Ascension Red Gear)", "mithril", 1, 10000, 2, 92, "Paliers Expédition 120/160/200 (KvK J4)"),
+                ("Forgehammer (Marteau de Forge)", "hammers", 1, 1500, 10, 82, "Maîtrise Hero Gear (KvK J5)"),
+            ],
+        ),
+        (
+            "Boutique Championnat / KvK",
+            "Jetons Championnat / KvK",
+            "🏅",
+            3,
+            [
+                ("Visions d'Artisan (Artisan's Vision)", "vision", 1, 1500, 10, 95, "Goulot principal Governor Gear (KvK J5)"),
+                ("Charm Secret (Joyau de Charme)", "secrets", 1, 3000, 5, 96, "Indispensable Charmes Niv. 12+"),
+                ("Fils Dorés (Gilded Threads)", "threads", 100, 500, 20, 84, "Amélioration Governor Gear"),
+            ],
+        ),
+        (
+            "Boutique Mystère",
+            "Badges Mystère",
+            "🔮",
+            4,
+            [
+                ("Visions d'Artisan (-50 %)", "vision", 1, 250, 5, 95, "Uniquement avec étiquette -50 %"),
+                ("Charm Design / Guide (-50 %)", "designs", 2, 150, 10, 90, "Uniquement avec étiquette -50 %"),
+                ("Nourriture de Familier (-50 %)", "food", 1000, 120, 10, 80, "Uniquement avec étiquette -50 %"),
+            ],
+        ),
+    ]
+
+    for nom_b, monnaie, icone, ordre, items in config_defaut:
+        b_obj = BoutiqueEvenement.objects.create(
+            nom=nom_b,
+            nom_monnaie=monnaie,
+            icone_monnaie=icone,
+            ordre=ordre,
+            actif=True,
+        )
+        RessourceBoutiqueEvenement.objects.bulk_create(
+            [
+                RessourceBoutiqueEvenement(
+                    boutique=b_obj,
+                    ordre=idx + 1,
+                    nom_ressource=it[0],
+                    cle_deficit=it[1],
+                    quantite_par_achat=it[2],
+                    cout_monnaie=it[3],
+                    limite_achat_max=it[4],
+                    score_base=it[5],
+                    condition=it[6],
+                    disponible=True,
+                )
+                for idx, it in enumerate(items)
+            ]
+        )
+
 
 def _est_officier(user):
     return (
@@ -185,9 +264,15 @@ def _calculer_paniers_rendement_boutiques(
     )
 
     for b in boutiques:
-        solde_initial = int(inv_dict.get(b.nom_monnaie, 0))
+        solde_brut = int(inv_dict.get(b.nom_monnaie, 0))
+        if "gemme" in b.nom_monnaie.lower():
+            solde_initial = max(0, solde_brut - 162_000)
+        else:
+            solde_initial = solde_brut
         solde_restant = solde_initial
-        offres_evaluees = []
+        offres_evaluees = []  # <-- À remettre ici
+
+
 
         for r in b.ressources.filter(disponible=True):
             prix = max(1, int(r.cout_monnaie))
@@ -1236,6 +1321,17 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
             "style": "background: #8b5cf6; color: #fff; font-weight: 700;",
         }
 
+    jours_jusqua_dimanche = (6 - now_utc.weekday()) % 7
+    fin_semaine_utc = (now_utc + timedelta(days=jours_jusqua_dimanche)).replace(
+        hour=23, minute=59, second=59, microsecond=0
+    )
+    heures_avant_reset_hebdo = max(0, int((fin_semaine_utc - now_utc).total_seconds() // 3600))
+    reset_hebdo_info = {
+        "jours": heures_avant_reset_hebdo // 24,
+        "heures": heures_avant_reset_hebdo % 24,
+        "urgence": heures_avant_reset_hebdo <= 36,
+    }
+
     return {
         "kingdom": kingdom_num,
         "selected_idx": selected_idx,
@@ -1246,12 +1342,14 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         "budget_hors_kvk": budget_hors_kvk,
         "jours_avant_kvk_j1": jours_avant_kvk_j1,
         "lien_planificateur": lien_planificateur,
+        "reset_hebdo_info": reset_hebdo_info,
     }
 
 
 
 @login_required
 def dashboard_evenements(request):
+    _initialiser_boutiques_par_defaut()
     maintenant = timezone.now()
     fenetre_prepa = maintenant + timedelta(hours=24)
 

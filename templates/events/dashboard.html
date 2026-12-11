@@ -300,19 +300,22 @@
 
   <!-- Section Paniers Optimaux par Boutique (1-clic) -->
   {% if paniers_boutiques %}
-  <section class="baskets-panel space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <p class="section-kicker">Boutiques & Échanges</p>
-        <h2>🛒 Panier Optimal par Boutique (Meilleur Rendement)</h2>
-        <p class="text-xs text-slate-400 mt-1">Ajustez librement les quantités : votre inventaire se met à jour en un clic.</p>
-      </div>
-      {% if est_officier %}
-            <a href="/admin/events/boutiqueevenement/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
-        ⚙️ Gérer les boutiques (Admin)
-      </a>
-      {% endif %}
+ <section id="paniers-boutiques" class="card" style="margin-top: 1.5rem;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+    <div>
+      <small>Boutiques & Échanges</small>
+      <h2 style="margin: 0;">🛒 Panier Optimal par Boutique (Meilleur Rendement)</h2>
     </div>
+
+    {% if reset_hebdo_info %}
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600;
+        {% if reset_hebdo_info.urgence %}background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4);
+        {% else %}background: rgba(59, 130, 246, 0.16); color: #93c5fd;{% endif %}">
+        ⏱️ Reset hebdo dans {{ reset_hebdo_info.jours }}j {{ reset_hebdo_info.heures }}h (Dimanche 23:59 UTC)
+      </span>
+    {% endif %}
+  </div>
+
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {% for p in paniers_boutiques %}

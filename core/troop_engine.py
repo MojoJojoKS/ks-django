@@ -204,19 +204,21 @@ def detecter_jours_avant_kvk_j4(
     date_kvk_debut_programme=None,
 ) -> dict:
     """
-    Détermine automatiquement le nombre de jours restants avant le Jour 4 (Jeudi) du KvK Prep,
-    en priorité depuis l'agenda R4/R5, sinon via le super-cycle de 28 jours du serveur.
+    Détermine le nombre exact de jours restants avant le Jour 4 (Jeudi) du KvK Prep,
+    en parfaite cohérence avec evaluer_jour_supercycle (28 jours).
     """
+    from core.supercycle_engine import evaluer_jour_supercycle
+
     aujourd_hui = timezone.now().date()
 
-    # 1. Priorité à un KvK officiellement programmé dans l'agenda R4/R5
+    # 1. Priorité à un KvK officiellement programmé par les R4/R5
     if date_kvk_debut_programme is not None:
         d_deb = (
             date_kvk_debut_programme.date()
             if hasattr(date_kvk_debut_programme, "date")
             else date_kvk_debut_programme
         )
-        date_j4 = d_deb + timedelta(days=3)  # J1=Lundi (+0), J4=Jeudi (+3)
+        date_j4 = d_deb + timedelta(days=3)
         if date_j4 >= aujourd_hui:
             return {
                 "jours": (date_j4 - aujourd_hui).days,
@@ -224,28 +226,18 @@ def detecter_jours_avant_kvk_j4(
                 "source": "Agenda Officiel R4/R5",
             }
 
-    # 2. Sinon calcul automatique via le Super-Cycle de 28 jours
-    cycle = calculer_cycle_depuis_age_serveur(
-        age_serveur=age_serveur,
-        decalage_jours=decalage_cycle,
-        date_cible=aujourd_hui,
-    )
-    sem_kvk = next((s for s in cycle["toutes_semaines"] if s["code"] == "KVK"), None)
-    if sem_kvk:
-        date_j4 = sem_kvk["date_debut"] + timedelta(days=3)
-        if date_j4 < aujourd_hui:
-            date_j4 += timedelta(days=28)
-        return {
-            "jours": (date_j4 - aujourd_hui).days,
-            "date_j4": date_j4,
-            "source": "Super-Cycle 28j",
-        }
+    # 2. Recherche du prochain Jour 4 KvK Prep via evaluer_jour_supercycle
+    for offset in range(28):
+        d_test = aujourd_hui + timedelta(days=offset)
+        sc = evaluer_jour_supercycle(d_test, decalage_jours=decalage_cycle)
+        if sc.get("est_kvk_prep") and sc.get("num_j_kvk") == 4:
+            return {
+                "jours": offset,
+                "date_j4": d_test,
+                "source": "Super-Cycle 28j",
+            }
 
-    return {
-        "jours": 14,
-        "date_j4": aujourd_hui + timedelta(days=14),
-        "source": "Défaut",
-    }
+    return {"jours": 17, "date_j4": aujourd_hui + timedelta(days=17), "source": "Défaut"}
 
 
 def ratio_pour_generation(preset: dict, gen_serveur: int) -> tuple[int, int, int]:

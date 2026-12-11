@@ -109,10 +109,9 @@ def analyser_flux_et_budget_libre(
         stock_projete_kvk = stock_actuel + gains_attendus_kvk
 
         # Calcul du budget libre dépensable dès maintenant (ex: Strongest Governor / Brawl)
-        seuil_kvk = meta["seuil_kvk"]
-        budget_libre = max(0, stock_projete_kvk - seuil_kvk)
-        # On s'assure de ne jamais conseiller de dépenser plus que le stock physique actuel
-        budget_libre = min(stock_actuel, budget_libre)
+        seuil_kvk = int(meta["seuil_kvk"])
+        surplus_projete = max(0, stock_projete_kvk - seuil_kvk)
+        budget_libre = min(stock_actuel, surplus_projete)
 
         if stock_projete_kvk >= seuil_kvk and budget_libre > 0:
             statut = "VERT"
