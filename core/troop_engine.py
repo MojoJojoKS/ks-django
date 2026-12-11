@@ -349,7 +349,7 @@ def simuler_multimarches_bear_hunt(
         etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
         if etoiles <= 0:
             continue
-        score_global, etoiles, arme_excl = _calculer_score_heros(h)
+        score_global, etoiles, arme_excl = _calculer_score_heros(h, mode="OFFENSIF")
         pool_bear.append(
             {
                 "id": getattr(h, "id", getattr(h, "nom", "")),
@@ -799,10 +799,26 @@ def _normaliser_classe(classe_brut: str) -> str:
     return "Infanterie"
 
 
-def _calculer_score_heros(h) -> tuple[float, float, int]:
+HEROS_MYTHIQUES_KINGSHOT = {
+    "amadeus", "helga", "jabel", "saul", "zoe", "marlin", "hilde",
+    "eric", "petra", "jaeger", "alcar", "margot", "thrud", "long fei",
+    "rosa", "vivian", "yang", "triton", "sophia", "ava", "charles",
+    "wee & woo", "luna", "diego", "liz",
+}
+
+WIDGETS_OFFENSIFS_HEROS = {
+    "amadeus", "helga", "marlin", "petra", "rosa", "thrud", "yang", "ava", "luna",
+}
+
+WIDGETS_DEFENSIFS_HEROS = {
+    "jabel", "saul", "zoe", "hilde", "eric", "jaeger", "alcar", "margot",
+    "vivian", "long fei", "triton", "sophia", "charles", "wee & woo", "diego", "liz",
+}
+
+def _calculer_score_heros(h, mode: str = "OFFENSIF") -> tuple[float, float, int]:
     """
-    Calcule la puissance tactique réelle d'un HeroJoueur :
-    un Mythique 4★ avec arme exclusive surpasse un Épique 5★ en lead de rallye.
+    Calcule la puissance tactique réelle d'un HeroJoueur selon le contexte ('OFFENSIF' ou 'DEFENSIF'),
+    en pondérant la nature de son widget (Offensif vs Défensif).
     """
     nom = str(getattr(h, "nom", "")).strip().lower()
     etoiles = float(getattr(h, "etoiles", 0) or 0)
@@ -817,11 +833,17 @@ def _calculer_score_heros(h) -> tuple[float, float, int]:
         + int(getattr(h, "score_rallye", 0) or 0)
     )
 
+    # Pondération de l'arme exclusive selon le mode de combat
+    if mode.upper() == "DEFENSIF":
+        mult_arme = 55_000 if nom in WIDGETS_DEFENSIFS_HEROS else 15_000
+    else:  # OFFENSIF / BEAR
+        mult_arme = 55_000 if nom in WIDGETS_OFFENSIFS_HEROS else 15_000
+
     bonus_rarete = 180_000 if est_mythique else 0
     score_global = (
         bonus_rarete
         + (etoiles * 90_000)
-        + (arme_excl * 45_000)
+        + (arme_excl * mult_arme)
         + (niveau * 1_000)
         + (generation * 12_000)
         + (score_combat * 100)
@@ -862,7 +884,7 @@ def simuler_escouades_vikings(
             if etoiles <= 0:
                 continue
 
-            score_global, etoiles, arme_excl = _calculer_score_heros(h)
+            score_global, etoiles, arme_excl = _calculer_score_heros(h, mode="DEFENSIF")
             nom_clean = h.nom.strip()
             rang_vik = priorite_vikings.get(nom_clean.lower(), 99)
 

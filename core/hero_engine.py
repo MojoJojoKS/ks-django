@@ -531,6 +531,90 @@ STRATEGIES_HEROS = (
 _SCORE_RANG = {"S+": 120, "S": 100, "A": 70, "B": 40, "C": 15, "D": 0}
 _INDEX_37_HEROS = {h["nom"].lower(): h for h in CATALOGUE_37_HEROS}
 
+PALIERS_COMPETENCE_WIDGET = {
+    2: "Compétence Arme Niv. 2",
+    4: "Compétence Arme Niv. 3 (Seuil F2P)",
+    6: "Compétence Arme Niv. 4 (Seuil Compétitif)",
+    8: "Compétence Arme Niv. 5",
+    10: "Compétence Arme Niv. 6 (Max)",
+}
+
+def simuler_roadmap_widgets(
+    fiches: list[dict],
+    widgets_generiques_dispo: int = 0,
+    strategie: str = STRATEGIES_HEROS[0],
+) -> list[dict]:
+    """
+    Calcule l'ordre optimal d'amélioration des Armes Exclusives (+0 -> +10)
+    pour les héros Mythiques actifs ayant un widget réel, en priorisant les paliers pairs (+2, +4, +6...).
+    """
+    candidats = []
+    for f in fiches:
+        if not f.get("actif") or not f.get("est_mythique"):
+            continue
+        if f.get("widget") in ("Aucun", "", None):
+            continue
+        arme_cur = int(f.get("arme") or 0)
+        if arme_cur >= 10:
+            continue
+
+        prochain_lvl = arme_cur + 1
+        cout = COUT_ARME_EXCL.get(prochain_lvl, 10)
+        w_spec = int(f.get("widgets_specifiques") or 0)
+        w_gen_requis = max(0, cout - w_spec)
+
+        # Score de priorité selon la stratégie choisie
+        w_type = str(f.get("widget") or "")
+        if "Rally" in strategie:
+            bonus_role = 150 if "Offensif" in w_type else 40
+        elif "Garnison" in strategie:
+            bonus_role = 150 if "Défensif" in w_type else 40
+        elif "Bear" in strategie:
+            bonus_role = 160 if f.get("tier_bear") == "S+" else (100 if "Offensif" in w_type else 20)
+        else:
+            bonus_role = 110 if ("Offensif" in w_type or "Défensif" in w_type) else 50
+
+        # Bonus majeur pour atteindre un palier pair (+2, +4, +6, +8, +10)
+        bonus_palier_pair = 90 if (prochain_lvl % 2 == 0) else 0
+        # Bonus si le héros est déjà investi en étoiles (>= 3.5★)
+        bonus_etoiles = 60 if float(f.get("etoiles") or 0) >= 3.5 else 0
+
+        score = bonus_role + bonus_palier_pair + bonus_etoiles + (int(f.get("gen") or 1) * 25) - cout
+
+        candidats.append(
+            {
+                "score": score,
+                "hero_id": f["id"],
+                "hero": f["nom"],
+                "gen": f["gen"],
+                "classe": f["classe"],
+                "widget_type": w_type,
+                "de": arme_cur,
+                "vers": prochain_lvl,
+                "cout_widgets": cout,
+                "spec_dispo": w_spec,
+                "gen_requis": w_gen_requis,
+                "debloque": PALIERS_COMPETENCE_WIDGET.get(prochain_lvl, "Bonus Stats Arme Exclusive"),
+            }
+        )
+
+    candidats.sort(key=lambda x: x["score"], reverse=True)
+
+    stock_gen_restant = max(0, int(widgets_generiques_dispo))
+    etapes = []
+    for c in candidats[:12]:
+        faisable = stock_gen_restant >= c["gen_requis"]
+        manque = max(0, c["gen_requis"] - stock_gen_restant)
+        if faisable:
+            stock_gen_restant -= c["gen_requis"]
+
+        c["faisable"] = faisable
+        c["manque"] = manque
+        c["pts_kvk_j5"] = c["cout_widgets"] * 8000  # 8 000 pts/widget au Jour 5 du KvK
+        etapes.append(c)
+
+    return etapes
+
 
 def evaluer_generation_serveur(age_serveur_jours: int, kid: int = 0) -> dict:
     """Détermine la génération active du royaume et le compte à rebours avant la suivante."""
@@ -691,6 +775,7 @@ def construire_tableau_bord_heros(
             "source": meta.get("source", "Recrutement"),
             "disponible_serveur": disponible_serveur,
             "alerte_bear_4s": alerte_bear_4s,
+            "widgets_specifiques": int(getattr(h, "widgets_specifiques", 0) or 0),
         }
 
         fiches.append(item)
@@ -798,12 +883,19 @@ def construire_tableau_bord_heros(
             }
         )
 
+    etapes_widgets = simuler_roadmap_widgets(
+        fiches=fiches,
+        widgets_generiques_dispo=int(stocks.get("widgets_generiques", 0)),
+        strategie=strategie,
+    )
+
     return {
         "fiches": fiches,
         "nb_actifs": sum(1 for f in fiches if f["actif"]),
         "nb_alertes_bear": sum(1 for f in fiches if f["alerte_bear_4s"]),
         "etapes": etapes,
         "premiere_etape": etapes[0] if etapes else None,
+        "etapes_widgets": etapes_widgets,
     }
 
 
@@ -826,14 +918,31 @@ def calculer_formations_tactiques(
             classe = meta.get("classe") or getattr(h, "classe", "")
             if classe != classe_cible:
                 continue
+
             note = _SCORE_RANG.get(meta.get(critere, "D"), 0)
             gen = int(meta.get("gen") or getattr(h, "gen", 1) or 1)
             etoiles = float(getattr(h, "etoiles", 0.0) or 0.0)
-            candidats.append((note, gen, etoiles, nom))
+            arme = int(getattr(h, "equipement_exclusif", 0) or 0)
+            w_desc = str(meta.get("widget", "")).lower()
+
+            # Pondération du widget selon le mode de formation
+            if arme > 0 and "aucun" not in w_desc:
+                if critere == "garrison":
+                    bonus_arme = arme * (12 if "défensif" in w_desc else 3)
+                else:  # rally ou bear
+                    bonus_arme = arme * (12 if ("offensif" in w_desc or meta.get("bear") == "S+") else 3)
+            else:
+                bonus_arme = 0
+
+            score_total = (note * 10) + (etoiles * 80) + (gen * 40) + bonus_arme
+            candidats.append((score_total, nom, etoiles, arme))
+
         if not candidats:
             return "À définir"
         candidats.sort(reverse=True)
-        return candidats
+        _, best_nom, best_et, best_arme = candidats[0]
+        return f"{best_nom} ({best_et:.1f}⭐ · +{best_arme})" if best_arme > 0 else f"{best_nom} ({best_et:.1f}⭐)"
+
 
     rally = {
         "mode": "⚔️ Rallye Attaque",
@@ -1097,9 +1206,21 @@ def classer_equipement_depuis_fiches(
         gen = int(f.get("gen") or 1)
         niveau = int(f.get("niveau") or 1)
         arme = int(f.get("arme") or 0)
+        widget_desc = str(f.get("widget") or "").lower()
+
+        if arme <= 0 or "aucun" in widget_desc:
+            mult_widget = 0.0
+        elif mode == "DEFENSIF":
+            # En Garnison : un widget Défensif compte à 100%, un Offensif à 30% (stats de base uniquement)
+            mult_widget = 1.0 if "défensif" in widget_desc else 0.30
+        elif mode == "OFFENSIF":
+            # En Rallye : un widget Offensif compte à 100%, un Défensif à 30%
+            mult_widget = 1.0 if "offensif" in widget_desc else 0.30
+        else:  # mode == "BEAR"
+            # En Bear Hunt : seuls les widgets Offensifs et S+ Bear donnent leur plein potentiel
+            mult_widget = 1.0 if ("offensif" in widget_desc or tier_bear == "S+") else 0.25
 
         progression_skill1 = min(1.0, etoiles / 4.0)
-
         if mode == "BEAR":
             tier_principal = tier_bear
             label_tier = f"Bear {tier_bear}"
@@ -1123,7 +1244,7 @@ def classer_equipement_depuis_fiches(
         facteur_gen = 1.0 + (gen - 1) * 0.07
         pts_etoiles = (min(5.0, etoiles) / 5.0) * 45
         pts_niveau = (min(100, niveau) / 100.0) * 20
-        pts_arme = (min(10, arme) / 10.0) * 35
+        pts_arme = (min(10, arme) / 10.0) * 35 * mult_widget
 
         score_leader = round(
             min(

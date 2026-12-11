@@ -2073,6 +2073,27 @@ def _generer_ameliorations_kvk_par_jour(user, inv_map: dict) -> dict[int, list[d
     # =========================================================================
     # JOUR 5 : SPRINT FINAL — GOVERNOR GEAR, HERO GEAR (HAMMERS/WIDGETS) & RELIQUATS
     # =========================================================================
+    from core.hero_engine import simuler_roadmap_widgets
+
+    if hasattr(user, "heros") and user.heros.exists():
+        bilan_h_j5 = construire_tableau_bord_heros(
+            heros_qs=user.heros.all(),
+            stocks={
+                "widgets_generiques": inv_map.get("Coffres Widgets Arme Exclusive", 0),
+            },
+            gen_serveur_max=radar_gen["gen_actuelle"],
+        )
+        for ew in [x for x in bilan_h_j5.get("etapes_widgets", []) if x.get("faisable")][:2]:
+            ameliorations[5].append(
+                {
+                    "titre": f"🗡️ Arme Exclusive {ew['hero']} : +{ew['de']} → +{ew['vers']} ({ew['cout_widgets']} widgets)",
+                    "cout": f"+{ew['pts_kvk_j5']:,} pts KvK J5",
+                    "faisable": True,
+                    "url": "/heros/",
+                }
+            )
+
+    
     tc_obj = (
         user.batiments.filter(nom__icontains="Centre-Ville").first()
         if hasattr(user, "batiments")
@@ -2249,6 +2270,15 @@ def kvk_planner(request):
     # Injection automatique du total projeté dans le simulateur KvK
     troupes_a_prom = plan_j4["total_a_promouvoir_j4"]
 
+    # Cumul des Coffres de Widgets génériques + Widgets nominatifs sur vos héros
+    widgets_generiques = inv_map.get("Coffres Widgets Arme Exclusive", 0)
+    widgets_nominatifs = (
+        sum(int(getattr(h, "widgets_specifiques", 0) or 0) for h in request.user.heros.all())
+        if hasattr(request.user, "heros")
+        else 0
+    )
+    total_widgets_j5 = widgets_generiques + widgets_nominatifs
+
     stocks = {
         "truegold": inv_map.get("Truegold (Or Pur)", 0),
         "tempered_tg": inv_map.get("Tempered Truegold (TTG)", 0),
@@ -2279,7 +2309,7 @@ def kvk_planner(request):
         "artisan_vision": inv_map.get("Visions d'Artisan (Artisan's Vision)", 0),
         "gilded_threads": inv_map.get("Fils Dorés (Gilded Threads)", 0),
         "forgehammer": inv_map.get("Forgehammer (Marteau de Forge)", 0),
-        "exclusive_widget": inv_map.get("Coffres Équipement Mythique Héros", 0),
+        "exclusive_widget": total_widgets_j5,
     }
 
     objectifs_custom = {}

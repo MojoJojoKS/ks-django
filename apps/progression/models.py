@@ -70,6 +70,11 @@ class HeroJoueur(models.Model):
         default=0,
         help_text="Éclats nominatifs propres à ce héros (complétés par les éclats génériques de sa rareté).",
     )
+    widgets_specifiques = models.PositiveIntegerField(
+        default=0,
+        help_text="Widgets nominatifs propres à ce héros (complétés par les Coffres de Widgets génériques).",
+    )
+
 
     class Meta:
         unique_together = ("joueur", "nom")

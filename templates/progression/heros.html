@@ -134,6 +134,10 @@
                 <label class="block text-slate-400 mb-1">Gemmes</label>
                 <input type="number" name="gemmes" value="{{ stocks.gemmes }}" min="0" step="1500" class="w-full">
             </div>
+            <div>
+                <label class="block text-slate-400 mb-1">Widgets génériques</label>
+                <input type="number" name="widgets_generiques" value="{{ stocks.widgets_generiques }}" min="0" class="w-full">
+            </div>
             <button type="submit" class="py-2 px-4 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
                 💾 Enregistrer le sac
             </button>
@@ -305,6 +309,12 @@
                         <label class="font-bold text-slate-200">Éclats nominatifs ({{ hero_actif.nom }})</label>
                         <input type="number" name="eclats_specifiques" value="{{ hero_actif.eclats_specifiques }}" min="0" class="w-24 text-right font-bold text-amber-400">
                     </div>
+                    {% if hero_actif.est_mythique and hero_actif.widget != "Aucun" %}
+                    <div>
+                        <label class="font-bold text-slate-200">Widgets génériques</label>
+                        <input type="number" name="widgets_generiques" value="{{ stocks.widgets_generiques }}" min="0" class="w-24 text-right font-bold text-amber-400">
+                    </div>
+                    {% endif %}
 
                     <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
                         💾 Enregistrer {{ hero_actif.nom }}
@@ -505,6 +515,67 @@
         <p class="text-xs text-slate-400">Tous vos héros actifs de cette génération sont déjà à 5.0 ⭐ !</p>
         {% endif %}
     </div>
+    <section class="card" style="margin-top: 1.5rem;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+    <div>
+      <h2 style="margin: 0;">🗡️ Roadmap d'Allocation des Widgets (Armes Exclusives)</h2>
+      <small style="opacity: 0.85;">Priorise les paliers pairs (+2, +4, +6...) qui améliorent la compétence d'Expédition. <strong>À dépenser au Jour 5 du KvK (8 000 pts/widget)</strong>.</small>
+    </div>
+
+    {% if bilan.premiere_etape_widget and bilan.premiere_etape_widget.faisable %}
+      <form method="post" style="margin: 0;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="valider_etape_widget">
+        <input type="hidden" name="hero_id" value="{{ bilan.premiere_etape_widget.hero_id }}">
+        <input type="hidden" name="vers_lvl" value="{{ bilan.premiere_etape_widget.vers }}">
+        <input type="hidden" name="cout_widgets" value="{{ bilan.premiere_etape_widget.cout_widgets }}">
+        <button type="submit" class="btn btn-sm">
+          ✅ Monter Arme {{ bilan.premiere_etape_widget.hero }} ➡ +{{ bilan.premiere_etape_widget.vers }} (-{{ bilan.premiere_etape_widget.cout_widgets }} widgets)
+        </button>
+      </form>
+    {% endif %}
+  </div>
+
+  {% if bilan.etapes_widgets %}
+    <div style="overflow-x: auto;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+        <thead>
+          <tr style="border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left;">
+            <th style="padding: 0.5rem;">#</th>
+            <th style="padding: 0.5rem;">Héros & Type</th>
+            <th style="padding: 0.5rem;">Palier Arme</th>
+            <th style="padding: 0.5rem;">Coût</th>
+            <th style="padding: 0.5rem;">Déblocage</th>
+            <th style="padding: 0.5rem;">Points KvK J5</th>
+            <th style="padding: 0.5rem;">Statut Sac</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ew in bilan.etapes_widgets %}
+            <tr style="border-bottom: 1px solid rgba(255,255,255,0.06);">
+              <td style="padding: 0.5rem;">{{ forloop.counter }}</td>
+              <td style="padding: 0.5rem;"><strong>{{ ew.hero }}</strong> (Gen {{ ew.gen }}) · <small>{{ ew.widget_type }}</small></td>
+              <td style="padding: 0.5rem;">+{{ ew.de }} ➡ <strong>+{{ ew.vers }}</strong></td>
+              <td style="padding: 0.5rem;">{{ ew.cout_widgets }} widgets {% if ew.spec_dispo > 0 %}<small>({{ ew.spec_dispo }} nom.)</small>{% endif %}</td>
+              <td style="padding: 0.5rem;"><small>{{ ew.debloque }}</small></td>
+              <td style="padding: 0.5rem; color: #a78bfa;">+{{ ew.pts_kvk_j5|intcomma }} pts</td>
+              <td style="padding: 0.5rem;">
+                {% if ew.faisable %}
+                  <span style="color: #34d399; font-weight: 600;">✅ Prêt (Garder KvK J5)</span>
+                {% else %}
+                  <span style="opacity: 0.75;">⏳ Manque {{ ew.manque }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p><small>Aucune arme exclusive à monter pour vos héros Mythiques actifs.</small></p>
+  {% endif %}
+</section>
+
 
 </div>
 <script>

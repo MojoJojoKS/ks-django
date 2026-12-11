@@ -1362,6 +1362,9 @@ def heros_academy(request):
                 hero_obj.eclats_specifiques = max(
                     0, int(request.POST.get("eclats_specifiques") or 0)
                 )
+                hero_obj.widgets_specifiques = max(
+                    0, int(request.POST.get("widgets_specifiques") or 0)
+                )
                 hero_obj.save()
 
                 InventaireItem.objects.update_or_create(
@@ -1609,6 +1612,7 @@ def troupes_academy(request):
             for nom_it, champ in (
                 ("Accélérateurs Entraînement (min)", "accel_entrainement"),
                 ("Accélérateurs Universels (min)", "accel_universel"),
+                ("Coffres Widgets Arme Exclusive", "widgets_generiques"),
             ):
                 val_s = max(0, int(request.POST.get(champ) or 0))
                 InventaireItem.objects.update_or_create(
@@ -1652,6 +1656,47 @@ def troupes_academy(request):
                 f"🗡️ Équipements principaux basculés en mode {mode_cible} sur : {' · '.join(noms_equipes)} !",
             )
             return redirect(request.get_full_path())
+
+        elif action == "valider_etape_widget":
+            hid = request.POST.get("hero_id")
+            vers_lvl = max(1, min(10, int(request.POST.get("vers_lvl") or 1)))
+            cout_w = max(0, int(request.POST.get("cout_widgets") or 0))
+            hero_obj = HeroJoueur.objects.filter(joueur=request.user, id=hid).first()
+            inv_w_gen = request.user.inventaire_items.filter(
+                item="Coffres Widgets Arme Exclusive"
+            ).first()
+
+            if hero_obj:
+                spec_dispo = hero_obj.widgets_specifiques
+                gen_dispo = inv_w_gen.stock_actuel if inv_w_gen else 0
+
+                if spec_dispo + gen_dispo >= cout_w:
+                    spec_pris = min(cout_w, spec_dispo)
+                    gen_pris = cout_w - spec_pris
+
+                    hero_obj.equipement_exclusif = vers_lvl
+                    hero_obj.widgets_specifiques = max(0, spec_dispo - spec_pris)
+                    hero_obj.save(update_fields=["equipement_exclusif", "widgets_specifiques"])
+
+                    InventaireItem.objects.update_or_create(
+                        joueur=request.user,
+                        item=f"Widgets — {hero_obj.nom}",
+                        defaults={
+                            "categorie": "Héros",
+                            "stock_actuel": hero_obj.widgets_specifiques,
+                        },
+                    )
+                    if inv_w_gen and gen_pris > 0:
+                        inv_w_gen.stock_actuel = max(0, gen_dispo - gen_pris)
+                        inv_w_gen.save(update_fields=["stock_actuel"])
+
+                    messages.success(
+                        request,
+                        f"🗡️ Arme exclusive de {hero_obj.nom} passée à +{vers_lvl} ({spec_pris} nominatifs + {gen_pris} coffres) !",
+                    )
+                else:
+                    messages.error(request, "❌ Stock de Widgets insuffisant.")
+            return redirect(f"{request.path}?sel={hid}")
 
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1

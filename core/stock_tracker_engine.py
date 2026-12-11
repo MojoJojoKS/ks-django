@@ -46,6 +46,7 @@ RESSOURCES_STRATEGIQUES_KVK = {
     "Fils Dorés (Gilded Threads)": {"seuil_kvk": 1500, "jour_kvk": "J5", "unite": ""},
     "Forgehammer (Marteau de Forge)": {"seuil_kvk": 75, "jour_kvk": "J5", "unite": ""},
     "Charm Design (Plan de Charme)": {"seuil_kvk": 60, "jour_kvk": "J1", "unite": ""},
+    "Coffres Widgets Arme Exclusive": {"seuil_kvk": 15, "jour_kvk": "J5", "unite": ""},
 }
 
 
