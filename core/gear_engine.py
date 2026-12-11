@@ -908,3 +908,112 @@ def synthetiser_besoins_futurs(
     }
 
     return {"total_requis": req, "manque_a_farmer": manque_net}
+
+from core.kvk_engine import OLANDER_ORATION_PALIERS
+
+# Barème officiel des points KvK pour les équipements & charmes
+PTS_KVK_GOV_GEAR_PAR_PALIER = 45_000     # ~1 250 pts de score × 36 pts au Jour 5
+PTS_KVK_CHARME_PAR_NIVEAU = {
+    1: 12_000, 2: 20_000, 3: 32_000, 4: 48_000, 5: 70_000,
+    6: 95_000, 7: 125_000, 8: 160_000, 9: 200_000, 10: 250_000,
+    11: 310_000, 12: 380_000, 13: 460_000, 14: 550_000, 15: 650_000, 16: 760_000,
+}
+
+def analyser_timing_kvk_equipements(
+    gov_faisables: list[dict],
+    charmes_faisables: list[dict],
+    hero_faisables: list[dict],
+    jours_avant_kvk_j1: int = 10,
+    olander_oration_lvl: int = 0,
+) -> dict:
+    """
+    Sépare les améliorations faisables entre :
+    - 'hors_kvk_immediat' : Améliorations à 0 pt KvK (EXP Hero Gear) & échanges hebdomadaires 100%
+    - 'reserve_kvk'       : Améliorations à garder pour le KvK (Charmes J1, Mithril J4, Gov Gear & Hammers J5)
+    et calcule le total des points KvK sécurisés.
+    """
+    oration = OLANDER_ORATION_PALIERS.get(
+        max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0]
+    )
+    mult_olander = 1.0 + (oration["bonus_pct"] / 100.0)
+
+    hors_kvk_immediat = []
+    reserve_kvk = []
+
+    pts_j1_charmes = 0
+    pts_j4_mithril = 0
+    pts_j5_gov_et_hammers = 0
+
+    # 1. Hero Gear : sépare l'EXP pur (0 pt KvK -> Hors-KvK) des Hammers & Mithril (KvK J4/J5)
+    for step in hero_faisables:
+        op = step.get("type_op")
+        if op == "xp":
+            hors_kvk_immediat.append(
+                {
+                    "categorie": "🔨 Hero Gear (EXP)",
+                    "action": step["action"],
+                    "gain": step["gain_stat"],
+                    "conseil": "✅ Dépenser maintenant (0 pt en KvK)",
+                }
+            )
+        elif op == "forge":
+            pts = int(round(step.get("hammers_req", 0) * 4000 * mult_olander))
+            pts_j5_gov_et_hammers += pts
+            reserve_kvk.append(
+                {
+                    "jour": "KvK Jour 5",
+                    "action": step["action"],
+                    "cout": step["cout_str"],
+                    "pts_kvk": pts,
+                }
+            )
+        elif op in ("imbuement", "ascension_rouge"):
+            pts = int(round(step.get("mithril_req", 0) * 140_000 * mult_olander))
+            pts_j4_mithril += pts
+            reserve_kvk.append(
+                {
+                    "jour": "KvK Jour 4",
+                    "action": step["action"],
+                    "cout": step["cout_str"],
+                    "pts_kvk": pts,
+                }
+            )
+
+    # 2. Charmes Gouverneur -> KvK Jour 1 (70 pts / pt de charme)
+    for step in charmes_faisables:
+        lvl = int(step.get("vers_lvl", 1))
+        pts = int(round(PTS_KVK_CHARME_PAR_NIVEAU.get(lvl, 40_000) * mult_olander))
+        pts_j1_charmes += pts
+        reserve_kvk.append(
+            {
+                "jour": "KvK Jour 1",
+                "action": step["action"],
+                "cout": step["cout_str"],
+                "pts_kvk": pts,
+            }
+        )
+
+    # 3. Gov Gear -> KvK Jour 5 (36 pts / pt de score)
+    for step in gov_faisables:
+        pts = int(round(PTS_KVK_GOV_GEAR_PAR_PALIER * mult_olander))
+        pts_j5_gov_et_hammers += pts
+        reserve_kvk.append(
+            {
+                "jour": "KvK Jour 5",
+                "action": step["action"],
+                "cout": step["cout_str"],
+                "pts_kvk": pts,
+            }
+        )
+
+    return {
+        "jours_avant_kvk_j1": jours_avant_kvk_j1,
+        "hors_kvk_immediat": hors_kvk_immediat[:8],
+        "reserve_kvk": reserve_kvk[:12],
+        "pts_j1_charmes": pts_j1_charmes,
+        "pts_j4_mithril": pts_j4_mithril,
+        "pts_j5_gov_et_hammers": pts_j5_gov_et_hammers,
+        "total_pts_kvk": pts_j1_charmes + pts_j4_mithril + pts_j5_gov_et_hammers,
+        "olander_bonus_pct": oration["bonus_pct"],
+    }
+

@@ -62,8 +62,8 @@ def dashboard_gear(request):
             ("Casque", "Infanterie"),
             ("Plastron", "Infanterie"),
             ("Anneau", "Cavalerie"),
-            ("Montre", "Cavalerie"),
-            ("Pantalon", "Archers"),
+            ("Amulette", "Cavalerie"),
+            ("Gants", "Archers"),
             ("Bottes", "Archers"),
         ]
         PieceGovGear.objects.bulk_create(
@@ -79,8 +79,8 @@ def dashboard_gear(request):
             ("Casque", "Infanterie"),
             ("Plastron", "Infanterie"),
             ("Anneau", "Cavalerie"),
-            ("Montre", "Cavalerie"),
-            ("Pantalon", "Archers"),
+            ("Amulette", "Cavalerie"),
+            ("Gants", "Archers"),
             ("Bottes", "Archers"),
         ]
         CharmeGovGear.objects.bulk_create(
@@ -241,6 +241,32 @@ def dashboard_gear(request):
         age_serveur=age_srv,
     )
 
+    from core.gear_engine import analyser_timing_kvk_equipements
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
+    jours_avant_kvk_j1 = max(0, info_kvk["jours"] - 3)
+
+    olander_obj = (
+        request.user.experts.filter(expert_id="olander", debloque=True).first()
+        if hasattr(request.user, "experts")
+        else None
+    )
+    olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
+
+    gov_faisables_list = [r for r in roadmap_gov if r["faisable"]]
+    charmes_faisables_list = [r for r in roadmap_charmes if r["faisable"]]
+    hero_faisables_list = [r for r in roadmap_hero if r["faisable"]]
+
+    timing_kvk_gear = analyser_timing_kvk_equipements(
+        gov_faisables=gov_faisables_list,
+        charmes_faisables=charmes_faisables_list,
+        hero_faisables=hero_faisables_list,
+        jours_avant_kvk_j1=jours_avant_kvk_j1,
+        olander_oration_lvl=olander_lvl,
+    )
+
     return render(
         request,
         "gear/dashboard.html",
@@ -272,6 +298,7 @@ def dashboard_gear(request):
             },
             "soldes_monnaies": soldes_monnaies,
             "priorites_boutiques": priorites_boutiques,
+            "timing_kvk_gear": timing_kvk_gear,
         },
     )
 
@@ -348,7 +375,7 @@ def appliquer_etape_gov_gear(request):
     )
     faisables = [r for r in roadmap if r["faisable"]]
     if faisables:
-        prem = faisables
+        prem = faisables[0]
         PieceGovGear.objects.filter(joueur=request.user, piece=prem["piece"]).update(
             palier_actuel=prem["vers_label"]
         )

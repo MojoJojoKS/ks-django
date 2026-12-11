@@ -248,6 +248,55 @@
             </div>
 
                         <!-- Global Recap -->
+            {% with pka=bilan.plan_kvk_acad %}
+<section class="card" style="margin: 1.25rem 0; border-left: 4px solid #8b5cf6;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.9rem;">
+    <div>
+      <h2 style="margin: 0;">🔬 Plan Académie : File Hors-KvK vs Rush KvK Jour 2 (dans {{ pka.jours_avant_kvk_j2 }} j.)</h2>
+      <small style="opacity: 0.85;">
+        Lancez les recherches courtes en <strong>file naturelle (0 speedup)</strong> dès maintenant, et sanctuarisez les recherches longues pour le <strong>Jour 2 du KvK</strong> (+Ministre de la Science).
+      </small>
+    </div>
+
+    <div style="text-align: right;">
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-size: 0.85rem; font-weight: 600;">
+        ⚡ Stock Speedups J2 : {{ pka.jours_accel_dispo }} j. (~{{ pka.pts_kvk_stock_accel|intcomma }} pts KvK)
+      </span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;">
+    <!-- COLONNE 1 : HORS-KVK -->
+    <div style="padding: 0.85rem; border-radius: 8px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25);">
+      <h3 style="margin-top: 0; color: #34d399;">🌱 File Hors-KvK (Lancer maintenant · 0 Speedup)</h3>
+      {% for st in pka.file_hors_kvk %}
+        <div style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.86rem;">
+          <strong>{{ st.nom }}</strong> (Lv. {{ st.step }}) {% if st.badge %}<small>[{{ st.badge }}]</small>{% endif %}<br>
+          <small style="opacity: 0.8;">⏱️ {{ st.duree_str }} · <span style="color: #34d399;">{{ st.conseil_timing }}</span></small>
+        </div>
+      {% empty %}
+        <p><small>Toutes vos recherches prioritaires restantes dépassent 36h : gardez vos speedups pour le KvK J2.</small></p>
+      {% endfor %}
+    </div>
+
+    <!-- COLONNE 2 : KVK JOUR 2 -->
+    <div style="padding: 0.85rem; border-radius: 8px; background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.25);">
+      <h3 style="margin-top: 0; color: #c4b5fd;">👑 File KvK Jour 2 (Speedups + Ministre Science)</h3>
+      {% for st in pka.file_kvk_j2 %}
+        <div style="padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.86rem;">
+          <strong>{{ st.nom }}</strong> (Lv. {{ st.step }}) {% if st.badge %}<small>[{{ st.badge }}]</small>{% endif %}<br>
+          <small style="opacity: 0.8;">
+            ⏱️ {{ st.duree_str }} · <span style="color: #a78bfa;">+{{ st.pts_kvk_j2|intcomma }} pts</span> · {{ st.conseil_timing }}
+          </small>
+        </div>
+      {% empty %}
+        <p><small>Aucune recherche longue en attente dans les arbres sélectionnés.</small></p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endwith %}
+
             <div class="space-y-4">
                 <h2 class="text-lg font-extrabold text-white">Global Recap</h2>
 

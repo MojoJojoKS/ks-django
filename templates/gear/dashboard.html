@@ -17,6 +17,56 @@
         </div>
     </div>
 
+    {% if timing_kvk_gear %}
+<section class="card" style="margin: 1rem 0 1.5rem 0; border-left: 4px solid #8b5cf6;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+    <div>
+      <h2 style="margin: 0;">⏳ Timing Stratégique : Hors-KvK vs Réserves KvK (dans {{ timing_kvk_gear.jours_avant_kvk_j1 }} j.)</h2>
+      <small style="opacity: 0.85;">
+        Dépensez votre <strong>EXP Hero Gear</strong> dès maintenant (0 pt KvK) et faites vos <strong>échanges hebdomadaires 100%</strong> avant dimanche soir.
+      </small>
+    </div>
+
+    <div style="text-align: right;">
+      <span style="padding: 0.35rem 0.8rem; border-radius: 6px; background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-size: 0.85rem; font-weight: 600;">
+        🏆 Score KvK sécurisé en sac : ~{{ timing_kvk_gear.total_pts_kvk|intcomma }} pts
+      </span><br>
+      <small style="opacity: 0.75;">J1 Charmes : {{ timing_kvk_gear.pts_j1_charmes|intcomma }} · J4 Mithril : {{ timing_kvk_gear.pts_j4_mithril|intcomma }} · J5 Gov/Hammers : {{ timing_kvk_gear.pts_j5_gov_et_hammers|intcomma }}</small>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;">
+    <!-- COLONNE 1 : À DÉPENSER MAINTENANT (HORS-KVK) -->
+    <div style="padding: 0.8rem; border-radius: 8px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25);">
+      <h3 style="margin-top: 0; color: #34d399; font-size: 0.98rem;">✅ Autorisé Hors-KvK (Lancer maintenant)</h3>
+      {% for h in timing_kvk_gear.hors_kvk_immediat %}
+        <div style="padding: 0.45rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.84rem;">
+          <strong>{{ h.action }}</strong><br>
+          <small style="color: #34d399;">{{ h.gain }} · {{ h.conseil }}</small>
+        </div>
+      {% empty %}
+        <p style="margin: 0;"><small>Aucune dépense d'EXP en attente. Pensez simplement à valider vos <strong>échanges hebdomadaires 100%</strong> à l'Atelier.</small></p>
+      {% endfor %}
+    </div>
+
+    <!-- COLONNE 2 : À VERROUILLER POUR LE KVK -->
+    <div style="padding: 0.8rem; border-radius: 8px; background: rgba(245, 158, 11, 0.06); border: 1px solid rgba(245, 158, 11, 0.25);">
+      <h3 style="margin-top: 0; color: #fbbf24; font-size: 0.98rem;">🔒 À Sanctuariser pour le KvK (J1 / J4 / J5)</h3>
+      {% for r in timing_kvk_gear.reserve_kvk %}
+        <div style="padding: 0.45rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.84rem;">
+          <span style="padding: 1px 6px; border-radius: 4px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; font-size: 0.74rem; font-weight: 600;">{{ r.jour }}</span>
+          <strong>{{ r.action }}</strong><br>
+          <small style="opacity: 0.8;">{{ r.cout }} · <span style="color: #a78bfa;">+{{ r.pts_kvk|intcomma }} pts</span></small>
+        </div>
+      {% empty %}
+        <p style="margin: 0;"><small>Aucune amélioration KvK prête en sac pour le moment.</small></p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+
     {% if messages %}
         <div class="space-y-2">
             {% for message in messages %}

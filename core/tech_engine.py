@@ -545,6 +545,71 @@ ARBRES_TECH_DATA = (
 
 TECH_MAP = {t[0]: t for t in ARBRES_TECH_DATA}
 
+from core.kvk_engine import OLANDER_ORATION_PALIERS
+
+def planifier_recherches_hors_kvk_vs_kvk(
+    candidats_tries: list[dict],
+    budget_accel_secondes: int = 0,
+    jours_avant_kvk_j2: int = 12,
+    olander_oration_lvl: int = 0,
+) -> dict:
+    """
+    Sépare les prochaines technologies débloquées en deux files stratégiques :
+    - 'file_hors_kvk' : Recherches courtes (<= 36h réelles) ou bonus de vitesse à lancer
+      en continu en file naturelle d'ici le prochain KvK (0 speedup dépensé).
+    - 'file_kvk_j2'   : Recherches longues (> 36h réelles) à garder pour le Jour 2 du KvK
+      avec Ministre de la Science + Speedups Recherche (30 pts/min).
+    """
+    file_hors_kvk = []
+    file_kvk_j2 = []
+
+    secondes_naturelles_dispo = max(0, int(jours_avant_kvk_j2)) * 86400
+    cumul_sec_hors_kvk = 0
+    cumul_sec_kvk = 0
+
+    oration = OLANDER_ORATION_PALIERS.get(
+        max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0]
+    )
+    mult_olander = 1.0 + (oration["bonus_pct"] / 100.0)
+
+    for step in candidats_tries:
+        sec_red = int(step.get("sec_reduite") or 0)
+        badge = str(step.get("badge") or "")
+        est_vitesse = badge in ("RESEARCH SPEED", "BUILD SPEED", "TRAIN SPEED")
+
+        # Critère Hors-KvK : <= 36h (129 600s) ou bonus de vitesse <= 48h (172 800s)
+        est_courte = (sec_red <= 129_600) or (est_vitesse and sec_red <= 172_800)
+
+        item = dict(step)
+        if est_courte and (cumul_sec_hors_kvk + sec_red <= max(secondes_naturelles_dispo, 172_800)):
+            cumul_sec_hors_kvk += sec_red
+            item["conseil_timing"] = "✅ Lancer en file naturelle (0 speedup)"
+            file_hors_kvk.append(item)
+        else:
+            cumul_sec_kvk += sec_red
+            finançable_j2 = budget_accel_secondes >= cumul_sec_kvk
+            pts_kvk = int(round((sec_red / 60.0) * 30 * mult_olander))
+            item["finançable_j2"] = finançable_j2
+            item["pts_kvk_j2"] = pts_kvk
+            item["conseil_timing"] = (
+                "👑 Garder pour KvK J2 (+Ministre Science)"
+                if finançable_j2
+                else "⏳ Manque speedups pour J2"
+            )
+            file_kvk_j2.append(item)
+
+    minutes_accel_totales = max(0, int(budget_accel_secondes)) // 60
+    pts_kvk_stock_accel = int(round(minutes_accel_totales * 30 * mult_olander))
+
+    return {
+        "jours_avant_kvk_j2": jours_avant_kvk_j2,
+        "file_hors_kvk": file_hors_kvk[:6],
+        "file_kvk_j2": file_kvk_j2[:8],
+        "jours_accel_dispo": round(minutes_accel_totales / 1440, 1),
+        "pts_kvk_stock_accel": pts_kvk_stock_accel,
+        "olander_bonus_pct": oration["bonus_pct"],
+    }
+
 
 def formater_duree(secondes: int) -> str:
     sec = max(0, int(secondes))
@@ -650,6 +715,8 @@ def construire_optimiseur_academie(
     budget_accel_secondes: int = 0,
     limiter_par_ressources: bool = False,
     stocks_ressources: dict[str, int] | None = None,
+    jours_avant_kvk_j2: int = 12,
+    olander_oration_lvl: int = 0,
 ) -> dict:
     """Calcule l'ordre optimal des recherches, le récapitulatif global et les 3 arbres détaillés."""
     cibles = set(arbres_cibles or ["GROWTH", "ECONOMY", "BATTLE"])
@@ -866,6 +933,14 @@ def construire_optimiseur_academie(
 
     proch_g = suggestions[0] if suggestions else None
 
+    plan_kvk_acad = planifier_recherches_hors_kvk_vs_kvk(
+        candidats_tries=candidats_optimaux,
+        budget_accel_secondes=budget_accel_secondes,
+        jours_avant_kvk_j2=jours_avant_kvk_j2,
+        olander_oration_lvl=olander_oration_lvl,
+    )
+
+
     return {
         "suggestions": suggestions,
         "global": {
@@ -882,4 +957,5 @@ def construire_optimiseur_academie(
             else "Toutes les recherches cibles terminées",
         },
         "arbres": recap_arbres,
+        "plan_kvk_acad": plan_kvk_acad,
     }

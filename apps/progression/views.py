@@ -1713,6 +1713,7 @@ def troupes_academy(request):
     stocks = {
         "accel_entrainement": inv_map.get("Accélérateurs Entraînement (min)", 0),
         "accel_universel": inv_map.get("Accélérateurs Universels (min)", 0),
+        "widgets_generiques": inv_map.get("Widgets Generiques", 0),
     }
 
     try:
@@ -2395,6 +2396,23 @@ def recherches_academy(request):
         "iron": inv_map.get("Fer (Iron)", 0),
     }
 
+    from apps.alliance.models import ConfigurationServeur
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
+    jours_avant_kvk_j2 = max(0, info_kvk["jours"] - 2)
+
+    olander_obj = (
+        request.user.experts.filter(expert_id="olander", debloque=True).first()
+        if hasattr(request.user, "experts")
+        else None
+    )
+    olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
+
     bilan = construire_optimiseur_academie(
         niveaux_actuels=etat.niveaux_tech_json or {},
         niveau_academie=etat.niveau_academie,
@@ -2407,6 +2425,8 @@ def recherches_academy(request):
         budget_accel_secondes=total_acc_min * 60,
         limiter_par_ressources=etat.limiter_par_ressources,
         stocks_ressources=stocks_ressources,
+        jours_avant_kvk_j2=jours_avant_kvk_j2,
+        olander_oration_lvl=olander_lvl,
     )
 
     return render(
