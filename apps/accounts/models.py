@@ -54,6 +54,16 @@ class MembreAlliance(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(default=False)
     date_creation = models.DateTimeField(auto_now_add=True)
 
+    deux_files_construction = models.BooleanField(
+        default=False,
+        verbose_name="2e File de Construction active",
+    )
+    
+    bonus_vitesse_construction = models.FloatField(
+        default=120.0,
+        verbose_name="Bonus Vitesse Construction (%)",
+    )
+
     mightpulse_api_key = models.CharField(
         max_length=120,
         blank=True,

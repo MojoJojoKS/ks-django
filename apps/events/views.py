@@ -1182,6 +1182,39 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         },
     ]
 
+    from apps.accounts.models import HistoriqueStockRessource, InventaireItem
+    from core.stock_tracker_engine import analyser_flux_et_budget_libre
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    info_kvk = detecter_jours_avant_kvk_j4(
+        age_serveur=age_srv, decalage_cycle=decalage_cycle
+    )
+    jours_avant_kvk_j1 = max(0, info_kvk["jours"] - 3)
+
+    budget_hors_kvk = []
+    # Affiche le garde-fou uniquement les jours hors KvK Prep
+    if kvk_ev_sel is None:
+        bilan_flux = analyser_flux_et_budget_libre(
+            inventaire_qs=InventaireItem.objects.filter(joueur=user),
+            historique_qs=HistoriqueStockRessource.objects.filter(joueur=user),
+            jours_avant_prochain_kvk=jours_avant_kvk_j1,
+        )
+        # Filtre les ressources pertinentes pour l'événement du jour (Officer Project, SG, etc.)
+        titre_jour_low = current_event["title"].lower()
+        for r in bilan_flux:
+            nom_low = r["item"].lower()
+            if "officer" in titre_jour_low:
+                pertinent = any(
+                    k in nom_low
+                    for k in ("éclat", "forgehammer", "mithril", "vision", "fils", "charme", "entraînement")
+                )
+            else:
+                pertinent = True
+
+            if pertinent:
+                budget_hors_kvk.append(r)
+
     return {
         "kingdom": kingdom_num,
         "selected_idx": selected_idx,
@@ -1189,7 +1222,10 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         "current_event": current_event,
         "instructions": instructions,
         "priority_resources": priority_resources,
+        "budget_hors_kvk": budget_hors_kvk,
+        "jours_avant_kvk_j1": jours_avant_kvk_j1,
     }
+
 
 
 @login_required

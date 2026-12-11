@@ -12,9 +12,11 @@ class BatimentJoueur(models.Model):
     nom = models.CharField(max_length=100)
     niveau_actuel = models.PositiveIntegerField(default=25)
     niveau_truegold = models.PositiveIntegerField(default=0)
+    sous_palier_tg = models.PositiveIntegerField(default=0)  # 0 à 4 (5 sous-paliers par niveau TG)
 
     class Meta:
         unique_together = ("joueur", "nom")
+
 
 
 class TroupeJoueur(models.Model):

@@ -87,6 +87,149 @@
             <div class="text-[11px] text-slate-400">{{ stocks.accel_const|intcomma }} minutes</div>
         </div>
     </div>
+    {% with kvk1=bilan.simu_kvk_j1 %}
+<section class="card" style="margin: 1.25rem 0; border-left: 4px solid #f59e0b;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+    <div>
+      <h2 style="margin: 0;">👑 Simulateur Budget KvK — Jour 1 (Construction & Truegold)</h2>
+      <small style="opacity: 0.85;">
+        Projection de dépense immédiate au Jour 1 (2 000 pts/TG · 30 000 pts/TTG · 30 pts/min d'accélération
+        {% if kvk1.olander_bonus_pct %}· <strong>+{{ kvk1.olander_bonus_pct }}% Olander</strong>{% endif %}).
+      </small>
+    </div>
+
+    <div style="text-align: right;">
+      <strong style="font-size: 1.25rem; color: {% if kvk1.coffre_atteint %}#34d399{% else %}#fbbf24{% endif %};">
+        {{ kvk1.pts_kvk_j1|intcomma }} / {{ kvk1.objectif_j1|intcomma }} pts ({{ kvk1.pct_objectif }}%)
+      </strong><br>
+      <small>{% if kvk1.coffre_atteint %}✅ Coffre maximal J1 atteint !{% else %}⏳ Complétez avec Governor Charms (70 pts/pt) & Intel{% endif %}</small>
+    </div>
+  </div>
+
+  <!-- PARAMÈTRES DE CHANTIER (VITESSE, MINISTRE, 2E FILE) -->
+  <form method="post" style="display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-bottom: 0.9rem; padding: 0.6rem 0.85rem; border-radius: 6px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_chantier_config">
+
+    <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem;">
+        <span>⚡ Bonus Vitesse Construction (%) :</span>
+        <input type="number" name="vit_const" value="{{ vitesse_const|floatformat:0 }}" min="0" max="600" step="5" style="width: 75px; padding: 0.25rem 0.45rem;">
+    </label>
+
+    <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer;">
+        <input type="hidden" name="files2" value="0">
+        <input type="checkbox" name="files2" value="1" {% if deux_files_construction %}checked{% endif %} onchange="this.form.submit()">
+        <span>🏗️ 2e File de Construction active</span>
+    </label>
+
+    <button type="submit" style="padding: 0.35rem 0.8rem; border-radius: 6px; border: 1px solid rgba(59, 130, 246, 0.5); background: rgba(37, 99, 235, 0.25); color: #93c5fd; font-size: 0.85rem; font-weight: 600; cursor: pointer;">
+        💾 Sauvegarder
+    </button>
+  </form>
+
+
+
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+    <div>
+      <h2 style="margin: 0;">👑 Simulateur Budget KvK — Jour 1 (Construction & Truegold)</h2>
+      <small style="opacity: 0.85;">
+        Projection de dépense immédiate au Jour 1 (2 000 pts/TG · 30 000 pts/TTG · 30 pts/min d'accélération
+        {% if kvk1.olander_bonus_pct %}· <strong>+{{ kvk1.olander_bonus_pct }}% Olander</strong>{% endif %}).
+      </small>
+    </div>
+
+    <div style="text-align: right;">
+      <strong style="font-size: 1.25rem; color: {% if kvk1.coffre_atteint %}#34d399{% else %}#fbbf24{% endif %};">
+        {{ kvk1.pts_kvk_j1|intcomma }} / {{ kvk1.objectif_j1|intcomma }} pts ({{ kvk1.pct_objectif }}%)
+      </strong><br>
+      <small>{% if kvk1.coffre_atteint %}✅ Coffre maximal J1 atteint !{% else %}⏳ Complétez avec Governor Charms (70 pts/pt) & Intel{% endif %}</small>
+    </div>
+  </div>
+
+  {% with hk=bilan.plan_hors_kvk %}
+<section class="card" style="margin: 1.25rem 0; border-left: 4px solid #10b981;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.8rem;">
+    <div>
+      <h2 style="margin: 0;">🛠️ Plan d'Action Hors-KvK (Prochain KvK dans {{ hk.jours_avant_kvk }} j.)</h2>
+      <small style="opacity: 0.85;">
+        Ce que vous pouvez lancer <strong>dès maintenant</strong> sans compromettre vos réserves KvK Jour 1
+        ({{ hk.reserve_kvk_tg }} TG + {{ hk.reserve_kvk_acc_jours }} j. d'accélérateurs sanctuarisés).
+      </small>
+    </div>
+
+    <div style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(16, 185, 129, 0.16); color: #34d399; font-size: 0.85rem; font-weight: 600;">
+        Budget libre TG : {{ hk.budget_libre_tg|intcomma }} TG
+      </span>
+      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(59, 130, 246, 0.16); color: #93c5fd; font-size: 0.85rem; font-weight: 600;">
+        Budget libre Accél. : {{ hk.budget_libre_acc_jours }} j.
+      </span>
+    </div>
+  </div>
+
+  {% if hk.actions_autorisees %}
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.75rem;">
+      {% for act in hk.actions_autorisees %}
+        <div style="padding: 0.65rem 0.85rem; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);">
+            <span style="font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; background: rgba(59, 130, 246, 0.2); color: #93c5fd; font-weight: 600;">
+                {{ act.file }}
+            </span><br>
+            <strong style="display: inline-block; margin-top: 4px;">{{ act.batiment }}</strong><br>
+            <span style="font-size: 0.88rem;">{{ act.action }}</span><br>
+            <small style="color: #fbbf24;">{{ act.cout }}</small><br>
+            <small style="color: #34d399;">{{ act.conseil }}</small>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p style="margin: 0; font-size: 0.88rem; color: #fbbf24;">
+      🔒 <strong>Mode Épargne strict :</strong> Votre stock actuel de Truegold est juste suffisant pour sécuriser le Jour 1 du KvK. Ne lancez aucun palier Truegold avant le KvK (contentez-vous des files de recherche et du Creuset quotidien).
+    </p>
+  {% endif %}
+</section>
+{% endwith %}
+
+
+  <!-- BARRE DE PROGRESSION VERS LE COFFRE J1 -->
+  <div style="width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 0.9rem;">
+    <div style="width: {{ kvk1.pct_barre }}%; height: 100%; background: {% if kvk1.coffre_atteint %}#10b981{% else %}#f59e0b{% endif %};"></div>
+  </div>
+
+  <!-- 3 INDICATEURS CLÉS -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem;">
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">Sous-paliers TG finançables</small><br>
+      <strong style="font-size: 1.15rem; color: #60a5fa;">{{ kvk1.sous_paliers_financables }} sous-palier(s)</strong><br>
+      <small>{% if bilan.tc_niv < 30 %}Débloqué dès que le Centre-Ville atteint Niv. 30{% else %}Dans l'ordre optimal de votre roadmap{% endif %}</small>
+    </div>
+
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">Consommation Truegold prévue</small><br>
+      <strong style="font-size: 1.15rem; color: #fbbf24;">{{ kvk1.tg_depense|intcomma }} TG{% if kvk1.ttg_depense > 0 %} + {{ kvk1.ttg_depense }} TTG{% endif %}</strong><br>
+      <small>Reliquat en sac après J1 : {{ kvk1.tg_restant|intcomma }} TG</small>
+    </div>
+
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">Accélérateurs Construction J1</small><br>
+      <strong style="font-size: 1.15rem;">{{ kvk1.acc_jours_total }} jours</strong><br>
+      <small>Activez Ministre Intérieur (+50%) + Aide d'Alliance</small>
+    </div>
+      <label style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; cursor: pointer;">
+    <input type="hidden" name="files2" value="0">
+    <input type="checkbox" name="files2" value="1" {% if deux_files_construction %}checked{% endif %} onchange="this.form.submit()">
+    <span>🏗️ 2e File de Construction active</span>
+  </label>
+
+  </div>
+
+  {% if kvk1.etapes_validees %}
+    <div style="margin-top: 0.75rem; font-size: 0.84rem; opacity: 0.9;">
+      <strong>🎯 Paliers validés avec ce budget :</strong> {{ kvk1.etapes_validees|join:" ➡️ " }}
+    </div>
+  {% endif %}
+</section>
+{% endwith %}
+
   {% if bilan.plan_pre30 and not bilan.plan_pre30.est_tc30 %}
   <div class="p-4 rounded-xl bg-slate-900 border border-amber-500/50 space-y-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -175,63 +318,83 @@
             <span class="text-xs text-amber-400 font-bold">💡 Activez Ministre de l'Intérieur + Aide d'Alliance avant chaque lancement</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            {% for b in bilan.fiches %}
-            <div class="p-3.5 rounded-xl bg-slate-950 border {% if b.est_bloqueur_tc %}border-rose-500/70{% elif 'S-Tier' in b.tier_guide %}border-amber-500/40{% else %}border-slate-800{% endif %} space-y-2">
-  <div class="flex flex-wrap items-center justify-between gap-1 text-[10px]">
-    <span class="px-2 py-0.5 rounded font-bold {% if 'S-Tier' in b.tier_guide %}bg-amber-950 text-amber-300 border border-amber-700/60{% elif 'A-Tier' in b.tier_guide %}bg-sky-950 text-sky-300 border border-sky-800/60{% else %}bg-slate-800 text-slate-300{% endif %}">
-      {{ b.tier_guide }}
-    </span>
-    <div class="flex items-center gap-1">
-      {% if b.est_bloqueur_tc %}
-        <span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-700 font-bold">🔥 Bloqueur TC</span>
-      {% endif %}
-      {% if b.est_phase_tg and b.tg > 0 %}
-        <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold">TG {{ b.tg }}</span>
-      {% endif %}
-    </div>
-  </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1rem; margin-top: 1rem;">
+  {% for b in bilan.fiches %}
+    <div style="
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid {% if b.est_bloqueur_tc %}rgba(239, 68, 68, 0.55){% elif b.est_phase_tg and b.tg > 0 %}rgba(245, 158, 11, 0.45){% else %}rgba(255, 255, 255, 0.12){% endif %};
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    ">
+      <div>
+        <!-- EN-TÊTE : TIER À GAUCHE + INDICATEUR DE NIVEAU À DROITE -->
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem;">
+          <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
+            <span style="font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: rgba(59, 130, 246, 0.18); color: #93c5fd; font-weight: 600;">
+              {{ b.tier_guide }}
+            </span>
+            {% if b.est_bloqueur_tc %}
+              <span style="font-size: 0.72rem; padding: 2px 7px; border-radius: 4px; background: rgba(239, 68, 68, 0.22); color: #fca5a5; font-weight: 600;">
+                🔥 Bloqueur TC
+              </span>
+            {% endif %}
+          </div>
 
-  <div class="font-bold text-sm text-slate-100">{{ b.nom }}</div>
-  <p class="text-[11px] text-slate-400 leading-snug">{{ b.conseil_guide }}</p>
-  <!-- Gardez ici vos inputs Niveau (1-30) et Palier TG (0-8) existants -->
+          <!-- BADGE INDICATION DE NIVEAU ACTUEL -->
+          {% if b.est_phase_tg and b.tg > 0 %}
+            <span style="font-size: 0.8rem; padding: 3px 9px; border-radius: 6px; background: rgba(245, 158, 11, 0.22); color: #fbbf24; font-weight: 700; white-space: nowrap;">
+              ✨ TG {{ b.tg }} {% if b.tg < 8 %}({{ b.sub_tg }}/5){% else %}MAX{% endif %}
+            </span>
+          {% else %}
+            <span style="font-size: 0.8rem; padding: 3px 9px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); color: #f8fafc; font-weight: 700; white-space: nowrap;">
+              🏰 Niv. {{ b.niveau }}{% if b.niveau == 30 %} (Prêt TG){% endif %}
+            </span>
+          {% endif %}
+        </div>
+
+        <!-- NOM & CONSEIL DU BÂTIMENT -->
+        <h3 style="margin: 0 0 0.35rem 0; font-size: 1.05rem;">{{ b.nom }}</h3>
+        <p style="margin: 0; font-size: 0.82rem; opacity: 0.8; line-height: 1.4;">{{ b.conseil_guide }}</p>
+      </div>
+
+      <div>
+        <!-- CHAMPS DE SAISIE ALIGNÉS -->
+        <div style="display: grid; grid-template-columns: {% if b.nom == 'Académie' %}1fr{% else %}repeat(3, minmax(0, 1fr)){% endif %}; gap: 0.45rem; margin: 0.85rem 0;">
+          <label style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.25rem;">
+            <span style="white-space: nowrap; opacity: 0.85;">Niveau (1–30)</span>
+            <input type="number" name="niv_{{ b.id }}" value="{{ b.niveau }}" min="1" max="30" style="width: 100%; box-sizing: border-box;">
+          </label>
+
+          {% if b.nom != "Académie" %}
+            <label style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; {% if b.niveau < 30 %}opacity: 0.45;{% endif %}">
+              <span style="white-space: nowrap; opacity: 0.85;">Palier TG</span>
+              <input type="number" name="tg_{{ b.id }}" value="{{ b.tg }}" min="0" max="8" style="width: 100%; box-sizing: border-box;">
+            </label>
+
+            <label style="font-size: 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; {% if b.niveau < 30 %}opacity: 0.45;{% endif %}">
+              <span style="white-space: nowrap; opacity: 0.85;">Sous-palier</span>
+              <input type="number" name="sub_tg_{{ b.id }}" value="{{ b.sub_tg }}" min="0" max="4" style="width: 100%; box-sizing: border-box;">
+            </label>
+          {% endif %}
+        </div>
+
+        <!-- PIED DE CARTE : PROCHAIN OBJECTIF & COÛT -->
+        <div style="padding-top: 0.55rem; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.84rem;">
+          <strong>{{ b.prochain_objectif }}</strong>
+          {% if b.cout_prochain_tg > 0 %}
+            <div style="margin-top: 2px; font-size: 0.78rem; color: #fbbf24;">
+              Coût sous-palier : {{ b.cout_prochain_tg|intcomma }} TG{% if b.cout_prochain_ttg > 0 %} + {{ b.cout_prochain_ttg }} TTG{% endif %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
 </div>
 
-            <div class="p-4 rounded-xl bg-[#141A27] border {% if b.tier_prio == 'S' %}border-amber-400/50{% else %}border-slate-800{% endif %} space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 font-extrabold text-[10px]">Tier {{ b.tier_prio }}</span>
-                    {% if b.est_phase_tg and b.tg > 0 %}
-                    <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold text-[10px]">TG {{ b.tg }}</span>
-                    {% endif %}
-                </div>
-
-                <div>
-                    <div class="text-sm font-extrabold text-white">{{ b.nom }}</div>
-                    <div class="text-[11px] text-slate-400 mt-0.5">{{ b.role }}</div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 pt-1">
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Niveau (1–30)</label>
-                        <input type="number" name="niv_{{ b.id }}" value="{{ b.niveau }}" min="1" max="30" class="w-full font-bold text-white">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Palier TG (0–8)</label>
-                        <input type="number" name="tg_{{ b.id }}" value="{{ b.tg }}" min="0" max="8" class="w-full font-bold text-amber-400">
-                    </div>
-                </div>
-
-                <div class="pt-2 border-t border-slate-800 text-[11px] space-y-0.5">
-                    <div class="text-slate-300 font-bold">{{ b.prochain_objectif }}</div>
-                    {% if b.cout_prochain_tg > 0 %}
-                    <div class="{% if b.couvert %}text-emerald-400{% else %}text-amber-400{% endif %} font-bold">
-                        Coût : {{ b.cout_prochain_tg|intcomma }} TG{% if b.cout_prochain_ttg > 0 %} + {{ b.cout_prochain_ttg }} TTG{% endif %}
-                    </div>
-                    {% endif %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
 
         <div class="flex justify-end">
             <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
@@ -243,51 +406,63 @@
     <!-- ======================================================================= -->
     <!-- ORDRE OPTIMAL D'AMÉLIORATION                                            -->
     <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-4">
-        <div>
-            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧭 Ordre Optimal</span>
-            <h2 class="text-lg font-bold text-white">Prochaines améliorations recommandées</h2>
-        </div>
+    <div style="overflow-x: auto;">
+  <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+    <thead>
+      <tr style="border-bottom: 1px solid rgba(255,255,255,0.12); text-align: left;">
+        <th style="padding: 0.55rem;">#</th>
+        <th style="padding: 0.55rem;">Bâtiment</th>
+        <th style="padding: 0.55rem;">Action</th>
+        <th style="padding: 0.55rem;">Coût</th>
+        <th style="padding: 0.55rem;">Durée Est.</th>
+        <th style="padding: 0.55rem;">Points KvK J1</th>
+        <th style="padding: 0.55rem;">Statut</th>
+        <th style="padding: 0.55rem;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in bilan.roadmap %}
+        <tr style="border-bottom: 1px solid rgba(255,255,255,0.06); {% if not r.est_etape_immediate %}opacity: 0.82;{% endif %}">
+          <td style="padding: 0.55rem;">{{ forloop.counter }}</td>
+          <td style="padding: 0.55rem;">
+            <strong>{{ r.batiment }}</strong> <small>(Tier {{ r.tier }})</small>
+            {% if deux_files_construction %}
+                <span style="font-size: 0.72rem; padding: 1px 6px; border-radius: 4px; background: rgba(16, 185, 129, 0.18); color: #34d399; margin-left: 4px;">
+                {{ r.file_recommandee }}
+                </span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.55rem;">{{ r.action }}</td>
+          <td style="padding: 0.55rem; color: #fbbf24;">{{ r.cout }}</td>
+          <td style="padding: 0.55rem;"><small>{{ r.duree_txt }}</small></td>
+          <td style="padding: 0.55rem;">
+            {% if r.pts_kvk > 0 %}
+              <span style="color: #a78bfa;">+{{ r.pts_kvk|intcomma }} pts</span>
+            {% else %}
+              <small style="opacity: 0.5;">—</small>
+            {% endif %}
+          </td>
+          <td style="padding: 0.55rem;">{{ r.statut }}</td>
+          <td style="padding: 0.55rem;">
+            {% if r.est_etape_immediate %}
+              <form method="post" style="margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="upgrade_batiment_step">
+                <input type="hidden" name="batiment_nom" value="{{ r.batiment }}">
+                <input type="hidden" name="cout_tg" value="{{ r.cout_tg }}">
+                <input type="hidden" name="cout_ttg" value="{{ r.cout_ttg }}">
+                <button type="submit" class="btn btn-sm">✅ Valider</button>
+              </form>
+            {% else %}
+              <small style="opacity: 0.55;">À venir</small>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
-                    <tr>
-                        <th class="py-2.5 pr-4">#</th>
-                        <th class="py-2.5 pr-4">Bâtiment</th>
-                        <th class="py-2.5 pr-4">Action</th>
-                        <th class="py-2.5 pr-4">Coût</th>
-                        <th class="py-2.5">Statut</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/60">
-                    {% for r in bilan.roadmap %}
-                    <tr>
-                        <td class="py-3 pr-4 text-slate-400 font-bold">{{ forloop.counter }}</td>
-                        <td class="py-3 pr-4 font-bold text-white">{{ r.batiment }} <span class="text-amber-400">(Tier {{ r.tier }})</span></td>
-                        <td class="py-3 pr-4 text-slate-200">{{ r.action }}</td>
-                        <td class="py-3 pr-4 font-bold text-amber-400">{{ r.cout }}</td>
-                        <td class="py-3 font-bold text-emerald-400">
-                            {{ r.statut }}
-                        <form method="post" class="inline">
-                        {% csrf_token %}
-                        <input type="hidden" name="action" value="upgrade_batiment_step">
-                        <input type="hidden" name="batiment_nom" value="{{ r.batiment }}">
-                        <input type="hidden" name="cout_tg" value="{{ r.cout_tg|default:0 }}">
-                        <input type="hidden" name="cout_ttg" value="{{ r.cout_ttg|default:0 }}">
-                        <button type="submit" style="background-color: #0284c7; color: #ffffff;"
-                                class="ml-2 px-2 py-0.5 rounded text-[10px] font-bold hover:opacity-90">
-                            ✅ Valider
-                        </button>
-                        </form>
-
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
 
 </div>
 {% endblock %}

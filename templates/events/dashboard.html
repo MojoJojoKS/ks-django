@@ -211,6 +211,32 @@
         {% endfor %}
       </div>
 
+      {% if budget_hors_kvk %}
+  <div class="card" style="margin-top: 1rem; border-left: 4px solid #f59e0b;">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem;">
+      <strong>🛡️ Garde-Fou Trésorerie Hors-KvK (Prochain KvK dans {{ jours_avant_kvk_j1 }} j.)</strong>
+      <small style="opacity: 0.85;">Ne dépensez que le <strong>Budget Libre</strong> ci-dessous pour sécuriser vos coffres KvK :</small>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.6rem;">
+      {% for b in budget_hors_kvk %}
+        <div style="padding: 0.55rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.04); font-size: 0.85rem;">
+          <strong>{{ b.item }}</strong><br>
+          <small style="opacity: 0.8;">Sac : {{ b.stock_actuel|intcomma }} · Réserve KvK : {{ b.seuil_kvk|intcomma }}</small><br>
+          {% if b.statut == "VERT" %}
+            <span style="color: #34d399; font-weight: 600;">{{ b.conseil }}</span>
+          {% elif b.statut == "ORANGE" %}
+            <span style="color: #fbbf24;">{{ b.conseil }}</span>
+          {% else %}
+            <span style="color: #f87171;">{{ b.conseil }}</span>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+
 
       <div class="strategy-note">
         <span>!</span>

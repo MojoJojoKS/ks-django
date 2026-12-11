@@ -1985,11 +1985,17 @@ def batiments_academy(request):
                     if niv_val >= 30
                     else 0
                 )
+                sub_val = (
+                    max(0, min(4, int(request.POST.get(f"sub_tg_{b.id}") or 0)))
+                    if (niv_val >= 30 and tg_val < 8)
+                    else 0
+                )
                 b.niveau_actuel = niv_val
                 b.niveau_truegold = tg_val
+                b.sous_palier_tg = sub_val
                 b.save()
             messages.success(
-                request, "✅ Niveaux des bâtiments et paliers Truegold enregistrés !"
+                request, "✅ Niveaux des bâtiments et sous-paliers Truegold enregistrés !"
             )
             return redirect(request.path)
 
@@ -2044,18 +2050,38 @@ def batiments_academy(request):
                         if inv_ttg and cout_ttg > 0:
                             inv_ttg.stock_actuel -= cout_ttg
                             inv_ttg.save(update_fields=["stock_actuel"])
-                        bat_obj.niveau_truegold += 1
-                        bat_obj.save(update_fields=["niveau_truegold"])
-                        messages.success(
-                            request,
-                            f"✨ {bat_obj.nom} promu au palier TG {bat_obj.niveau_truegold} !",
-                        )
+
+                        # Avance d'un sous-palier (0/5 -> 1/5 -> ... -> TG suivant)
+                        if bat_obj.sous_palier_tg < 4:
+                            bat_obj.sous_palier_tg += 1
+                            msg = f"✨ {bat_obj.nom} avancé à TG {bat_obj.niveau_truegold} ({bat_obj.sous_palier_tg}/5) !"
+                        else:
+                            bat_obj.sous_palier_tg = 0
+                            bat_obj.niveau_truegold += 1
+                            msg = f"🎉 {bat_obj.nom} promu au palier complet TG {bat_obj.niveau_truegold} !"
+
+                        bat_obj.save(update_fields=["niveau_truegold", "sous_palier_tg"])
+                        messages.success(request, msg)
                     else:
                         messages.error(
                             request,
-                            "❌ Stock Truegold / Tempered Truegold insuffisant.",
+                            "❌ Stock Truegold / Tempered Truegold insuffisant pour ce sous-palier.",
                         )
             return redirect(request.path)
+
+            # Dans if request.method == "POST": ajoute ce elif :
+        elif action == "save_chantier_config":
+            request.user.deux_files_construction = request.POST.get("files2") == "1"
+            try:
+                vit_val = max(0.0, min(600.0, float(str(request.POST.get("vit_const") or 120.0).replace(",", "."))))
+                request.user.bonus_vitesse_construction = vit_val
+            except ValueError:
+                pass
+            request.user.save(update_fields=["deux_files_construction", "bonus_vitesse_construction"])
+            messages.success(request, "✅ Paramètres de chantier (2e file & vitesse) enregistrés !")
+            return redirect(request.get_full_path())
+
+
 
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
@@ -2074,10 +2100,35 @@ def batiments_academy(request):
         "accel_const": inv_map.get("Accélérateurs Construction (min)", 0),
     }
 
+    vitesse_const = float(getattr(request.user, "bonus_vitesse_construction", 120.0) or 120.0)
+    deux_files_construction = bool(getattr(request.user, "deux_files_construction", False))
+    ministre_int = request.GET.get("ministre_int", "1") == "1"
+
+
+    olander_obj = (
+        request.user.experts.filter(expert_id="olander", debloque=True).first()
+        if hasattr(request.user, "experts")
+        else None
+    )
+    olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
+    from core.troop_engine import detecter_jours_avant_kvk_j4
+
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
+    jours_avant_kvk_j1 = max(0, info_kvk["jours"] - 3)
+
+    deux_files_construction = request.GET.get("files2", "0") == "1"
+
     bilan = construire_tableau_bord_batiments(
         batiments_qs=request.user.batiments.all(),
         stocks=stocks,
         profil_jeu=profil_jeu,
+        bonus_vitesse_const_pct=vitesse_const,
+        ministre_interieur=ministre_int,
+        olander_oration_lvl=olander_lvl,
+        jours_avant_kvk=jours_avant_kvk_j1,
+        deux_files_construction=deux_files_construction,
+        
     )
 
     return render(
@@ -2089,8 +2140,12 @@ def batiments_academy(request):
             "stocks": stocks,
             "jours_accel": round(stocks["accel_const"] / 1440, 1),
             "profil_jeu": profil_jeu,
+            "vitesse_const": vitesse_const,
+            "ministre_int": ministre_int,
+            "deux_files_construction": deux_files_construction,
         },
     )
+
 
 
 @login_required
