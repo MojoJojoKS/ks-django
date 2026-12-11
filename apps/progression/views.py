@@ -1576,6 +1576,11 @@ def troupes_academy(request):
     from apps.accounts.models import InventaireItem
     from apps.alliance.models import ConfigurationServeur
 
+    try:
+        jours_avant_kvk_j4 = max(0, min(60, int(request.GET.get("jours_kvk", 14))))
+    except ValueError:
+        jours_avant_kvk_j4 = 14
+
     heros_qs = request.user.heros.all()
     if hasattr(request.user.heros.model, "equipements"):
         heros_qs = heros_qs.prefetch_related("equipements")
@@ -1713,6 +1718,7 @@ def troupes_academy(request):
         capacite_rallye_hq=capacite_rallye_hq,
         difficulte_vikings=difficulte_vikings,
         limiter_joiners_archers=limiter_joiners_archers,
+        jours_avant_kvk_j4=jours_avant_kvk_j4,
     )
 
     porteurs_actuels = {
@@ -1745,6 +1751,7 @@ def troupes_academy(request):
             "difficulte_vikings": difficulte_vikings,
             "porteurs_actuels": porteurs_actuels,
             "limiter_joiners_archers": limiter_joiners_archers,
+            "jours_avant_kvk_j4": jours_avant_kvk_j4,
         },
     )
 

@@ -1,6 +1,13 @@
 import math
+from datetime import timedelta
 
-TIERS_TROUPES = ("T7", "T8", "T9", "T10", "T11")
+from django.utils import timezone
+
+from core.event_engine import calculer_cycle_depuis_age_serveur
+from core.kvk_engine import OLANDER_ORATION_PALIERS
+
+TIERS_TROUPES = {"T11": "T10", "T10": "T9", "T9": "T8", "T8": "T7", "T7": "T6"}
+
 
 PUISSANCE_PAR_UNITE = {
     "T7": 24,
@@ -189,6 +196,56 @@ FORMATIONS_OFFICIELLES = (
         "note": "En difficulté 21, les Archers sont indispensables à la vague 20 pour nettoyer les Vikings restants.",
     },
 )
+
+
+def detecter_jours_avant_kvk_j4(
+    age_serveur: int = 100,
+    decalage_cycle: int = 0,
+    date_kvk_debut_programme=None,
+) -> dict:
+    """
+    Détermine automatiquement le nombre de jours restants avant le Jour 4 (Jeudi) du KvK Prep,
+    en priorité depuis l'agenda R4/R5, sinon via le super-cycle de 28 jours du serveur.
+    """
+    aujourd_hui = timezone.now().date()
+
+    # 1. Priorité à un KvK officiellement programmé dans l'agenda R4/R5
+    if date_kvk_debut_programme is not None:
+        d_deb = (
+            date_kvk_debut_programme.date()
+            if hasattr(date_kvk_debut_programme, "date")
+            else date_kvk_debut_programme
+        )
+        date_j4 = d_deb + timedelta(days=3)  # J1=Lundi (+0), J4=Jeudi (+3)
+        if date_j4 >= aujourd_hui:
+            return {
+                "jours": (date_j4 - aujourd_hui).days,
+                "date_j4": date_j4,
+                "source": "Agenda Officiel R4/R5",
+            }
+
+    # 2. Sinon calcul automatique via le Super-Cycle de 28 jours
+    cycle = calculer_cycle_depuis_age_serveur(
+        age_serveur=age_serveur,
+        decalage_jours=decalage_cycle,
+        date_cible=aujourd_hui,
+    )
+    sem_kvk = next((s for s in cycle["toutes_semaines"] if s["code"] == "KVK"), None)
+    if sem_kvk:
+        date_j4 = sem_kvk["date_debut"] + timedelta(days=3)
+        if date_j4 < aujourd_hui:
+            date_j4 += timedelta(days=28)
+        return {
+            "jours": (date_j4 - aujourd_hui).days,
+            "date_j4": date_j4,
+            "source": "Super-Cycle 28j",
+        }
+
+    return {
+        "jours": 14,
+        "date_j4": aujourd_hui + timedelta(days=14),
+        "source": "Défaut",
+    }
 
 
 def ratio_pour_generation(preset: dict, gen_serveur: int) -> tuple[int, int, int]:
@@ -490,6 +547,8 @@ def construire_tableau_bord_troupes(
     capacite_rallye_hq: int = 1_200_000,
     difficulte_vikings: int = 21,
     limiter_joiners_archers: bool = True,
+    jours_avant_kvk_j4=14,
+    olander_oration_lvl: int = 0,
 ) -> dict:
     """Agrège les effectifs des 3 casernes, les promotions KvK, Bear Hunt, Vikings et vitesse."""
     lignes_casernes = []
@@ -593,6 +652,18 @@ def construire_tableau_bord_troupes(
         est_promotion=False,
     )
 
+    plan_kvk_j4 = planifier_entrainement_kvk_j4(
+        tier_cible=tier_entrainement,
+        bonus_vitesse_base_pct=bonus_vitesse_pct,
+        ministre_education_j4=ministre_education,
+        total_acc_dispo_min=total_acc_dispo,
+        jours_avant_kvk_j4=jours_avant_kvk_j4,
+        unites_deja_a_promouvoir=total_a_promouvoir,
+        nb_casernes_actives=3,
+        manque_bear_unites=manque_bear_total,
+        olander_oration_lvl=olander_oration_lvl,
+    )
+
     return {
         "casernes": lignes_casernes,
         "total_unites": total_unites,
@@ -609,6 +680,7 @@ def construire_tableau_bord_troupes(
         "bear_multimarches": bear_multimarches,
         "vikings_plan": vikings_plan,
         "calc_entrainement": calc_entrainement,
+        "plan_kvk_j4": plan_kvk_j4,
     }
 
 
@@ -908,4 +980,88 @@ def simuler_escouades_vikings(
             "arc": hq20_arc,
         },
         "escouades": escouades,
+    }
+
+
+TIERS_PRECEDENTS = {"T11": "T10", "T10": "T9", "T9": "T8", "T8": "T7", "T7": "T6"}
+
+
+def planifier_entrainement_kvk_j4(
+    tier_cible: str,
+    bonus_vitesse_base_pct: float,
+    ministre_education_j4: bool,
+    total_acc_dispo_min: int,
+    jours_avant_kvk_j4: int = 14,
+    unites_deja_a_promouvoir: int = 0,
+    nb_casernes_actives: int = 3,
+    manque_bear_unites: int = 0,
+    olander_oration_lvl: int = 0,
+) -> dict:
+    """
+    Calcule la stratégie optimale Hors-KvK -> KvK Jour 4 :
+    - Production naturelle en Tier-1 jusqu'au Jour 4
+    - Speedups à sanctuariser pour la promotion massive au Jour 4
+    - Points KvK J4 estimés (25 pts/troupe promue × bonus Olander)
+    - Excédent de speedups dépensable dans un autre événement (ex: Strongest Governor J4/J6).
+    """
+    t_cible = tier_cible if tier_cible in MIN_ENTRAINEMENT_PAR_UNITE else "T10"
+    t_moins_1 = TIERS_PRECEDENTS.get(t_cible, "T9")
+
+    v_base = max(0.0, float(bonus_vitesse_base_pct))
+    div_hors_kvk = 1.0 + (v_base / 100.0)
+    div_j4_kvk = 1.0 + ((v_base + (50.0 if ministre_education_j4 else 0.0)) / 100.0)
+
+    jours = max(0, int(jours_avant_kvk_j4))
+    minutes_naturelles_totales = jours * 1440 * max(1, int(nb_casernes_actives))
+
+    # 1. Production naturelle T-1 d'ici le Jour 4 (0 speedup dépensé)
+    min_base_t_moins_1 = MIN_ENTRAINEMENT_PAR_UNITE.get(t_moins_1, 0.90)
+    min_reelle_t_moins_1 = min_base_t_moins_1 / div_hors_kvk
+    troupes_formees_hors_kvk = int(
+        minutes_naturelles_totales // max(0.01, min_reelle_t_moins_1)
+    )
+    troupes_par_caserne_j4 = troupes_formees_hors_kvk // max(
+        1, int(nb_casernes_actives)
+    )
+
+    # 2. Volume total à promouvoir au Jour 4
+    total_a_promouvoir_j4 = int(unites_deja_a_promouvoir) + troupes_formees_hors_kvk
+
+    # 3. Coût en speedups de la promotion massive au Jour 4
+    min_promo_base = MIN_PROMOTION_PAR_UNITE.get(t_cible, 0.42)
+    minutes_promo_j4 = math.ceil((total_a_promouvoir_j4 * min_promo_base) / div_j4_kvk)
+
+    # 4. Points KvK J4 générés par la promotion (25 pts/troupe × bonus Olander)
+    oration_info = OLANDER_ORATION_PALIERS.get(
+        max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0]
+    )
+    mult_olander = 1.0 + (oration_info["bonus_pct"] / 100.0)
+    points_kvk_promo_j4 = int(round(total_a_promouvoir_j4 * 25 * mult_olander))
+
+    # 5. Speedups à sanctuariser vs Budget dépensable ailleurs
+    speedups_reserves_promo_min = minutes_promo_j4
+    excedent_promo_min = int(total_acc_dispo_min) - speedups_reserves_promo_min
+
+    # Si un excédent existe, combien de troupes neuves T-cible cela représente dans un autre événement :
+    min_neuf_reelle = MIN_ENTRAINEMENT_PAR_UNITE.get(t_cible, 1.25) / div_j4_kvk
+    troupes_formables_ailleurs = (
+        int(excedent_promo_min // max(0.01, min_neuf_reelle))
+        if excedent_promo_min > 0
+        else 0
+    )
+
+    return {
+        "tier_cible": t_cible,
+        "tier_hors_kvk": t_moins_1,
+        "jours_avant_kvk_j4": jours,
+        "troupes_formees_hors_kvk": troupes_formees_hors_kvk,
+        "troupes_par_caserne": troupes_par_caserne_j4,
+        "unites_deja_a_promouvoir": int(unites_deja_a_promouvoir),
+        "total_a_promouvoir_j4": total_a_promouvoir_j4,
+        "speedups_reserves_promo_jours": round(speedups_reserves_promo_min / 1440, 2),
+        "excedent_promo_jours": round(excedent_promo_min / 1440, 2),
+        "peut_depenser_ailleurs": excedent_promo_min > 0,
+        "troupes_formables_ailleurs": troupes_formables_ailleurs,
+        "points_kvk_promo_j4": points_kvk_promo_j4,
+        "olander_bonus_pct": oration_info["bonus_pct"],
     }

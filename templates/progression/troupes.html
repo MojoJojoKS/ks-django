@@ -364,6 +364,11 @@
                     <input type="number" name="qte_train" value="{{ qte_train_raw }}" min="0" step="1000"
                            placeholder="Auto ({{ bilan.calc_entrainement.unites|intcomma }})"
                            class="w-36 font-bold text-amber-400">
+                    <label style="font-size: 0.85rem;">
+                        Jours avant KvK J4 :
+                        <input type="number" name="jours_kvk" value="{{ jours_avant_kvk_j4 }}" min="0" max="60" style="width: 60px;">
+                    </label>
+
                 </div>
 
                 <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141A27] border border-slate-800 text-slate-200 cursor-pointer">
@@ -413,6 +418,48 @@
                 </div>
             </div>
         </div>
+        {% with kv=bilan.plan_kvk_j4 %}
+<div style="margin-top: 1rem; padding: 0.9rem 1.1rem; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.65rem;">
+    <strong>📅 Stratégie Hors-KvK ({{ kv.tier_hors_kvk }}) ➡️ Promotion KvK Jour 4 ({{ kv.tier_cible }})</strong>
+    <span style="font-size: 0.82rem; opacity: 0.85;">
+      Entraînez des <strong>{{ kv.tier_hors_kvk }}</strong> en continu sans speedups, puis promouvez tout le <strong>Jour 4 du KvK</strong> (+Ministre).
+    </span>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem;">
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">1. Production naturelle ({{ kv.jours_avant_kvk_j4 }} j. en {{ kv.tier_hors_kvk }})</small><br>
+      <strong style="font-size: 1.1rem; color: #60a5fa;">+{{ kv.troupes_formees_hors_kvk|intcomma }} {{ kv.tier_hors_kvk }}</strong><br>
+      <small>Soit ~{{ kv.troupes_par_caserne|intcomma }} par caserne (0 speedup utilisé)</small>
+    </div>
+
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">2. Volume à promouvoir le {{ info_kvk_j4.date_j4|date:"d/m" }} (KvK J4)</small><br>
+      <strong style="font-size: 1.1rem;">{{ kv.total_a_promouvoir_j4|intcomma }} {{ kv.tier_hors_kvk }} ➡️ {{ kv.tier_cible }}</strong><br>
+      <small style="color: #a78bfa;">🏆 ~{{ kv.points_kvk_promo_j4|intcomma }} pts KvK J4 {% if kv.olander_bonus_pct %}(+{{ kv.olander_bonus_pct }}% Olander){% endif %}</small>
+    </div>
+
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">3. Speedups à sanctuariser (KvK J4)</small><br>
+      <strong style="font-size: 1.1rem; color: #fbbf24;">{{ kv.speedups_reserves_promo_jours }} j.</strong><br>
+      <small>Pour promouvoir tout le stock au Jour 4</small>
+    </div>
+
+    <div style="padding: 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.2);">
+      <small style="opacity: 0.75;">4. Budget dépensable hors KvK (ex: SG / Brawl)</small><br>
+      {% if kv.peut_depenser_ailleurs %}
+        <strong style="font-size: 1.1rem; color: #34d399;">+{{ kv.excedent_promo_jours }} j. disponibles</strong><br>
+        <small>✅ Soit ~{{ kv.troupes_formables_ailleurs|intcomma }} {{ kv.tier_cible }} formables ailleurs</small>
+      {% else %}
+        <strong style="font-size: 1.1rem; color: #f87171;">{{ kv.excedent_promo_jours }} j. (Garder tout)</strong><br>
+        <small>🔒 Sanctuarisez 100% pour le {{ info_kvk_j4.date_j4|date:"d/m" }}</small>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}
+
     </div>
 
     

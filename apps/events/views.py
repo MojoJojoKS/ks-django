@@ -36,6 +36,7 @@ from .models import (
     EvenementAlliance,
     EvenementBoutiqueModele,
     ModeleEvenement,
+    ProgrammationEvenementAlliance,  # <-- À ajouter ici
     ProgressionEvenementJoueur,
     RessourceBoutiqueEvenement,
     SuiviMobilisationAlliance,
@@ -2143,11 +2144,74 @@ def kvk_planner(request):
     )
     olander_lvl = int(olander_obj.skill_1_niv) if olander_obj else 0
 
-    troupes_a_prom = (
+    from core.troop_engine import (
+        detecter_jours_avant_kvk_j4,
+        planifier_entrainement_kvk_j4,
+    )
+
+    decalage_srv = (
+        int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    )
+
+    # 1. Détection automatique de la date du prochain KvK Jour 4
+    kvk_prog = (
+        ProgrammationEvenementAlliance.objects.filter(
+            type_event__icontains="kvk", date_fin__gte=timezone.now()
+        )
+        .order_by("date_debut")
+        .first()
+    )
+    date_kvk_prog = kvk_prog.date_debut if kvk_prog else None
+    if not date_kvk_prog:
+        kvk_all = (
+            EvenementAlliance.objects.filter(
+                actif=True,
+                categorie="KVK",
+                date_heure_utc__gte=timezone.now() - timedelta(days=5),
+            )
+            .order_by("date_heure_utc")
+            .first()
+        )
+        date_kvk_prog = kvk_all.date_heure_utc if kvk_all else None
+
+    info_kvk_j4 = detecter_jours_avant_kvk_j4(
+        age_serveur=age_srv,
+        decalage_cycle=decalage_srv,
+        date_kvk_debut_programme=date_kvk_prog,
+    )
+
+    # 2. Calcul du volume projeté à promouvoir le Jour 4 (caserne actuelle + production T-1)
+    troupes_caserne_a_prom = (
         sum(int(t.qte_a_promouvoir or 0) for t in request.user.troupes.all())
         if hasattr(request.user, "troupes")
         else 0
     )
+    tier_max_joueur = (
+        max(
+            (t.tier_actuel for t in request.user.troupes.all()),
+            key=lambda x: int(x.replace("T", "")) if x.startswith("T") else 9,
+            default="T10",
+        )
+        if hasattr(request.user, "troupes") and request.user.troupes.exists()
+        else "T10"
+    )
+    vitesse_entrainement = float(
+        getattr(request.user, "bonus_vitesse_entrainement", 120.0) or 120.0
+    )
+
+    plan_j4 = planifier_entrainement_kvk_j4(
+        tier_cible=tier_max_joueur,
+        bonus_vitesse_base_pct=vitesse_entrainement,
+        ministre_education_j4=True,
+        total_acc_dispo_min=inv_map.get("Accélérateurs Entraînement (min)", 0)
+        + inv_map.get("Accélérateurs Universels (min)", 0),
+        jours_avant_kvk_j4=info_kvk_j4["jours"],
+        unites_deja_a_promouvoir=troupes_caserne_a_prom,
+        olander_oration_lvl=olander_lvl,
+    )
+
+    # Injection automatique du total projeté dans le simulateur KvK
+    troupes_a_prom = plan_j4["total_a_promouvoir_j4"]
 
     stocks = {
         "truegold": inv_map.get("Truegold (Or Pur)", 0),
@@ -2213,6 +2277,8 @@ def kvk_planner(request):
             "simulation": simulation,
             "sim_roulette": sim_roulette,
             "est_officier": _est_officier(request.user),
+            "plan_j4": plan_j4,
+            "info_kvk_j4": info_kvk_j4,
         },
     )
 

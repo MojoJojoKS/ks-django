@@ -120,6 +120,32 @@
     <!-- Simulateur des 5 Jours de Préparation -->
     <form method="post" class="space-y-6">
         {% csrf_token %}
+        <div class="card" style="margin-bottom: 1.2rem; padding: 0.9rem 1.1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem;">
+  <div>
+    <strong>🎖️ Bonus d'Olander (Compétence Oration)</strong><br>
+    <small style="opacity: 0.85;">
+      Applique automatiquement <strong>+{{ simulation.olander_bonus_pct }} % de points</strong>
+      {% if simulation.coffre_olander %}
+        et débloque le coffre bonus à <strong>{{ simulation.coffre_olander|intcomma }} pts</strong> !
+      {% else %}
+        (Coffre bonus débloqué dès le niveau 1).
+      {% endif %}
+    </small>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 0.6rem;">
+    <label for="olander_lvl" style="font-size: 0.9rem;">Niveau Oration :</label>
+    <select name="olander_lvl" id="olander_lvl" style="padding: 0.35rem 0.6rem; border-radius: 6px;">
+      {% for lvl in "0123456789"|make_list %}
+        <option value="{{ lvl }}" {% if simulation.olander_lvl|stringformat:"s" == lvl %}selected{% endif %}>
+          Niv. {{ lvl }} (+{% widthratio lvl 1 2 %}%)
+        </option>
+      {% endfor %}
+      <option value="10" {% if simulation.olander_lvl == 10 %}selected{% endif %}>Niv. 10 (+20% · Coffre 600k)</option>
+    </select>
+  </div>
+</div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {% for j in simulation.jours %}
             <div class="card-surface rounded-2xl p-6 space-y-4">
@@ -128,6 +154,12 @@
                     <span class="px-3 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-extrabold">
                         {{ j.total_jour|intcomma }} pts
                     </span>
+                    <div style="display: flex; align-items: center; gap: 0.5rem; margin: 0.4rem 0 0.75rem 0;">
+  <label style="font-size: 0.85rem; opacity: 0.85;">Objectif cible (pts) :</label>
+  <input type="number" name="obj_j{{ j.jour }}" value="{{ j.objectif_points }}" step="10000" min="10000" style="width: 130px; padding: 0.25rem 0.5rem;">
+  <small style="opacity: 0.75;">(Paliers standards : {% for c in j.coffres_standards %}{{ c|intcomma }}{% if not forloop.last %} / {% endif %}{% endfor %})</small>
+</div>
+
                 </div>
 
                 <ul class="space-y-1 text-xs text-slate-300">
@@ -137,6 +169,16 @@
                 </ul>
 
                 <div class="space-y-2.5 pt-2 border-t border-slate-800 text-xs">
+                  {% if j.jour == 4 and plan_j4 %}
+  <div style="margin: 0.6rem 0 0.9rem 0; padding: 0.65rem 0.85rem; border-radius: 6px; background: rgba(59, 130, 246, 0.14); border-left: 3px solid #3b82f6; font-size: 0.88rem;">
+    📅 <strong>Projection automatique au {{ info_kvk_j4.date_j4|date:"d/m/Y" }} (dans {{ info_kvk_j4.jours }} j.) :</strong><br>
+    <strong>{{ plan_j4.unites_deja_a_promouvoir|intcomma }}</strong> déjà en caserne +
+    <strong>{{ plan_j4.troupes_formees_hors_kvk|intcomma }}</strong> {{ plan_j4.tier_hors_kvk }} formées naturellement d'ici J4
+    = <strong>{{ plan_j4.total_a_promouvoir_j4|intcomma }} troupes à promouvoir</strong>
+    (Speedups requis : <strong>{{ plan_j4.speedups_reserves_promo_jours }} j.</strong>).
+  </div>
+{% endif %}
+
                     {% for item in j.items %}
                     <div class="grid grid-cols-12 gap-2 items-center p-2.5 rounded-xl bg-[#141A27] border border-slate-800">
                         <div class="col-span-6">
