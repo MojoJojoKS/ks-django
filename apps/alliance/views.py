@@ -695,54 +695,62 @@ def commandement_r4_r5(request):
 
     from apps.events.models import CategorieEvenement, ProgrammationEvenementAlliance
 
-    if not CategorieEvenement.objects.exists():
-        presets_init = [
-            ("bear-trap", "🐻 Bear Trap", 0, "/alliance/bear-trap/", 1),
-            ("mobilisation", "📌 Mobilisation d'Alliance", 6, "", 2),
-            ("championship", "🏆 Championship", 5, "", 3),
-            ("swordland", "⚔️ Swordland", 1, "/alliance/swordland/", 4),
-            ("kvk", "👑 KvK Prep", 5, "/events/kvk/", 5),
-            ("strongest-governor", "👑 Strongest Governor (SoG)", 7, "/events/sog/", 6),
-            ("officer-project", "🎖️ Officer Project", 2, "/events/officer-project/", 7),
-            ("hero-roulette", "🎡 Hero Roulette", 2, "/events/roulette/", 8),
-            ("mystic-divination", "🔮 Mystic Divination", 2, "/events/mystic-divination/", 9),
-            ("champagne-fair", "🥂 Champagne Fair", 2, "/events/?event=champagne-fair", 10),
-        ]
+    presets_init = [
+        ("bear-trap", "🐻 Bear Trap", 0, "/alliance/bear-trap/", 1),
+        ("mobilisation", "📌 Mobilisation d'Alliance", 6, "", 2),
+        ("championship", "🏆 Championship", 5, "", 3),
+        ("swordland", "⚔️ Swordland", 1, "/alliance/swordland/", 4),
+        ("kvk", "👑 KvK Prep", 5, "/events/kvk/", 5),
+        ("strongest-governor", "👑 Strongest Governor (SoG)", 7, "/events/sog/", 6),
+        ("officer-project", "🎖️ Officer Project", 2, "/events/officer-project/", 7),
+        ("hero-roulette", "🎡 Hero Roulette", 2, "/events/roulette/", 8),
+        ("mystic-divination", "🔮 Mystic Divination", 2, "/events/mystic-divination/", 9),
+        ("champagne-fair", "🥂 Champagne Fair", 2, "/events/?event=champagne-fair", 10),
+        ("buccaneer-bounty", "🏴‍☠️ Buccaneer Bounty", 7, "/events/buccaneer/", 11),
+        ("waypost-sojourner", "🧭 Waypost Sojourner", 5, "/events/waypost/", 12),
+    ]
+    for code, nom, duree, url_sim, ordre in presets_init:
+        CategorieEvenement.objects.update_or_create(
+            code=code,
+            defaults={
+                "nom": nom,
+                "duree_defaut": duree,
+                "url_simulateur": url_sim,
+                "ordre": ordre,
+            },
+        )
 
-        for code, nom, duree, url_sim, ordre in presets_init:
-            CategorieEvenement.objects.get_or_create(
-                code=code,
-                defaults={
-                    "nom": nom,
-                    "duree_defaut": duree,
-                    "url_simulateur": url_sim,
-                    "ordre": ordre,
-                },
-            )
 
-
-    categories = list(CategorieEvenement.objects.filter(actif=True))
-    presets_dict = {
-        c.code: {
-            "titre": c.nom,
-            "categorie": c.code,
-            "outil_slug": c.url_simulateur,
-            "duree_jours": c.duree_defaut,
-            "consignes": "",
+    categories = list(CategorieEvenement.objects.all())
+    presets_json = {
+        cat.code: {
+            "titre": cat.nom,
+            "type_event": cat.code,
+            "duree": cat.duree_defaut,
+            "url_outil": cat.url_simulateur,
+            "url_simulateur": cat.url_simulateur,
+            "consignes": getattr(cat, "consignes_defaut", ""),
         }
-        for c in categories
+        for cat in categories
     }
+
+
+
 
     simulateurs_disponibles = [
         ("", "Aucun outil lié (Annonce simple)"),
         ("/events/kvk/", "👑 Planificateur KvK Prep (J1–J5)"),
         ("/events/sog/", "👑 Planificateur Strongest Governor (7 Jours)"),
+        ("/events/buccaneer/", "🏴‍☠️ Simulateur Buccaneer Bounty"),
+        ("/events/waypost/", "🧭 Simulateur Waypost Sojourner & Adventure Stall"),
+        ("/events/?event=champagne-fair", "🥂 Champagne Fair (Recyclage & Foire)"),
         ("/events/officer-project/", "🎖️ Calculateur Officer Project (Type 1 & 2)"),
         ("/events/roulette/", "🎡 Simulateur Hero Roulette (Lucky Wheel)"),
         ("/events/mystic-divination/", "🔮 Simulateur Mystic Divination"),
         ("/events/synergies/", "🔀 Matrice Multi-Événements"),
         ("/alliance/bear-trap/", "🐻 Bear Trap & OCR"),
     ]
+
 
 
     membres_actifs = JoueurAlliance.objects.filter(
@@ -812,7 +820,7 @@ def commandement_r4_r5(request):
             "evenements_agenda": evenements_agenda,
             "categories": categories,
             "simulateurs_disponibles": simulateurs_disponibles,
-            "presets_json": presets_dict,
+            "presets_json": presets_json,
             "kvk_auto_info": kvk_auto_info,
         },
     )

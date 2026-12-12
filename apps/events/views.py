@@ -1629,25 +1629,40 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
     )
     est_kvk_actif = kvk_ev_sel is not None or ("kvk" in titre_low)
 
+    texte_jour_complet = f"{current_event.get('kicker', '')} {current_event.get('title', '')}".lower()
     lien_planificateur = None
-    if est_sog_actif:
+
+    if any(m in texte_jour_complet for m in ("strongest gov", "strongest governor", "gouverneur", "sog")):
         lien_planificateur = {
             "url": "/events/sog/",
-            "label": "👑 Ouvrir le Planificateur Strongest Governor (Arbitrage ROI)",
+            "label": "👑 Ouvrir le Planificateur Strongest Governor (7 Jours)",
             "style": "background: #f59e0b; color: #0f172a; font-weight: 700;",
         }
-    elif est_buccaneer_actif:
+    elif "buccaneer" in texte_jour_complet:
         lien_planificateur = {
             "url": "/events/buccaneer/",
             "label": "🏴‍☠️ Ouvrir le Simulateur Buccaneer Bounty",
             "style": "background: #0284c7; color: #fff; font-weight: 700;",
         }
-    elif est_kvk_actif:
+    elif "waypost" in texte_jour_complet:
+        lien_planificateur = {
+            "url": "/events/waypost/",
+            "label": "🧭 Ouvrir le Simulateur Waypost Sojourner",
+            "style": "background: #059669; color: #fff; font-weight: 700;",
+        }
+    elif "champagne" in texte_jour_complet:
+        lien_planificateur = {
+            "url": "/events/#paniers-boutiques",
+            "label": "🥂 Ouvrir le Convertisseur & Boutique Champagne Fair",
+            "style": "background: #d97706; color: #fff; font-weight: 700;",
+        }
+    elif kvk_ev_sel is not None or "kvk" in texte_jour_complet:
         lien_planificateur = {
             "url": "/events/kvk/",
             "label": "⚡ Ouvrir le Planificateur KvK Prep",
             "style": "background: #8b5cf6; color: #fff; font-weight: 700;",
         }
+
 
     jours_jusqua_dimanche = (6 - now_utc.weekday()) % 7
     fin_semaine_utc = (now_utc + timedelta(days=jours_jusqua_dimanche)).replace(
@@ -3980,5 +3995,153 @@ def buccaneer_bounty_planner(request):
             "catalogue_emporium_ui": catalogue_emporium_ui,
             "packs_ui": packs_ui,
             "bilan_emporium": bilan_emporium,
+        },
+    )
+
+
+@login_required
+def waypost_sojourner_planner(request):
+    """Simulateur Officiel Waypost Sojourner & Adventure Stall (Minstrel Legends 5,99 €)."""
+    from core.waypost_engine import (
+        BOUTIQUE_ADVENTURE_STALL,
+        QUETES_WAYPOST_DAILY,
+        simuler_waypost_sojourner,
+    )
+
+    inv_map = {
+        it.item: int(it.stock_actuel)
+        for it in InventaireItem.objects.filter(joueur=request.user)
+    }
+
+    travel_pts = 800
+    adv_coins_sac = inv_map.get("Adventure Coins (Waypost Sojourner)", 0)
+    jours_restants = 4
+    minstrel_actif = False
+
+    # Par défaut sur ta capture : les 5 premières quêtes sont déjà faites, il reste purchase + spend_50..1000
+    quetes_auj = ["purchase", "spend_50", "spend_150"]
+    quetes_futur = [q["id"] for q in QUETES_WAYPOST_DAILY if q["gratuite"] and q["id"] not in ("spend_350", "spend_600", "spend_1000")]
+    panier_stall = {}
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_coins_waypost":
+            adv_coins_sac = max(0, int(request.POST.get("adv_coins_sac") or 0))
+            InventaireItem.objects.update_or_create(
+                joueur=request.user,
+                item="Adventure Coins (Waypost Sojourner)",
+                defaults={"categorie": "Monnaies Boutiques", "stock_actuel": adv_coins_sac},
+            )
+            messages.success(request, "🪙 Stock d'Adventure Coins enregistré dans votre sac !")
+            return redirect(request.path)
+
+        travel_pts = max(0, int(request.POST.get("travel_pts") or 0))
+        adv_coins_sac = max(0, int(request.POST.get("adv_coins_sac") or adv_coins_sac))
+        jours_restants = max(0, min(7, int(request.POST.get("jours_restants") or 0)))
+        minstrel_actif = request.POST.get("minstrel_actif") == "1"
+        quetes_auj = request.POST.getlist("quetes_auj")
+        quetes_futur = request.POST.getlist("quetes_futur")
+
+        for art in BOUTIQUE_ADVENTURE_STALL:
+            panier_stall[art["id"]] = max(0, int(request.POST.get(f"stall_{art['id']}") or 0))
+
+        if action == "crediter_stall":
+            sim_tmp = simuler_waypost_sojourner(
+                travel_pts_actuels=travel_pts,
+                adv_coins_sac=adv_coins_sac,
+                jours_restants=0,
+                minstrel_legends_actif=minstrel_actif,
+                panier_stall=panier_stall,
+            )
+            if adv_coins_sac >= sim_tmp["cout_panier_coins"] and sim_tmp["cout_panier_coins"] > 0:
+                inv_c = InventaireItem.objects.filter(
+                    joueur=request.user, item="Adventure Coins (Waypost Sojourner)"
+                ).first()
+                if inv_c:
+                    inv_c.stock_actuel = max(0, int(inv_c.stock_actuel) - sim_tmp["cout_panier_coins"])
+                    inv_c.save(update_fields=["stock_actuel"])
+
+                ajouts = []
+                for l in sim_tmp["lignes_panier"]:
+                    if l["cle_inv"]:
+                        it_obj, _ = InventaireItem.objects.get_or_create(
+                            joueur=request.user,
+                            item=l["cle_inv"],
+                            defaults={"categorie": "Événements", "stock_actuel": 0},
+                        )
+                        it_obj.stock_actuel = int(it_obj.stock_actuel) + l["qte_inv"]
+                        it_obj.save(update_fields=["stock_actuel"])
+                        ajouts.append(f"+{l['qte_inv']} {l['cle_inv']}")
+
+                messages.success(
+                    request,
+                    f"🏕️ Achats Adventure Stall validés (-{sim_tmp['cout_panier_coins']} Adventure Coins) : {', '.join(ajouts)} !",
+                )
+            else:
+                messages.warning(request, "⚠️ Solde d'Adventure Coins en sac insuffisant pour valider ce panier.")
+            return redirect(request.path)
+
+    sim = simuler_waypost_sojourner(
+        travel_pts_actuels=travel_pts,
+        adv_coins_sac=adv_coins_sac,
+        jours_restants=jours_restants,
+        quetes_auj_restantes=quetes_auj,
+        quetes_quotidiennes_habituelles=quetes_futur,
+        minstrel_legends_actif=minstrel_actif,
+        panier_stall=panier_stall,
+    )
+
+    mult = 2 if minstrel_actif else 1
+    quetes_ui = [
+        {
+            **q,
+            "coins_affiches": q["adv_coins"] * mult,
+            "eclats_affiches": q["eclats_or"] * mult,
+            "coche_auj": q["id"] in quetes_auj,
+            "coche_futur": q["id"] in quetes_futur,
+        }
+        for q in QUETES_WAYPOST_DAILY
+    ]
+
+    achats_urgents = _calculer_achats_optimises_joueur(request.user, inv_map)
+    cles_urgentes = {a["cle"] for a in achats_urgents}
+    raisons_urgentes = {a["cle"]: a["sous_titre"] for a in achats_urgents}
+    map_stall_cle = {
+        "stall_vision": "vision",
+        "stall_widget": "widgets",
+        "stall_hammer": "hammers",
+        "stall_shard": "hero_shards",
+        "stall_charm": "designs",
+        "stall_mark": "adv_marks",
+        "stall_speed": "accel",
+    }
+
+    boutique_ui = []
+    for idx_o, art in enumerate(BOUTIQUE_ADVENTURE_STALL):
+        c_cle = map_stall_cle.get(art["id"])
+        est_urg = c_cle in cles_urgentes
+        boutique_ui.append(
+            {
+                **art,
+                "qte_choisie": panier_stall.get(art["id"], 0),
+                "est_urgent": est_urg,
+                "score_tri": (200 if est_urg else 100) - idx_o,
+                "badge_besoin": f"🔥 Besoin Roadmap ({raisons_urgentes[c_cle]})" if est_urg else art["priorite"],
+            }
+        )
+    boutique_ui.sort(key=lambda x: (-x["score_tri"], x["cout_coins"]))
+
+    return render(
+        request,
+        "events/waypost.html",
+        {
+            "sim": sim,
+            "travel_pts": travel_pts,
+            "adv_coins_sac": adv_coins_sac,
+            "jours_restants": jours_restants,
+            "minstrel_actif": minstrel_actif,
+            "quetes_ui": quetes_ui,
+            "boutique_ui": boutique_ui,
         },
     )

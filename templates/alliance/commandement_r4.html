@@ -436,29 +436,54 @@
 {{ presets_json|json_script:"presets-evt-data" }}
 
 <script>
-function updateUtcClockCmd() {
-  const now = new Date();
-  const pad = n => String(n).padStart(2, "0");
-  const el = document.getElementById("clockUtc");
-  if (el) el.textContent = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
-}
-setInterval(updateUtcClockCmd, 1000);
-updateUtcClockCmd();
+document.addEventListener("DOMContentLoaded", function () {
+  const dataEl = document.getElementById("presets-evt-data");
+  if (!dataEl) return;
+  const presets = JSON.parse(dataEl.textContent || "{}");
 
-const presetsRawEl = document.getElementById("presets-evt-data");
-const presetsData = presetsRawEl ? JSON.parse(presetsRawEl.textContent || "{}") : {};
+  document.querySelectorAll("button").forEach(btn => {
+    const txtBtn = btn.textContent.trim();
+    const codeMatch = Object.keys(presets).find(k => {
+      const p = presets[k];
+      return txtBtn === (p.titre || p.nom || "").trim() || btn.dataset.code === k || btn.dataset.preset === k;
+    });
+    if (!codeMatch) return;
 
-document.querySelectorAll(".btn-preset-cmd").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const code = btn.dataset.presetCode;
-    const p = presetsData[code];
-    if (!p) return;
-    if (document.getElementById("cmdTitre")) document.getElementById("cmdTitre").value = p.titre || "";
-    if (document.getElementById("cmdCategorie") && p.categorie) document.getElementById("cmdCategorie").value = p.categorie;
-    if (document.getElementById("cmdOutil") && p.outil_slug !== undefined) document.getElementById("cmdOutil").value = p.outil_slug;
-    if (document.getElementById("cmdDuree") && p.duree_jours !== undefined) document.getElementById("cmdDuree").value = p.duree_jours;
-    if (document.getElementById("cmdConsignes")) document.getElementById("cmdConsignes").value = p.consignes || "";
+    btn.addEventListener("click", function () {
+      const p = presets[codeMatch];
+      setTimeout(() => {
+        const form = document.querySelector('form input[name*="titre"]')?.closest("form") || document.querySelector("form");
+        if (!form) return;
+
+        // 1. Titre
+        const inpTitre = form.querySelector('input[name*="titre"]');
+        if (inpTitre) inpTitre.value = p.titre || p.nom || txtBtn;
+
+        // 2. Catégorie (recherche par value exacte OU par texte d'option)
+        const selCat = form.querySelector('select[name*="type"], select[name*="cat"]');
+        if (selCat) {
+          const cibleCat = (p.type_event || p.code || codeMatch).toLowerCase();
+          const optCat = Array.from(selCat.options).find(
+            o => o.value.toLowerCase() === cibleCat || o.text.trim().toLowerCase().includes(txtBtn.toLowerCase())
+          );
+          if (optCat) selCat.value = optCat.value;
+        }
+
+        // 3. Outil / Simulateur lié (recherche par URL exacte)
+        const selOutil = form.querySelector('select[name*="outil"], select[name*="sim"]');
+        if (selOutil) {
+          const urlCible = p.url_outil || p.url_simulateur || "";
+          const optOutil = Array.from(selOutil.options).find(o => o.value === urlCible);
+          if (optOutil) selOutil.value = optOutil.value;
+        }
+
+        // 4. Durée
+        const inpDuree = form.querySelector('input[name*="duree"]');
+        if (inpDuree && p.duree !== undefined) inpDuree.value = p.duree;
+      }, 15);
+    });
   });
 });
 </script>
+
 {% endblock %}

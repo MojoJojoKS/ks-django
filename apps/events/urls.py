@@ -40,6 +40,7 @@ urlpatterns = [
     ),
     path("roulette/", views.hero_roulette_planner, name="hero_roulette"),
     path("buccaneer/", views.buccaneer_bounty_planner, name="buccaneer_bounty"),
+    path("waypost/", views.waypost_sojourner_planner, name="waypost_sojourner"),
     path("officer-project/", views.officer_project_planner, name="officer_project"),
     path("brawl/", views.alliance_brawl_planner, name="alliance_brawl"),
 ]
