@@ -180,6 +180,16 @@ def construire_radar_hors_kvk_vs_kvk(user, inv_dict: dict, age_serveur: int = 10
             "url": "/masters/",
         })
 
+    actions_hors_kvk.insert(
+        0,
+        {
+            "module": "🔥 Truegold Crucible",
+            "titre": "Effectuer vos 5 raffinages quotidiens (50k Pain/Bois/Pierre/Fer → ~11 TG/j)",
+            "url": "/batiments/",
+        },
+    )
+
+
     return {
         "jours_avant_kvk_j1": jours_j1,
         "date_kvk_j4": info_kvk["date_j4"],

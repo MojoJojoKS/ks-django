@@ -928,3 +928,58 @@ def construire_tableau_bord_batiments(
         "simu_kvk_j1": simu_kvk_j1,
         "plan_hors_kvk": plan_hors_kvk,
     }
+
+COUTS_PROGRESSIFS_CRUCIBLE = (5_000, 10_000, 20_000, 30_000, 40_000)
+PROBAS_CRUCIBLE = (
+    (1, 40),
+    (2, 30),
+    (3, 15),
+    (4, 10),
+    (5, 5),
+)
+MOYENNE_TG_PAR_RAFFINAGE = 2.1  # (1*0.40 + 2*0.30 + 3*0.15 + 4*0.10 + 5*0.05) = 2.10 TG/tirage
+
+def simuler_truegold_crucible(
+    raffinages_faits_auj: int = 0,
+    max_raffinages_jour: int = 5,
+    jours_avant_kvk_j1: int = 14,
+    olander_oration_lvl: int = 0,
+) -> dict:
+    """
+    Calcule les raffinages quotidiens du Truegold Crucible (coûts progressifs 5k->40k = 105k,
+    puis 50k/tirage supplémentaire) et projette les Truegold + points KvK J1 accumulés.
+    """
+    max_j = max(5, int(max_raffinages_jour))
+    faits = max(0, min(max_j, int(raffinages_faits_auj)))
+    restants_auj = max_j - faits
+
+    # Coût exact de chaque tirage de 1 à max_j
+    grille_couts = [
+        COUTS_PROGRESSIFS_CRUCIBLE[i] if i < len(COUTS_PROGRESSIFS_CRUCIBLE) else 50_000
+        for i in range(max_j)
+    ]
+    cout_restant_auj = sum(grille_couts[faits:])
+    cout_total_jour = sum(grille_couts)
+
+    # Gains moyens (2,10 TG / tirage -> 10,5 TG/jour pour 5 tirages)
+    tg_moy_auj = round(restants_auj * MOYENNE_TG_PAR_RAFFINAGE, 1)
+    tg_moy_par_jour = round(max_j * MOYENNE_TG_PAR_RAFFINAGE, 1)
+    tg_total_projete = int(round(tg_moy_auj + (max(0, int(jours_avant_kvk_j1)) * tg_moy_par_jour)))
+
+    mult_olander = 1.0 + (max(0, min(10, int(olander_oration_lvl))) * 0.02)
+    pts_kvk_j1_projetes = int(round(tg_total_projete * 2_000 * mult_olander))
+
+    return {
+        "faits_auj": faits,
+        "restants_auj": restants_auj,
+        "max_jour": max_j,
+        "prochain_cout": grille_couts[faits] if faits < max_j else 0,
+        "cout_restant_auj": cout_restant_auj,
+        "cout_total_jour": cout_total_jour,
+        "probas": PROBAS_CRUCIBLE,
+        "tg_moy_auj": tg_moy_auj,
+        "tg_moy_par_jour": tg_moy_par_jour,
+        "tg_total_projete": tg_total_projete,
+        "pts_kvk_j1_projetes": pts_kvk_j1_projetes,
+        "termine_auj": restants_auj == 0,
+    }

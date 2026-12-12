@@ -32,6 +32,45 @@
             </select>
         </form>
     </div>
+{% with cr=bilan.crucible %}
+<section class="card" style="margin: 1rem 0 1.4rem 0; border-left: 4px solid {% if cr.termine_auj %}#10b981{% else %}#f59e0b{% endif %};">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem;">
+    <div>
+      <small style="color: #fbbf24; font-weight: 700; text-transform: uppercase; letter-spacing: .1em;">
+        Conversion Quotidienne · Reset 00:00 UTC · Coûts : 5k → 10k → 20k → 30k → 40k (105k/j)
+      </small>
+      <h2 style="margin: 2px 0;">🔥 Truegold Crucible — Remaining today : {{ cr.restants_auj }} / {{ cr.max_jour }}</h2>
+      <p style="margin: 0; font-size: 0.85rem; opacity: 0.88;">
+        {% if not cr.termine_auj %}
+          Prochain tirage : <strong>{{ cr.prochain_cout|intcomma }}</strong> de chaque ressource (Reste aujourd'hui : <strong>{{ cr.cout_restant_auj|intcomma }}</strong>) ·
+        {% endif %}
+        Espérance : <strong>{{ cr.tg_moy_par_jour }} TG/j</strong> · Projection d'ici le KvK J1 : <strong>+{{ cr.tg_total_projete }} Truegold</strong> (~{{ cr.pts_kvk_j1_projetes|intcomma }} pts KvK).
+      </p>
+      <small style="opacity: 0.72;">
+        Chances par raffinage : <strong>1 TG</strong> (40%) · <strong>2 TG</strong> (30%) · <strong>3 TG</strong> (15%) · <strong>4 TG</strong> (10%) · <strong>5 TG</strong> (5%)
+      </small>
+    </div>
+
+    {% if not cr.termine_auj %}
+      <form method="post" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="valider_crucible">
+        <label style="font-size: 0.8rem;">Tirages faits :
+          <input type="number" name="nb_tirages" value="{{ cr.restants_auj }}" min="1" max="{{ cr.restants_auj }}" style="width: 55px; padding: 0.3rem;">
+        </label>
+        <label style="font-size: 0.8rem;">Truegold gagnés :
+          <input type="number" name="tg_obtenus" value="{{ cr.tg_moy_auj|floatformat:0 }}" min="0" max="50" style="width: 65px; padding: 0.3rem;">
+        </label>
+        <button type="submit" class="btn btn-primary">🔥 Créditer mes TG</button>
+      </form>
+    {% else %}
+      <span style="padding: 0.4rem 0.85rem; border-radius: 6px; background: rgba(16, 185, 129, 0.18); color: #34d399; font-weight: 700; font-size: 0.86rem;">
+        ✅ {{ cr.max_jour }} / {{ cr.max_jour }} raffinages effectués aujourd'hui
+      </span>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}
 
     <!-- ======================================================================= -->
     <!-- RADAR TIMELINE TRUEGOLD & WAR ACADEMY                                   -->
