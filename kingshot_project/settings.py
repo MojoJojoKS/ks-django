@@ -1,14 +1,18 @@
 import os
 from pathlib import Path
+from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    "django-insecure-kingshot-cnw-change-me-in-production",
-)
-DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
+# Charge les variables depuis le fichier .env s'il existe
+load_dotenv(BASE_DIR / '.env')
+
+# Remplacez vos anciennes lignes SECRET_KEY, DEBUG et ALLOWED_HOSTS par :
+SECRET_KEY = os.getenv('SECRET_KEY', 'cle-par-defaut-de-secours')
+
+DEBUG = os.getenv('DEBUG', 'False') == 'True'
+
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
 
 INSTALLED_APPS = [
     "django.contrib.admin",
