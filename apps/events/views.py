@@ -1636,6 +1636,12 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
             "label": "👑 Ouvrir le Planificateur Strongest Governor (Arbitrage ROI)",
             "style": "background: #f59e0b; color: #0f172a; font-weight: 700;",
         }
+    elif est_buccaneer_actif:
+        lien_planificateur = {
+            "url": "/events/buccaneer/",
+            "label": "🏴‍☠️ Ouvrir le Simulateur Buccaneer Bounty",
+            "style": "background: #0284c7; color: #fff; font-weight: 700;",
+        }
     elif est_kvk_actif:
         lien_planificateur = {
             "url": "/events/kvk/",
@@ -3744,3 +3750,235 @@ def sog_planner(request):
         },
     )
 
+@login_required
+def buccaneer_bounty_planner(request):
+    """Simulateur Officiel Buccaneer Bounty (Grille en direct, Monte-Carlo, Harbor Drill & Emporium)."""
+    from core.buccaneer_engine import (
+        CATALOGUE_EMPORIUM,
+        PACKS_BUCCANEER,
+        QUETES_DAILY_DRILL,
+        calculer_cles_harbor_drill,
+        calculer_panier_emporium,
+        comparer_strategies_buccaneer,
+        conseiller_grille_actuelle,
+    )
+
+    inv_map = {
+        it.item: int(it.stock_actuel)
+        for it in InventaireItem.objects.filter(joueur=request.user)
+    }
+
+    # Lecture des stocks en sac
+    nb_cles = inv_map.get("Corsair Keys (Buccaneer Bounty)", 300)
+    perles_sac = inv_map.get("Pearls of Enigma (Buccaneer Bounty)", 0)
+    points_depart = 0
+    refreshs_gratuits = 6
+    jours_suivants = 2
+
+    # Grille en direct
+    nb_splendid = 0
+    nb_exquisite = 2
+    nb_regular = 5
+
+    # Harbor Drill
+    pts_drill = 1200
+    harbor_tome = False
+    quetes_auj = ["speedup", "beasts", "recruit", "troops"]
+    quetes_futur = [q["id"] for q in QUETES_DAILY_DRILL]
+
+    # Panier Emporium & Packs
+    panier_souhaite = {}
+    packs_choisis = {}
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_stocks_buccaneer":
+            nb_cles = max(0, int(request.POST.get("nb_cles") or 0))
+            perles_sac = max(0, int(request.POST.get("perles_sac") or 0))
+            InventaireItem.objects.update_or_create(
+                joueur=request.user,
+                item="Corsair Keys (Buccaneer Bounty)",
+                defaults={"categorie": "Événements", "stock_actuel": nb_cles},
+            )
+            InventaireItem.objects.update_or_create(
+                joueur=request.user,
+                item="Pearls of Enigma (Buccaneer Bounty)",
+                defaults={"categorie": "Monnaies Boutiques", "stock_actuel": perles_sac},
+            )
+            messages.success(request, "🏴‍☠️ Stocks Corsair Keys & Pearls of Enigma enregistrés dans votre sac !")
+            return redirect(request.path)
+
+        nb_cles = max(0, int(request.POST.get("nb_cles") or nb_cles))
+        perles_sac = max(0, int(request.POST.get("perles_sac") or perles_sac))
+        points_depart = max(0, int(request.POST.get("points_depart") or 0))
+        refreshs_gratuits = max(0, int(request.POST.get("refreshs_gratuits") or 0))
+        jours_suivants = max(0, min(14, int(request.POST.get("jours_suivants") or 2)))
+
+        nb_splendid = max(0, min(9, int(request.POST.get("nb_splendid") or 0)))
+        nb_exquisite = max(0, min(9, int(request.POST.get("nb_exquisite") or 0)))
+        nb_regular = max(0, min(9, int(request.POST.get("nb_regular") or 0)))
+
+        pts_drill = max(0, int(request.POST.get("pts_drill") or 0))
+        harbor_tome = request.POST.get("harbor_tome") == "1"
+        quetes_auj = request.POST.getlist("quetes_auj")
+        quetes_futur = request.POST.getlist("quetes_futur")
+
+        for item in CATALOGUE_EMPORIUM:
+            panier_souhaite[item["id"]] = max(0, int(request.POST.get(f"emp_{item['id']}") or 0))
+
+        for pk in PACKS_BUCCANEER:
+            packs_choisis[pk["id"]] = max(0, int(request.POST.get(f"pack_{pk['id']}") or 0))
+
+        # Action optionnelle : créditer les achats Emporium dans l'Inventaire
+        if action == "crediter_emporium":
+            bilan_p = calculer_panier_emporium(perles_sac, panier_souhaite)
+            if bilan_p["realisable"] and bilan_p["cout_total"] > 0:
+                inv_perles = InventaireItem.objects.filter(
+                    joueur=request.user, item="Pearls of Enigma (Buccaneer Bounty)"
+                ).first()
+                if inv_perles:
+                    inv_perles.stock_actuel = max(0, int(inv_perles.stock_actuel) - bilan_p["cout_total"])
+                    inv_perles.save(update_fields=["stock_actuel"])
+
+                ajouts = []
+                for l in bilan_p["lignes"]:
+                    if l["cle_inv"]:
+                        it_obj, _ = InventaireItem.objects.get_or_create(
+                            joueur=request.user,
+                            item=l["cle_inv"],
+                            defaults={"categorie": "Événements", "stock_actuel": 0},
+                        )
+                        it_obj.stock_actuel = int(it_obj.stock_actuel) + l["qte_inv"]
+                        it_obj.save(update_fields=["stock_actuel"])
+                        ajouts.append(f"+{l['qte_inv']} {l['cle_inv']}")
+
+                messages.success(
+                    request,
+                    f"🦪 Achats Emporium validés (-{bilan_p['cout_total']} Perles) : {', '.join(ajouts) or 'Skins débloqués'} !",
+                )
+            else:
+                messages.warning(request, "⚠️ Solde de Perles en sac insuffisant pour valider ce panier.")
+            return redirect(request.path)
+
+    bilan_drill = calculer_cles_harbor_drill(
+        points_actuels_drill=pts_drill,
+        quetes_du_jour_restantes=quetes_auj,
+        jours_suivants=jours_suivants,
+        quetes_quotidiennes_habituelles=quetes_futur,
+        harbor_tome_actif=harbor_tome,
+    )
+
+    cles_totales_projetees = nb_cles + bilan_drill["total_cles_drill"]
+    for pk in PACKS_BUCCANEER:
+        cles_totales_projetees += packs_choisis.get(pk["id"], 0) * pk["cles"]
+
+    strategies = comparer_strategies_buccaneer(
+        nb_cles=cles_totales_projetees,
+        refreshs_gratuits=refreshs_gratuits,
+        points_depart=points_depart,
+    )
+    meilleure = strategies[0]
+
+    conseil_grille = conseiller_grille_actuelle(
+        nb_splendid=nb_splendid,
+        nb_exquisite=nb_exquisite,
+        nb_regular=nb_regular,
+        cles_dispo=nb_cles,
+        refreshs_gratuits=refreshs_gratuits,
+        points_actuels=points_depart,
+    )
+
+    budget_perles_total = perles_sac + meilleure["perles_moyennes"]
+    bilan_emporium = calculer_panier_emporium(budget_perles_total, panier_souhaite)
+
+    # Classement personnalisé de l'Emporium of Enigma selon les besoins réels du joueur
+    achats_urgents = _calculer_achats_optimises_joueur(request.user, inv_map)
+    manques_par_item = {
+        a["ressource"].nom_ressource: a for a in achats_urgents
+    }
+    manques_par_cle = {
+        a["cle"]: a for a in achats_urgents
+    }
+
+    correspondance_emp_cle = {
+        "truegold_10": "truegold",
+        "essence_stone": "vision",
+        "forgehammer": "hammers",
+        "widget_chest": "widgets",
+        "mythic_shard": "hero_shards",
+        "design_plan": "designs",
+        "speedup_8h": "accel",
+    }
+
+    catalogue_emporium_ui = []
+    for idx_orig, it in enumerate(CATALOGUE_EMPORIUM):
+        cle_cible = correspondance_emp_cle.get(it["id"])
+        besoin_info = manques_par_cle.get(cle_cible) if cle_cible else None
+        est_urgent = besoin_info is not None and int(besoin_info.get("manque_estime", 0)) > 0
+        abordable = budget_perles_total >= int(it["cout_perles"])
+
+        if est_urgent:
+            score_perso = 200 + (30 if abordable else 0) - idx_orig
+            badge_besoin = f"🔥 Besoin Roadmap ({besoin_info['sous_titre']})"
+        elif cle_cible is None:
+            # Skins : prioritaires uniquement si le budget atteint leur prix (800 / 1500 perles)
+            score_perso = 120 if abordable else 10
+            badge_besoin = "✨ Collection / Bonus Permanent" if abordable else "🔒 Hors budget actuel"
+        else:
+            score_perso = 80 + (20 if abordable else 0) - idx_orig
+            badge_besoin = f"✅ Réserve stratégique · {it['priorite']}"
+
+        catalogue_emporium_ui.append(
+            {
+                **it,
+                "qte_choisie": panier_souhaite.get(it["id"], 0),
+                "score_perso": score_perso,
+                "est_urgent": est_urgent,
+                "abordable": abordable,
+                "badge_besoin": badge_besoin,
+            }
+        )
+
+    catalogue_emporium_ui.sort(key=lambda x: (-x["score_perso"], x["cout_perles"]))
+
+    packs_ui = [
+        {**pk, "qte_choisie": packs_choisis.get(pk["id"], 0)}
+        for pk in PACKS_BUCCANEER
+    ]
+    quetes_ui = [
+        {
+            **q,
+            "cles_affichees": q["cles_f2p"] * (2 if harbor_tome else 1),
+            "coche_auj": q["id"] in quetes_auj,
+            "coche_futur": q["id"] in quetes_futur,
+        }
+        for q in QUETES_DAILY_DRILL
+    ]
+
+    return render(
+        request,
+        "events/buccaneer.html",
+        {
+            "nb_cles": nb_cles,
+            "perles_sac": perles_sac,
+            "points_depart": points_depart,
+            "refreshs_gratuits": refreshs_gratuits,
+            "jours_suivants": jours_suivants,
+            "nb_splendid": nb_splendid,
+            "nb_exquisite": nb_exquisite,
+            "nb_regular": nb_regular,
+            "conseil_grille": conseil_grille,
+            "strategies": strategies,
+            "meilleure": meilleure,
+            "pts_drill": pts_drill,
+            "harbor_tome": harbor_tome,
+            "quetes_ui": quetes_ui,
+            "bilan_drill": bilan_drill,
+            "cles_totales_projetees": cles_totales_projetees,
+            "budget_perles_total": round(budget_perles_total, 1),
+            "catalogue_emporium_ui": catalogue_emporium_ui,
+            "packs_ui": packs_ui,
+            "bilan_emporium": bilan_emporium,
+        },
+    )
