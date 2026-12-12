@@ -3,6 +3,25 @@
 {% block title %}KingTrack — Calendrier & Stratégie des Événements{% endblock %}
 
 {% block content %}
+<style>
+  .instruction.instruction--gold {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.16) 100%) !important;
+    border: 1px solid rgba(251, 191, 36, 0.75) !important;
+    box-shadow: 0 0 18px rgba(245, 158, 11, 0.2) !important;
+  }
+  .instruction.instruction--gold .instruction__number {
+    background: rgba(245, 158, 11, 0.35) !important;
+    color: #fde047 !important;
+    border-color: rgba(251, 191, 36, 0.7) !important;
+  }
+  .instruction.instruction--gold .synergy-badge {
+    background: rgba(245, 158, 11, 0.32) !important;
+    color: #fde047 !important;
+    border: 1px solid rgba(251, 191, 36, 0.6) !important;
+  }
+</style>
+
+
 <link rel="stylesheet" href="{% static 'css/events_hub.css' %}">
 
 <div class="events-shell">
@@ -167,58 +186,67 @@
         <div class="synergy-legend">
           <span><i class="legend-dot legend-dot--red"></i>Combat / Troupes</span>
           <span><i class="legend-dot legend-dot--violet"></i>Héros / Charmes</span>
+          <span><span style="color: #fbbf24;">●</span> ✨ Multi-Événements (Double Gain)</span>
         </div>
       </div>
 
-            <div class="instruction-list">
-        {% for instruction in instructions %}
-        <details class="instruction {% if instruction.synergy_class %}instruction--{{ instruction.synergy_class }}{% endif %}" style="display: block;">
-          <summary class="list-none cursor-pointer flex items-center gap-3 select-none">
-            <div class="instruction__number">{{ forloop.counter }}</div>
-            <div class="instruction__copy">
-              <div>
-                <h4>{{ instruction.title }}</h4>
-                {% if instruction.synergy_label %}
-                <span class="synergy-badge">Également : {{ instruction.synergy_label }}</span>
-                {% endif %}
-                {% if instruction.sub_actions %}
-                <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  📋 {{ instruction.sub_actions|length }} action(s) ▾
-                </span>
-                {% endif %}
-              </div>
-              <p>{{ instruction.description }}</p>
-            </div>
-            <div class="instruction__points">
-              <strong>{{ instruction.points }}</strong>
-              <small>points</small>
-            </div>
-          </summary>
-
-          {% if instruction.sub_actions %}
-          <div class="mt-3 pt-2.5 border-t border-slate-800/80 pl-11 space-y-1.5">
-            <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
-              Actions concrètes recommandées pour cet objectif :
-            </div>
-            {% for act in instruction.sub_actions %}
-            <a href="{{ act.url }}"
-               class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-slate-950/90 border {% if act.faisable %}border-emerald-700/50 hover:border-emerald-400{% else %}border-slate-800 hover:border-slate-600{% endif %} text-xs transition"
-               style="text-decoration: none;">
-              <span class="font-semibold text-slate-100">{{ act.titre }}</span>
-              <span class="text-[11px] font-bold {% if act.faisable %}text-emerald-300{% else %}text-amber-300{% endif %}">
-                {{ act.cout }} →
-              </span>
-            </a>
-            {% endfor %}
-          </div>
-          {% else %}
-          <div class="mt-2.5 pt-2 border-t border-slate-800/80 pl-11 text-[11px] text-slate-400">
-            Exécutez cette action directement en jeu lors de l'événement (aucun prérequis de stock bloquant).
-          </div>
-          {% endif %}
-        </details>
-        {% endfor %}
+       <div class="instruction-list">
+  {% for instruction in instructions %}
+  <details class="instruction {% if instruction.synergy_class %}instruction--{{ instruction.synergy_class }}{% endif %}"
+           style="display: block; {% if instruction.is_multi_event or instruction.synergy_class == 'gold' %}background: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(180, 83, 9, 0.14) 100%) !important; border: 1px solid rgba(251, 191, 36, 0.65) !important; box-shadow: 0 0 16px rgba(245, 158, 11, 0.16);{% endif %}">
+    <summary class="list-none cursor-pointer flex items-center gap-3 select-none">
+      <div class="instruction__number"
+           style="{% if instruction.is_multi_event or instruction.synergy_class == 'gold' %}background: rgba(245, 158, 11, 0.3); color: #fde047; border-color: rgba(251, 191, 36, 0.6);{% endif %}">
+        {{ forloop.counter }}
       </div>
+      <div class="instruction__copy">
+        <div>
+          <h4>{{ instruction.title }}</h4>
+          {% if instruction.synergy_label %}
+          <span class="synergy-badge"
+                style="{% if instruction.is_multi_event or instruction.synergy_class == 'gold' %}background: rgba(245, 158, 11, 0.28); color: #fde047; border: 1px solid rgba(251, 191, 36, 0.5);{% endif %}">
+            Également : {{ instruction.synergy_label }}
+          </span>
+          {% endif %}
+          {% if instruction.sub_actions %}
+          <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            📋 {{ instruction.sub_actions|length }} action(s) ▾
+          </span>
+          {% endif %}
+        </div>
+        <p>{{ instruction.description }}</p>
+      </div>
+      <div class="instruction__points">
+        <strong>{{ instruction.points }}</strong>
+        <small>points</small>
+      </div>
+    </summary>
+
+    {% if instruction.sub_actions %}
+    <div class="mt-3 pt-2.5 border-t border-slate-800/80 pl-11 space-y-1.5">
+      <div class="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
+        Actions concrètes recommandées pour cet objectif :
+      </div>
+      {% for act in instruction.sub_actions %}
+      <a href="{{ act.url }}"
+         class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-slate-950/90 border {% if act.faisable %}border-emerald-700/50 hover:border-emerald-400{% else %}border-slate-800 hover:border-slate-600{% endif %} text-xs transition"
+         style="text-decoration: none;">
+        <span class="font-semibold text-slate-100">{{ act.titre }}</span>
+        <span class="text-[11px] font-bold {% if act.faisable %}text-emerald-300{% else %}text-amber-300{% endif %}">
+          {{ act.cout }} →
+        </span>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="mt-2.5 pt-2 border-t border-slate-800/80 pl-11 text-[11px] text-slate-400">
+      Exécutez cette action directement en jeu lors de l'événement (aucun prérequis de stock bloquant).
+    </div>
+    {% endif %}
+  </details>
+  {% endfor %}
+</div>
+
 
       {% if budget_hors_kvk %}
   <div class="card" style="margin-top: 1rem; border-left: 4px solid #f59e0b;">
@@ -319,6 +347,39 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       {% for p in paniers_boutiques %}
+      {% if "Champagne Fair" in p.boutique.nom %}
+  <div style="margin-bottom: 1rem; padding: 0.85rem; border-radius: 8px; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);">
+    <strong style="color: #fbbf24; display: block; margin-bottom: 0.4rem;">
+      ♻️ Convertisseur d'Éclats Surplus (Héros déjà à 5.0⭐)
+    </strong>
+    {% if surplus_champagne %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="recycler_eclats_champagne">
+        {% for sh in surplus_champagne %}
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem;">
+            <span>
+              <strong>{{ sh.nom }}</strong> ({{ sh.etoiles }}⭐) ·
+              <span style="color: #93c5fd;">{{ sh.dispo }} éclats en sac</span>
+              <small style="opacity: 0.75;">({{ sh.taux }} Tickets/éclat = +{{ sh.tickets_potentiels|intcomma }} Tickets)</small>
+            </span>
+            <input type="number" name="rec_hero_{{ sh.id }}" value="{{ sh.dispo }}" min="0" max="{{ sh.dispo }}" style="width: 85px; padding: 0.25rem 0.45rem;">
+          </div>
+        {% endfor %}
+        <div style="margin-top: 0.65rem; text-align: right;">
+          <button type="submit" style="padding: 0.4rem 0.9rem; border-radius: 6px; border: none; background: #f59e0b; color: #0f172a; font-weight: 700; font-size: 0.84rem; cursor: pointer;">
+            🥂 Convertir en Tickets Champagne Fair
+          </button>
+        </div>
+      </form>
+    {% else %}
+      <small style="opacity: 0.8;">
+        Aucun éclat nominatif détecté sur vos héros 5.0⭐. Renseignez vos éclats en surplus (ex. Chenko) sur <a href="/heros/" style="color: #fbbf24;">/heros/</a> pour les convertir ici.
+      </small>
+    {% endif %}
+  </div>
+{% endif %}
+
       <form method="post"
             data-solde-initial="{{ p.solde_initial }}"
             data-monnaie="{{ p.boutique.nom_monnaie }}"

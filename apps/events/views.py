@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django.db import models
 
 from apps.accounts.models import InventaireItem
 from apps.alliance.models import ConfigurationServeur
@@ -120,6 +121,142 @@ def _initialiser_boutiques_par_defaut():
                 for idx, it in enumerate(items)
             ]
         )
+
+def _initialiser_champagne_fair():
+    """Initialise automatiquement la boutique Champagne Fair (BoutiqueEvenement + Modèle JSON)."""
+    boutique_cf, _ = BoutiqueEvenement.objects.get_or_create(
+        nom="🥂 Champagne Fair (Foire)",
+        defaults={
+            "nom_monnaie": "Tickets Champagne Fair",
+            "icone_monnaie": "🥂",
+            "ordre": 5,
+            "actif": True,
+        },
+    )
+
+    RessourceBoutiqueEvenement.objects.filter(
+        boutique=boutique_cf, nom_ressource__icontains="Widget"
+    ).update(cle_deficit="widgets")
+
+
+    if not boutique_cf.ressources.exists():
+        articles_cf = [
+            (
+                "Vision d'Artisan (Artisan's Vision)",
+                "vision",
+                1,
+                150,
+                10,
+                98,
+                "Priorité #1 : Goulot Governor Gear (Garder pour KvK J5)",
+            ),
+            (
+                "Coffre Widget Arme Exclusive",
+                "mythic_gear",
+                1,
+                200,
+                10,
+                96,
+                "Priorité #2 : Armes Exclusives +2/+4/+6 (Garder pour KvK J5)",
+            ),
+            (
+                "Mithril (Ascension Red Gear)",
+                "mithril",
+                1,
+                400,
+                5,
+                94,
+                "Priorité #3 : Paliers Expédition 120/160/200 (Garder pour KvK J4)",
+            ),
+            (
+                "Forgehammer (Marteau de Forge)",
+                "hammers",
+                1,
+                50,
+                30,
+                88,
+                "Maîtrise Hero Gear (Garder pour KvK J5)",
+            ),
+            (
+                "Plan de Charme (Charm Design)",
+                "designs",
+                2,
+                40,
+                25,
+                86,
+                "Charmes Gouverneur (Garder pour KvK J1)",
+            ),
+            (
+                "Marque de Dressage Avancée (Advanced Mark)",
+                "adv_marks",
+                1,
+                80,
+                15,
+                84,
+                "Raffinage Familiers (Garder pour KvK J3)",
+            ),
+            (
+                "Fils Dorés (Gilded Threads) x100",
+                "threads",
+                100,
+                30,
+                30,
+                75,
+                "Uniquement si vous manquez de fils pour l'échange 100%",
+            ),
+        ]
+        RessourceBoutiqueEvenement.objects.bulk_create(
+            [
+                RessourceBoutiqueEvenement(
+                    boutique=boutique_cf,
+                    ordre=idx + 1,
+                    nom_ressource=it[0],
+                    cle_deficit=it[1],
+                    quantite_par_achat=it[2],
+                    cout_monnaie=it[3],
+                    limite_achat_max=it[4],
+                    score_base=it[5],
+                    condition=it[6],
+                    disponible=True,
+                )
+                for idx, it in enumerate(articles_cf)
+            ]
+        )
+
+    # 2. Modèle JSON complet pour le simulateur dédié (/events/?event=champagne-fair)
+    config_json_cf = {
+        "description": "Recyclez vos éclats de héros déjà 5★ et surplus inutiles contre des Tickets Champagne Fair.",
+        "action_label": "Points de Recyclage cumulés",
+        "commande_label": "Échanges / Lots validés",
+        "bons_par_commande": 50,
+        "explorationMilestones": [
+            {"points": 1000, "reward": {"items": {"artisan_vision": 1, "forgehammer": 3}}},
+            {"points": 3000, "reward": {"items": {"artisan_vision": 2, "charm_design": 5}}},
+            {"points": 6000, "reward": {"items": {"exclusive_widget": 2, "forgehammer": 5}}},
+            {"points": 10000, "reward": {"items": {"mithril": 1, "artisan_vision": 3}}},
+            {"points": 15000, "reward": {"items": {"exclusive_widget": 3, "mithril": 1}}},
+        ],
+        "missions": [
+            {"titre": "Recycler des éclats de Héros Mythiques (déjà 5.0★)", "detail": "+100 pts par éclat recyclé (0 impact KvK)"},
+            {"titre": "Recycler des éclats de Héros Épiques / Rares (déjà 5.0★)", "detail": "+30 pts (Épique) / +10 pts (Rare) par éclat"},
+            {"titre": "Recycler les livres de compétences & manuels en surplus", "detail": "Videz uniquement les stocks de héros maxés"},
+        ],
+        "packs": [],
+    }
+
+    EvenementBoutiqueModele.objects.get_or_create(
+        slug="champagne-fair",
+        defaults={
+            "nom_en": "Champagne Fair",
+            "nom_fr": "🥂 Champagne Fair (Foire au Recyclage)",
+            "monnaie_boutique_nom": "Tickets Champagne Fair",
+            "monnaie_action_nom": "Points de Recyclage",
+            "config_json": config_json_cf,
+            "actif": False,
+        },
+    )
+
+
 
 
 def _est_officier(user):
@@ -271,7 +408,7 @@ def _calculer_paniers_rendement_boutiques(
             solde_initial = solde_brut
         solde_restant = solde_initial
         offres_evaluees = []  # <-- À remettre ici
-
+        manques_urgents = {item["cle"]: int(item["manque_estime"]) for item in achats_urgents}
 
 
         for r in b.ressources.filter(disponible=True):
@@ -280,40 +417,51 @@ def _calculer_paniers_rendement_boutiques(
             cond_low = (r.condition or "").lower()
             nom_low = r.nom_ressource.lower()
 
-            # Détection des remises exceptionnelles (-87%, -70%, -50%, offre du jour)
             est_promo = any(
                 tag in cond_low or tag in nom_low
                 for tag in ("-87", "-70", "-50", "offre du jour", "quotidienne")
             )
             est_urgent = cle in cles_urgentes
+            manque_cle = manques_urgents.get(cle, 0)
 
-            # Indice de rendement : priorité aux promos, puis aux goulots urgents, puis au score de base
+            # Indice de rendement personnalisé : tes besoins réels passent en tête !
             rendement_score = (
-                int(r.score_base) + (40 if est_promo else 0) + (25 if est_urgent else 0)
+                int(r.score_base)
+                + (55 if est_urgent else 0)
+                + (35 if est_promo else 0)
             )
 
-            if est_promo:
+            if est_urgent:
+                badge_roi = "🔥 Besoin Roadmap"
+            elif est_promo:
                 badge_roi = "💎 Promo / Rendement Max"
-            elif est_urgent:
-                badge_roi = "🔥 Goulot Prioritaire"
             elif r.score_base >= 85:
                 badge_roi = "⭐ Très Rentable"
             else:
-                badge_roi = "👍 Standard"
+                badge_roi = "👍 Optionnel"
+
+            # Affiche en priorité ton déficit personnel avant la note générique
+            raison_affiche = (
+                raisons_urgentes[cle]
+                if est_urgent
+                else (r.condition or "Réserve stratégique KvK")
+            )
 
             offres_evaluees.append(
                 {
                     "ressource": r,
                     "cle": cle,
                     "prix": prix,
+                    "qte_par_achat": max(1, int(r.quantite_par_achat or 1)),
                     "limite": int(r.limite_achat_max or 0),
+                    "manque_cle": manque_cle,
+                    "est_urgent": est_urgent,
                     "rendement_score": rendement_score,
                     "badge_roi": badge_roi,
-                    "raison": raisons_urgentes.get(cle)
-                    or r.condition
-                    or "Optimisation de stock",
+                    "raison": raison_affiche,
                 }
             )
+
 
         # Tri par meilleur rendement décroissant, puis prix croissant
         offres_evaluees.sort(key=lambda x: (-x["rendement_score"], x["prix"]))
@@ -322,16 +470,29 @@ def _calculer_paniers_rendement_boutiques(
         cout_panier_total = 0
 
         for off in offres_evaluees:
-            # On n'achète dans le panier automatique que les offres rentables (promo, urgent ou score >= 80)
             if off["rendement_score"] < 80:
                 continue
 
             max_achetable_solde = solde_restant // off["prix"]
-            if off["limite"] > 0:
-                qte_achat = min(max_achetable_solde, off["limite"])
+            plafond_quota = off["limite"] if off["limite"] > 0 else 10
+
+            if off["est_urgent"] and off["manque_cle"] > 0:
+                lots_necessaires = (
+                    off["manque_cle"] + off["qte_par_achat"] - 1
+                ) // off["qte_par_achat"]
+                qte_achat = min(max_achetable_solde, plafond_quota, lots_necessaires)
+            elif off["cle"] in (
+                "vision",
+                "widgets",
+                "mithril",
+                "hammers",
+                "designs",
+                "adv_marks",
+                "threads",
+            ):
+                qte_achat = 0
             else:
-                # Si pas de limite fixe, on plafonne à 10 lots pour répartir le budget
-                qte_achat = min(max_achetable_solde, 10)
+                qte_achat = min(max_achetable_solde, plafond_quota)
 
             cout_ligne = qte_achat * off["prix"]
             solde_restant -= cout_ligne
@@ -348,6 +509,8 @@ def _calculer_paniers_rendement_boutiques(
                     "achetable_maintenant": qte_achat > 0,
                 }
             )
+
+
 
         if lignes_panier:
             paniers.append(
@@ -511,27 +674,44 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         except LookupError:
             continue
 
+        # 1. Lecture unifiée et dédoublonnée des événements programmés
     events_programmes = []
+    vus_ids = set()
     fin_fenetre = now_utc + timedelta(days=5)
     debut_fenetre = now_utc.replace(hour=0, minute=0, second=0, microsecond=0)
 
-    for model_cls in (ProgModel, EvenementAlliance, Evenement):
+    for model_cls in (ProgrammationEvenementAlliance, EvenementAlliance, Evenement):
         if model_cls is None:
             continue
         try:
             for ev in model_cls.objects.all():
-                d_deb = getattr(ev, "date_debut", None) or getattr(
-                    ev, "date_event", None
-                )
-                d_fin = getattr(ev, "date_fin", None) or d_deb
+                cle_unique = f"{model_cls.__name__}_{ev.id}"
+                if cle_unique in vus_ids:
+                    continue
+                vus_ids.add(cle_unique)
+
+                d_deb = getattr(ev, "date_debut", None) or getattr(ev, "date_heure_utc", None)
                 if not d_deb:
                     continue
                 d_deb_d = d_deb.date() if hasattr(d_deb, "date") else d_deb
-                d_fin_d = d_fin.date() if hasattr(d_fin, "date") else d_deb_d
+
+                d_fin = getattr(ev, "date_fin", None)
+                if d_fin is not None:
+                    # Si date_fin est à 00:00:00 pile (ex: 12/12 + 2j = 14/12 00:00),
+                    # le dernier jour actif est la veille (13/12) !
+                    if hasattr(d_fin, "hour") and d_fin.hour == 0 and d_fin.minute == 0 and d_fin.date() > d_deb_d:
+                        d_fin_d = d_fin.date() - timedelta(days=1)
+                    else:
+                        d_fin_d = d_fin.date() if hasattr(d_fin, "date") else d_fin
+                else:
+                    duree_j = max(1, int(getattr(ev, "duree_jours", 1) or 1))
+                    d_fin_d = d_deb_d + timedelta(days=duree_j - 1)
+
                 if d_fin_d >= debut_fenetre.date() and d_deb_d <= fin_fenetre.date():
                     events_programmes.append((d_deb_d, d_fin_d, ev))
         except Exception:
             continue
+
 
     kvk_jours_meta = {
         1: (
@@ -577,6 +757,7 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
     for idx in range(4):
         day_date = today_date + timedelta(days=idx)
         events_du_jour = []
+        titres_deja_ajoutes = set()
         a_kvk_programme = False
 
         for d_deb, d_fin, ev in events_programmes:
@@ -589,6 +770,12 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     or ""
                 ).strip()
                 texte_ev = f"{raw_type} {raw_titre}".lower()
+                cle_dedoublon = (raw_titre or raw_type).lower()
+                if cle_dedoublon in titres_deja_ajoutes:
+                    continue
+                titres_deja_ajoutes.add(cle_dedoublon)
+                ...
+
 
                 if "kvk" in texte_ev or "prep" in texte_ev or "préparation" in texte_ev:
                     a_kvk_programme = True
@@ -633,6 +820,14 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                             "Tirez par packs ×10 (13 500 gemmes).",
                             "Paliers 35/70/120",
                         )
+                    elif "champagne" in texte_ev or "fair" in texte_ev:
+                        cat_cls, cat_lbl, desc, bonus = (
+                            "gold",
+                            "Champagne Fair",
+                            "Recyclez uniquement vos éclats de héros déjà 5★ et achetez Visions / Widgets.",
+                            "Recyclage Surplus",
+                        )
+
                     else:
                         cat_cls, cat_lbl, desc, bonus = (
                             "blue",
@@ -656,7 +851,12 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                 # Projection automatique KvK Prep uniquement si AUCUN événement R4/R5 n'est programmé ce jour-là
                 # Projection automatique KvK Prep (Lundi -> Vendredi) même si Officer Project est aussi actif
                 # Projection automatique du Supercycle 28 jours (Semaines 1 à 4)
+                # Projection automatique du Supercycle 28 jours (Semaines 1 à 4)
         sc_info = evaluer_jour_supercycle(day_date, decalage_jours=decalage_cycle)
+        deja_meme_type = any(
+            sc_info["semaine_code"].lower() in f"{e['category']} {e['title']}".lower()
+            for e in events_du_jour
+        )
         if not a_kvk_programme and sc_info["est_kvk_prep"]:
             events_du_jour.insert(
                 0,
@@ -671,8 +871,9 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     "raw_obj": None,
                 },
             )
-        elif not events_du_jour:
-            events_du_jour.append(
+        elif not deja_meme_type and sc_info.get("semaine_code") != "LIBRE":
+            events_du_jour.insert(
+                0,
                 {
                     "type": "supercycle",
                     "sc_info": sc_info,
@@ -682,7 +883,7 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     "description": sc_info["description"],
                     "bonus": sc_info["bonus"],
                     "raw_obj": None,
-                }
+                },
             )
 
         jours_struct.append(
@@ -750,6 +951,7 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
     # 2. Récapitulatif détaillé de la journée sélectionnée (selected_idx)
     jour_sel = jours_struct[selected_idx]
     evs_sel = jour_sel["events"]
+
     kvk_ev_sel = next((e for e in evs_sel if e["type"] == "kvk"), None)
     officer_ev_sel = next(
         (
@@ -1200,18 +1402,93 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
             "pct_fill": 100 if ev_fallback else 0,
             "paliers": [],
         }
-        instructions = [
-            {
-                "title": titre_fb,
-                "description": desc_fb,
-                "synergy_class": ev_fallback["color_class"]
-                if ev_fallback and ev_fallback["color_class"] in ("red", "violet")
-                else "violet",
-                "synergy_label": cat_fb,
-                "points": ev_fallback["bonus"] if ev_fallback else "Stockage",
-                "sub_actions": [],
-            }
-        ]
+
+        if ev_fallback and "champagne" in titre_fb.lower():
+            surplus_5_etoiles = []
+            if hasattr(user, "heros"):
+                for h in user.heros.filter(etoiles__gte=5.0, eclats_specifiques__gt=0):
+                    surplus_5_etoiles.append(
+                        {
+                            "titre": f"♻️ Recycler {h.eclats_specifiques} éclats surplus de {h.nom} (déjà 5.0⭐)",
+                            "cout": "100% Gratuit · 0 impact KvK",
+                            "faisable": True,
+                            "url": "/heros/",
+                        }
+                    )
+
+            instructions = [
+                {
+                    "title": "1. Recycler uniquement les éclats de héros déjà à 5.0⭐",
+                    "description": "Ne recyclez jamais vos éclats génériques ni vos héros en cours de montée.",
+                    "synergy_class": "gold",
+                    "synergy_label": "Champagne Fair · Recyclage",
+                    "points": f"{len(surplus_5_etoiles)} héros 5★",
+                    "sub_actions": surplus_5_etoiles,
+                },
+                {
+                    "title": "2. Priorités Boutique : Visions d'Artisan > Coffres Widgets > Mithril / Forgehammers",
+                    "description": "Sanctuarisez ces achats rares pour les jours KvK Prep (J1, J4, J5).",
+                    "synergy_class": "violet",
+                    "synergy_label": "Boutique Champagne Fair",
+                    "points": "ROI Max",
+                    "sub_actions": [
+                        {
+                            "titre": "🛒 Voir mes déficits Gov Gear, Widgets & Hammers dans les Paniers Boutiques",
+                            "cout": "Optimiseur",
+                            "faisable": True,
+                            "url": "/events/#paniers-boutiques",
+                        }
+                    ],
+                },
+            ]
+        else:
+            instructions = [
+                {
+                    "title": titre_fb,
+                    "description": desc_fb,
+                    "synergy_class": ev_fallback["color_class"]
+                    if ev_fallback and ev_fallback["color_class"] in ("red", "violet")
+                    else "violet",
+                    "synergy_label": cat_fb,
+                    "points": ev_fallback["bonus"] if ev_fallback else "Stockage",
+                    "sub_actions": [],
+                }
+            ]
+
+
+    if len(evs_sel) >= 2:
+        themes_autres = " ".join(
+            f"{e.get('title', '')} {e.get('category', '')} {e.get('description', '')}".lower()
+            for e in evs_sel
+        )
+        mots_synergie = {
+            "héros": ("héros", "éclat", "roulette", "hero", "j2"),
+            "troupe": ("troupe", "promouvoir", "entraîner", "brawl", "train", "j4"),
+            "gear": ("gear", "charme", "forgehammer", "mithril", "armement", "j1", "j5"),
+            "construction": ("construction", "truegold", "bâtiment", "gouverneur", "sog", "j1"),
+            "recherche": ("recherche", "académie", "tech", "gouverneur", "sog", "j2"),
+            "familier": ("familier", "pet", "mark", "gouverneur", "sog", "j3"),
+        }
+        for inst in instructions:
+            txt_inst = f"{inst.get('title', '')} {inst.get('synergy_label', '')}".lower()
+            est_double = (
+                "double gain" in txt_inst
+                or "synergie" in inst.get("synergy_label", "").lower()
+            )
+            if not est_double:
+                for cles in mots_synergie.values():
+                    if any(k in txt_inst for k in cles) and any(
+                        k in themes_autres for k in cles
+                    ):
+                        est_double = True
+                        break
+            if est_double:
+                inst["is_multi_event"] = True
+                inst["synergy_class"] = "gold"
+                if "✨" not in inst.get("synergy_label", ""):
+                    inst["synergy_label"] = (
+                        f"✨ Multi-Événements · {inst.get('synergy_label', '')}"
+                    )
 
     # 3. Ressources à prioriser (colonne latérale)
     acc_const_h = inv_dict.get("Accélérateurs Construction (min)", 0) // 60
@@ -1225,6 +1502,51 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         if kvk_sel_num in (1, 5)
         else "À conserver pour KvK J1/J5."
     )
+
+        # Détection automatique des objectifs valables sur plusieurs événements le même jour
+    if len(evs_sel) >= 2:
+        themes_autres = " ".join(
+            f"{e.get('title', '')} {e.get('category', '')} {e.get('description', '')}".lower()
+            for e in evs_sel[1:]
+        )
+           # Détection des synergies multi-événements (Agenda R4 + Cycle automatique du jour)
+    contexte_jour_complet = " ".join(
+        [
+            *(f"{e.get('title', '')} {e.get('category', '')} {e.get('description', '')}" for e in evs_sel),
+            str(current_event.get("title", "")),
+            str(current_event.get("kicker", "")),
+        ]
+    ).lower()
+
+    mots_synergie = {
+        "héros": ("héros", "éclat", "roulette", "hero"),
+        "troupe": ("troupe", "promouvoir", "entraîner", "brawl", "train"),
+        "gear": ("gear", "charme", "forgehammer", "mithril", "armement", "équipement"),
+        "construction": ("construction", "truegold", "bâtiment", "gouverneur", "sog"),
+        "recherche": ("recherche", "académie", "tech"),
+        "familier": ("familier", "pet", "mark"),
+    }
+
+    for inst in instructions:
+        txt_inst = f"{inst.get('title', '')} {inst.get('synergy_label', '')}".lower()
+        nb_themes_matches = 0
+        for cles in mots_synergie.values():
+            if any(k in txt_inst for k in cles) and any(k in contexte_jour_complet for k in cles):
+                nb_themes_matches += 1
+
+        # Passe en doré si >= 2 événements sont actifs ET que l'action score sur plusieurs fronts
+        est_double = (
+            "double gain" in txt_inst
+            or "synergie" in inst.get("synergy_label", "").lower()
+            or (len(evs_sel) >= 2 and nb_themes_matches >= 1)
+            or nb_themes_matches >= 2
+        )
+
+        if est_double:
+            inst["is_multi_event"] = True
+            inst["synergy_class"] = "gold"
+            if "✨" not in inst.get("synergy_label", ""):
+                inst["synergy_label"] = f"✨ Multi-Événements · {inst.get('synergy_label', '')}"
 
     priority_resources = [
         {
@@ -1350,8 +1672,26 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
 @login_required
 def dashboard_evenements(request):
     _initialiser_boutiques_par_defaut()
+
     maintenant = timezone.now()
     fenetre_prepa = maintenant + timedelta(hours=24)
+
+    # Synchronisation automatique de l'état actif de Champagne Fair selon l'Agenda R4/R5
+    cf_programme = (
+        ProgrammationEvenementAlliance.objects.filter(
+            date_debut__lte=fenetre_prepa,
+            date_fin__gte=maintenant,
+        )
+        .filter(
+            models.Q(type_event__icontains="champagne")
+            | models.Q(titre_personnalise__icontains="champagne")
+        )
+        .exists()
+    )
+    EvenementBoutiqueModele.objects.filter(slug="champagne-fair").update(
+        actif=cf_programme or (request.GET.get("event") == "champagne-fair")
+    )
+
 
     # Lecture des événements actifs publiés dans l'Agenda Officiel R4/R5
     evenements_alliance = []
@@ -1381,51 +1721,59 @@ def dashboard_evenements(request):
 
     if (
         request.method == "POST"
-        and request.POST.get("action") == "valider_panier_boutique"
+        and request.POST.get("action") == "recycler_eclats_champagne"
     ):
-        boutique_id = request.POST.get("boutique_id")
-        boutique = BoutiqueEvenement.objects.filter(id=boutique_id, actif=True).first()
-        if boutique:
-            inv_monnaie = InventaireItem.objects.filter(
+        from core.hero_engine import CATALOGUE_37_HEROS
+
+        rarete_map = {
+            h["nom"].strip().lower(): h.get("rarete", "Mythique").lower()
+            for h in CATALOGUE_37_HEROS
+        }
+        taux_par_rarete = {"mythique": 100, "épique": 30, "epique": 30, "rare": 10}
+
+        tickets_gagnes = 0
+        details_recyclage = []
+
+        if hasattr(request.user, "heros"):
+            for h in request.user.heros.filter(etoiles__gte=5.0, eclats_specifiques__gt=0):
+                qte_rec = max(
+                    0,
+                    min(
+                        int(h.eclats_specifiques),
+                        int(request.POST.get(f"rec_hero_{h.id}") or 0),
+                    ),
+                )
+                if qte_rec > 0:
+                    rar = rarete_map.get(h.nom.strip().lower(), "épique")
+                    taux = taux_par_rarete.get(rar, 30)
+                    gain = qte_rec * taux
+                    tickets_gagnes += gain
+
+                    h.eclats_specifiques -= qte_rec
+                    h.save(update_fields=["eclats_specifiques"])
+
+                    InventaireItem.objects.filter(
+                        joueur=request.user, item=f"Éclats — {h.nom}"
+                    ).update(stock_actuel=h.eclats_specifiques)
+
+                    details_recyclage.append(f"{qte_rec}× {h.nom} (+{gain:,})")
+
+        if tickets_gagnes > 0:
+            inv_cf, _ = InventaireItem.objects.get_or_create(
                 joueur=request.user,
-                item=boutique.nom_monnaie,
-            ).first()
-            solde_actuel = int(inv_monnaie.stock_actuel) if inv_monnaie else 0
-
-            nb_lignes = int(request.POST.get("nb_lignes") or 0)
-            cout_total = 0
-            achats_a_crediter = []
-
-            for i in range(nb_lignes):
-                res_id = request.POST.get(f"res_id_{i}")
-                qte = max(0, int(request.POST.get(f"qte_{i}") or 0))
-                if not res_id or qte <= 0:
-                    continue
-                res_obj = RessourceBoutiqueEvenement.objects.filter(
-                    id=res_id, boutique=boutique
-                ).first()
-                if not res_obj:
-                    continue
-                cout_ligne = qte * max(1, int(res_obj.cout_monnaie))
-                if cout_total + cout_ligne <= solde_actuel:
-                    cout_total += cout_ligne
-                    achats_a_crediter.append((res_obj, qte))
-
-            if achats_a_crediter and inv_monnaie:
-                inv_monnaie.stock_actuel = max(0, solde_actuel - cout_total)
-                inv_monnaie.save(update_fields=["stock_actuel"])
-                for res_obj, qte in achats_a_crediter:
-                    _crediter_ressource_inventaire(request.user, res_obj, qte)
-                messages.success(
-                    request,
-                    f"✅ Panier {boutique.nom} validé : -{cout_total:,} {boutique.nom_monnaie} débités et ressources ajoutées à votre Inventaire !",
-                )
-            else:
-                messages.warning(
-                    request,
-                    f"⚠️ Solde de {boutique.nom_monnaie} insuffisant pour valider ce panier.",
-                )
+                item="Tickets Champagne Fair",
+                defaults={"categorie": "Monnaies Boutiques", "stock_actuel": 0},
+            )
+            inv_cf.stock_actuel = int(inv_cf.stock_actuel) + tickets_gagnes
+            inv_cf.save(update_fields=["stock_actuel"])
+            messages.success(
+                request,
+                f"🥂 Recyclage validé : +{tickets_gagnes:,} Tickets Champagne Fair ajoutés ({', '.join(details_recyclage)}) !",
+            )
+        else:
+            messages.warning(request, "⚠️ Aucun éclat sélectionné pour le recyclage.")
         return redirect("events:dashboard")
+
 
     contexte = {
         "est_officier": _est_officier(request.user),
@@ -1593,6 +1941,32 @@ def dashboard_evenements(request):
             request.user, inv_dict, selected_idx=selected_idx
         )
     )
+
+    from core.hero_engine import CATALOGUE_37_HEROS
+
+    rarete_map_cf = {
+        h["nom"].strip().lower(): h.get("rarete", "Mythique").lower()
+        for h in CATALOGUE_37_HEROS
+    }
+    taux_cf = {"mythique": 100, "épique": 30, "epique": 30, "rare": 10}
+    surplus_champagne = []
+
+    if hasattr(request.user, "heros"):
+        for h in request.user.heros.filter(etoiles__gte=5.0, eclats_specifiques__gt=0).order_by("nom"):
+            rar = rarete_map_cf.get(h.nom.strip().lower(), "épique")
+            taux = taux_cf.get(rar, 30)
+            surplus_champagne.append(
+                {
+                    "id": h.id,
+                    "nom": h.nom,
+                    "etoiles": h.etoiles,
+                    "dispo": int(h.eclats_specifiques),
+                    "taux": taux,
+                    "tickets_potentiels": int(h.eclats_specifiques) * taux,
+                }
+            )
+    contexte["surplus_champagne"] = surplus_champagne
+
     return render(request, "events/dashboard.html", contexte)
 
 
@@ -2711,6 +3085,7 @@ def _calculer_achats_optimises_joueur(user, inv_dict: dict) -> list[dict]:
         else 0,
         "tp_avance": max(0, 6 - inv_dict.get("Téléporteur Avancé", 0)),
         "accel": max(0, 3000 - inv_dict.get("Accélérateurs Universels (min)", 0)),
+        "widgets": 0,
     }
     raisons_specifiques = {}
 
@@ -2827,6 +3202,22 @@ def _calculer_achats_optimises_joueur(user, inv_dict: dict) -> list[dict]:
             top_m = etapes_mythiques[0]
             raisons_specifiques["hero_shards"] = (
                 f"{top_m['hero']} → {top_m['vers']}⭐ (éclats mythiques)"
+            )
+        # Calcul du déficit réel en Widgets d'Arme Exclusive (paliers pairs +2/+4/+6 sur héros actifs)
+        from core.hero_engine import simuler_roadmap_widgets
+
+        widgets_gen = inv_dict.get("Coffres Widgets Arme Exclusive", 0)
+        bilan_h_w = construire_tableau_bord_heros(
+            user.heros.all(),
+            {"widgets_generiques": widgets_gen},
+            gen_serveur_max=gen_max,
+        )
+        cumul_w_req = sum(int(w.get("gen_requis", 0)) for w in bilan_h_w.get("etapes_widgets", [])[:4])
+        if cumul_w_req > 0:
+            manques["widgets"] = cumul_w_req
+            top_w = bilan_h_w["etapes_widgets"][0]
+            raisons_specifiques["widgets"] = (
+                f"Arme {top_w['hero']} (+{top_w['de']} ➡️ +{top_w['vers']}) : manque {cumul_w_req} widgets"
             )
 
     # 4. Analyse Bâtiments Truegold & Familiers

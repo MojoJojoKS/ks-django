@@ -639,6 +639,7 @@ def creer_evenement_alliance(request):
         minutes=59 if duree_jours == 0 else 0,
     )
 
+
     ProgrammationEvenementAlliance.objects.create(
         type_event=categorie,
         titre_personnalise=titre,
@@ -701,16 +702,13 @@ def commandement_r4_r5(request):
             ("championship", "🏆 Championship", 5, "", 3),
             ("swordland", "⚔️ Swordland", 1, "/alliance/swordland/", 4),
             ("kvk", "👑 KvK Prep", 5, "/events/kvk/", 5),
-            ("officer-project", "🎖️ Officer Project", 1, "/events/officer-project/", 6),
-            ("hero-roulette", "🎡 Hero Roulette", 2, "/events/roulette/", 7),
-            (
-                "mystic-divination",
-                "🔮 Mystic Divination",
-                2,
-                "/events/mystic-divination/",
-                8,
-            ),
+            ("strongest-governor", "👑 Strongest Governor (SoG)", 7, "/events/sog/", 6),
+            ("officer-project", "🎖️ Officer Project", 2, "/events/officer-project/", 7),
+            ("hero-roulette", "🎡 Hero Roulette", 2, "/events/roulette/", 8),
+            ("mystic-divination", "🔮 Mystic Divination", 2, "/events/mystic-divination/", 9),
+            ("champagne-fair", "🥂 Champagne Fair", 2, "/events/?event=champagne-fair", 10),
         ]
+
         for code, nom, duree, url_sim, ordre in presets_init:
             CategorieEvenement.objects.get_or_create(
                 code=code,
@@ -721,6 +719,7 @@ def commandement_r4_r5(request):
                     "ordre": ordre,
                 },
             )
+
 
     categories = list(CategorieEvenement.objects.filter(actif=True))
     presets_dict = {
@@ -737,12 +736,14 @@ def commandement_r4_r5(request):
     simulateurs_disponibles = [
         ("", "Aucun outil lié (Annonce simple)"),
         ("/events/kvk/", "👑 Planificateur KvK Prep (J1–J5)"),
+        ("/events/sog/", "👑 Planificateur Strongest Governor (7 Jours)"),
         ("/events/officer-project/", "🎖️ Calculateur Officer Project (Type 1 & 2)"),
         ("/events/roulette/", "🎡 Simulateur Hero Roulette (Lucky Wheel)"),
         ("/events/mystic-divination/", "🔮 Simulateur Mystic Divination"),
         ("/events/synergies/", "🔀 Matrice Multi-Événements"),
         ("/alliance/bear-trap/", "🐻 Bear Trap & OCR"),
     ]
+
 
     membres_actifs = JoueurAlliance.objects.filter(
         actif_dans_alliance=True
@@ -767,17 +768,40 @@ def commandement_r4_r5(request):
         type_event__icontains=sc_auj["semaine_code"],
     ).exists()
 
+    # Si la semaine actuelle est déjà programmée (ou qu'on est le week-end), propose la semaine prochaine !
+    if semaine_deja_programmee or now_utc.weekday() >= 4:
+        lundi_cible = lundi_semaine + timedelta(days=7)
+        dimanche_cible = lundi_cible + timedelta(days=6, hours=23, minutes=59)
+        sc_cible = evaluer_jour_supercycle(lundi_cible.date(), decalage_jours=decalage_cycle)
+    else:
+        lundi_cible = lundi_semaine
+        dimanche_cible = dimanche_semaine
+        sc_cible = sc_auj
+
+    cible_deja_programmee = ProgrammationEvenementAlliance.objects.filter(
+        date_fin__gte=lundi_cible,
+        date_debut__lte=dimanche_cible,
+        type_event__icontains=sc_cible["semaine_code"],
+    ).exists()
+
     kvk_auto_info = None
-    if not semaine_deja_programmee:
+    if not cible_deja_programmee:
+        code_up = sc_cible["semaine_code"].upper()
+        outil_cible = (
+            "/events/sog/"
+            if ("GOUVERNEUR" in code_up or "SOG" in code_up)
+            else sc_cible["outil"]
+        )
         kvk_auto_info = {
-            "semaine_nom": sc_auj["semaine_nom"],
-            "semaine_code": sc_auj["semaine_code"],
-            "outil": sc_auj["outil"],
-            "debut_iso": lundi_semaine.strftime("%Y-%m-%dT%H:%M"),
-            "debut_str": lundi_semaine.strftime("%d/%m/%Y %H:%M"),
-            "fin_str": dimanche_semaine.strftime("%d/%m/%Y %H:%M"),
+            "semaine_nom": sc_cible["semaine_nom"],
+            "semaine_code": sc_cible["semaine_code"],
+            "outil": outil_cible,
+            "debut_iso": lundi_cible.strftime("%Y-%m-%dT%H:%M"),
+            "debut_str": lundi_cible.strftime("%d/%m/%Y %H:%M"),
+            "fin_str": dimanche_cible.strftime("%d/%m/%Y %H:%M"),
             "jour_actuel": now_utc.weekday() + 1,
         }
+
 
     return render(
         request,
