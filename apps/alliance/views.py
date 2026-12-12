@@ -694,6 +694,31 @@ def commandement_r4_r5(request):
         raise PermissionDenied("Accès réservé aux officiers R4 et R5.")
 
     from apps.events.models import CategorieEvenement, ProgrammationEvenementAlliance
+    from apps.events.models import BoutiqueEvenement, EvenementBoutiqueModele
+
+    # Identifie les boutiques temporaires (liées à des mini-événements périodiques)
+    MOTS_TEMPORAIRES = ("champagne", "emporium", "buccaneer", "adventure stall", "waypost", "tundra", "mystère", "mystery")
+
+    if request.method == "POST" and request.POST.get("action") == "toggle_boutiques_temporaires":
+        ids_actives = {int(x) for x in request.POST.getlist("boutiques_actives") if x.isdigit()}
+        for b in BoutiqueEvenement.objects.all():
+            if any(m in b.nom.lower() for m in MOTS_TEMPORAIRES):
+                nouvel_etat = b.id in ids_actives
+                if b.actif != nouvel_etat:
+                    b.actif = nouvel_etat
+                    b.save(update_fields=["actif"])
+
+        # Synchronise également les modèles JSON correspondants (ex: Champagne Fair)
+        cf_active = BoutiqueEvenement.objects.filter(nom__icontains="champagne", actif=True).exists()
+        EvenementBoutiqueModele.objects.filter(slug="champagne-fair").update(actif=cf_active)
+
+        messages.success(request, "🛒 Visibilité des boutiques temporaires mise à jour sur /events/ !")
+        return redirect("alliance:commandement_r4")
+
+    boutiques_temporaires = [
+        b for b in BoutiqueEvenement.objects.all().order_by("ordre", "nom")
+        if any(m in b.nom.lower() for m in MOTS_TEMPORAIRES)
+    ]
 
     presets_init = [
         ("bear-trap", "🐻 Bear Trap", 0, "/alliance/bear-trap/", 1),
@@ -822,6 +847,7 @@ def commandement_r4_r5(request):
             "simulateurs_disponibles": simulateurs_disponibles,
             "presets_json": presets_json,
             "kvk_auto_info": kvk_auto_info,
+            "boutiques_temporaires": boutiques_temporaires,
         },
     )
 

@@ -313,6 +313,36 @@
     </section>
 
   </div>
+  {% if boutiques_temporaires %}
+<section class="card" style="margin-top: 1.25rem; border-left: 4px solid #e6bc61;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+    <div>
+      <small style="color: #e6bc61; text-transform: uppercase; letter-spacing: .12em; font-weight: 700;">Boutiques Événementielles</small>
+      <h2 style="margin: 0;">🛍️ Activation des Boutiques Temporaires (/events/)</h2>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="toggle_boutiques_temporaires">
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.65rem; margin-bottom: 0.85rem;">
+      {% for b in boutiques_temporaires %}
+        <label style="display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid {% if b.actif %}rgba(230, 188, 97, 0.45){% else %}rgba(255,255,255,0.08){% endif %}; cursor: pointer;">
+          <span style="font-size: 0.86rem;">
+            <strong>{{ b.nom }}</strong><br>
+            <small style="opacity: 0.75;">Monnaie : {{ b.nom_monnaie }}</small>
+          </span>
+          <input type="checkbox" name="boutiques_actives" value="{{ b.id }}" {% if b.actif %}checked{% endif %} style="width: 18px; height: 18px; accent-color: #e6bc61;">
+        </label>
+      {% endfor %}
+    </div>
+
+    <button type="submit" class="btn btn-primary">💾 Appliquer aux membres (/events/)</button>
+  </form>
+</section>
+{% endif %}
+
 
   <!-- Salle de Guerre : Planificateurs d'Alliance -->
   <section class="baskets-panel space-y-4">
