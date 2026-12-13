@@ -28,43 +28,6 @@
         💾 Enregistrer tout l'inventaire & le profil
       </button>
     </div>
-
-    <!-- 1. Profil Joueur & Ratio d'Armée -->
-    <div class="p-5 rounded-xl bg-slate-900/85 border border-slate-800 shadow-lg">
-      <h2 class="text-sm font-bold text-slate-100 mb-3">⚔️ Profil Joueur & Ratio d'Armée (%)</h2>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Pseudo en jeu</label>
-          <input type="text" name="pseudo_jeu" value="{{ profil.pseudo_jeu }}"
-                 class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Tag Alliance</label>
-          <input type="text" name="tag_alliance" value="{{ profil.tag_alliance }}"
-                 class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">Niveau Centre-Ville</label>
-          <input type="text" name="niveau_tc" value="{{ profil.niveau_tc }}"
-                 class="w-full px-2.5 py-1.5 text-xs rounded bg-slate-950 border border-slate-700 text-slate-100">
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">🛡️ Infanterie (%)</label>
-          <input type="number" name="ratio_infanterie" min="0" max="100" value="{{ profil.ratio_infanterie }}"
-                 class="w-full px-2.5 py-1.5 text-xs font-bold rounded bg-slate-950 border border-slate-700 text-sky-300">
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">🐎 Cavalerie (%)</label>
-          <input type="number" name="ratio_cavalerie" min="0" max="100" value="{{ profil.ratio_cavalerie }}"
-                 class="w-full px-2.5 py-1.5 text-xs font-bold rounded bg-slate-950 border border-slate-700 text-amber-300">
-        </div>
-        <div>
-          <label class="block text-[11px] text-slate-400 mb-1">🏹 Archers (%)</label>
-          <input type="number" name="ratio_archers" min="0" max="100" value="{{ profil.ratio_archers }}"
-                 class="w-full px-2.5 py-1.5 text-xs font-bold rounded bg-slate-950 border border-slate-700 text-emerald-300">
-        </div>
-      </div>
-    </div>
 <!-- TABLEAU DE TRÉSORERIE & BUDGET LIBRE HORS-KVK -->
 <section class="card" style="margin: 1.25rem 0;">
   <div class="card-header">

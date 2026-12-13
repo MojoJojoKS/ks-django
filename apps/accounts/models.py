@@ -70,6 +70,23 @@ class MembreAlliance(AbstractBaseUser, PermissionsMixin):
         default="",
         help_text="Clé API personnelle MightPulse (kss_...) pour synchroniser votre compte sans consommer le quota de l'alliance.",
     )
+    puissance_totale = models.BigIntegerField(
+        default=0,
+        verbose_name="Puissance totale",
+    )
+    derniere_maj_hebdo = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name="Dernière mise à jour hebdomadaire",
+    )
+    etape_wizard_en_cours = models.CharField(
+        max_length=30,
+        blank=True,
+        default="",
+        verbose_name="Étape du tunnel en cours",
+    )
+
+
 
     objects = MembreAllianceManager()
 

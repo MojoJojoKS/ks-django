@@ -33,6 +33,433 @@ MONNAIES_PERMANENTES = (
     "Jetons Championnat / KvK",
 )
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from .models import InventaireItem
+
+MAPPING_ITEMS_RAPIDES = {
+    "truegold": ("Truegold (Or Pur)", "Bâtiments & Truegold"),
+    "accel_construction": ("Accélérateurs Construction (min)", "Accélérateurs"),
+    "accel_recherche": ("Accélérateurs Recherche (min)", "Accélérateurs"),
+    "accel_entrainement": ("Accélérateurs Entraînement (min)", "Accélérateurs"),
+    "eclats_mythiques": ("Éclats Héros Mythique (Or)", "Héros"),
+    "gemmes": ("Gemmes (Hero Roulette - 1500/tirage)", "Gemmes"),
+}
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from .models import InventaireItem
+
+ETAPES_WIZARD = [
+    {
+        "slug": "profil",
+        "titre": "1. Profil & Armée",
+        "icone": "👑",
+        "description": "Identité, Niveau Centre-Ville (TC), Puissance totale et ratios d'armée.",
+        "items": [],
+    },
+    {
+        "slug": "gov-gear",
+        "titre": "2. Gov Gear & Charmes",
+        "icone": "🛡️",
+        "description": "Mettez à jour vos niveaux d'équipement gouverneur et vos stocks de matériaux.",
+        "items": [
+            ("Satin (Matériau Équipement)", "Équipement Gouverneur"),
+            ("Fils Dorés (Gilded Threads)", "Équipement Gouverneur"),
+            ("Visions d'Artisan (Artisan's Vision)", "Équipement Gouverneur"),
+            ("Charm Guide (Guide de Charme)", "Charmes Gouverneur"),
+            ("Charm Design (Plan de Charme)", "Charmes Gouverneur"),
+            ("Charm Secret (Joyau de Charme)", "Charmes Gouverneur"),
+        ],
+    },
+    {
+        "slug": "batiments",
+        "titre": "3. Bâtiments & Truegold",
+        "icone": "🏰",
+        "description": "Avancement des bâtiments clés et réserves Truegold / Construction.",
+        "items": [
+            ("Truegold (Or Pur)", "Bâtiments & Truegold"),
+            ("Accélérateurs Construction (min)", "Accélérateurs"),
+        ],
+    },
+    {
+        "slug": "heros",
+        "titre": "4. Héros, Éclats & Widgets",
+        "icone": "🦸",
+        "description": "Étoiles, équipements exclusifs et réserves d'éclats / gemmes.",
+        "items": [
+            ("Éclats Héros Mythique (Or)", "Héros"),
+            ("Éclats Héros Épique (Violet)", "Héros"),
+            ("Gemmes (Hero Roulette - 1500/tirage)", "Gemmes"),
+        ],
+    },
+    {
+        "slug": "hero-gear",
+        "titre": "5. Équipement Héros",
+        "icone": "🗡️",
+        "description": "Pièces Mythiques, Red Gear et matériaux de forge.",
+        "items": [
+            ("Forgehammer (Marteau de Forge)", "Équipement Héros"),
+            ("EXP d'Équipement Héros (Points)", "Équipement Héros"),
+            ("Coffres Équipement Mythique Héros", "Équipement Héros"),
+            ("Mithril (Ascension Red Gear)", "Équipement Héros"),
+        ],
+    },
+    {
+        "slug": "pets",
+        "titre": "6. Familiers (Pets)",
+        "icone": "🐺",
+        "description": "Niveaux de familiers et consommables d'évolution.",
+        "items": [
+            ("Nourriture de Familier (Pet Food)", "Familiers (Pets)"),
+            ("Manuels de Croissance Pet (Growth Manual)", "Familiers (Pets)"),
+            ("Potions Nutritives Pet (Nutrient Potion)", "Familiers (Pets)"),
+            ("Médaillons de Promotion Pet (Promotion Medallion)", "Familiers (Pets)"),
+        ],
+    },
+    {
+        "slug": "masters",
+        "titre": "7. Maîtres & Experts",
+        "icone": "🎓",
+        "description": "Progression des experts et stocks de manuscrits / affinités.",
+        "items": [
+            ("Manuscrits d'Expert (Manuscripts)", "Experts / Maîtres"),
+            ("EXP Compétence Expert", "Experts / Maîtres"),
+            ("Emblèmes d'Affinité Expert", "Experts / Maîtres"),
+        ],
+    },
+    {
+        "slug": "research-ile",
+        "titre": "8. Recherches, Troupes & Île",
+        "icone": "🏝️",
+        "description": "Prospérité de l'Île, recherches et accélérateurs restants.",
+        "items": [
+            ("Accélérateurs Recherche (min)", "Accélérateurs"),
+            ("Accélérateurs Entraînement (min)", "Accélérateurs"),
+            ("Accélérateurs Universels (min)", "Accélérateurs"),
+        ],
+    },
+]
+
+
+from django.apps import apps
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from .models import InventaireItem
+
+def _get_model_safe(app_label, model_name):
+    try:
+        return apps.get_model(app_label, model_name)
+    except LookupError:
+        return None
+
+def _extraire_champs_numeriques(obj, candidats):
+    champs = []
+    for nom_champ, label in candidats:
+        if hasattr(obj, nom_champ):
+            champs.append({
+                "nom": nom_champ,
+                "label": label,
+                "valeur": getattr(obj, nom_champ),
+            })
+    return champs
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect, render
+from django.utils import timezone
+
+from apps.accounts.models import InventaireItem
+from apps.gear.models import CharmeGovGear, PieceGovGear, PieceHeroGear
+from apps.progression.models import (
+    BatimentJoueur,
+    EtatIleJoueur,
+    ExpertJoueur,
+    HeroJoueur,
+    PetJoueur,
+    TroupeJoueur,
+)
+from apps.progression.views import (
+    _construire_paliers_etoiles,
+    _initialiser_elements_manquants,
+)
+from core.gear_engine import LABELS_PALIERS
+from core.troop_engine import TIERS_TROUPES
+
+
+@login_required
+def wizard_suivi(request, mode="maj-hebdo", etape=None):
+    user = request.user
+    _initialiser_elements_manquants(user)
+
+    slugs = [e["slug"] for e in ETAPES_WIZARD]
+    if etape is None:
+        etape = user.etape_wizard_en_cours if user.etape_wizard_en_cours in slugs else slugs[0]
+        return redirect("accounts:wizard_suivi", mode=mode, etape=etape)
+
+    idx = slugs.index(etape) if etape in slugs else 0
+    etape_cfg = ETAPES_WIZARD[idx]
+    etape_suivante = slugs[idx + 1] if idx + 1 < len(slugs) else None
+    etape_precedente = slugs[idx - 1] if idx > 0 else None
+
+    if request.method == "POST":
+        action = request.POST.get("action", "next")
+
+        if action != "skip":
+            # 1. PROFIL & RATIO ARMÉE
+            if etape == "profil":
+                user.pseudo_jeu = request.POST.get("pseudo_jeu", "").strip() or user.pseudo_jeu
+                user.tag_alliance = request.POST.get("tag_alliance", "").strip().upper() or user.tag_alliance
+                user.niveau_tc = request.POST.get("niveau_tc", "").strip() or user.niveau_tc
+                user.puissance_totale = int(request.POST.get("puissance_totale") or 0)
+                user.ratio_infanterie = int(request.POST.get("ratio_infanterie") or 50)
+                user.ratio_cavalerie = int(request.POST.get("ratio_cavalerie") or 20)
+                user.ratio_archers = int(request.POST.get("ratio_archers") or 30)
+
+            # 2. GOV GEAR & 18 CHARMES
+            elif etape == "gov-gear":
+                for g in user.gov_gear.all():
+                    val_p = request.POST.get(f"gov_palier_{g.id}")
+                    if val_p in LABELS_PALIERS:
+                        g.palier_actuel = val_p
+                        g.save(update_fields=["palier_actuel"])
+                for c in user.charmes.all():
+                    val_c = request.POST.get(f"charme_niv_{c.id}")
+                    if val_c is not None:
+                        c.niveau = max(0, min(16, int(val_c or 0)))
+                        c.save(update_fields=["niveau"])
+
+            # 3. BÂTIMENTS & TRUEGOLD
+            elif etape == "batiments":
+                for b in user.batiments.all():
+                    if f"bat_niv_{b.id}" in request.POST:
+                        niv = max(1, min(30, int(request.POST.get(f"bat_niv_{b.id}") or b.niveau_actuel)))
+                        tg = max(0, min(8, int(request.POST.get(f"bat_tg_{b.id}") or 0))) if niv >= 30 else 0
+                        sub = max(0, min(4, int(request.POST.get(f"bat_sub_{b.id}") or 0))) if (niv >= 30 and tg < 8) else 0
+                        b.niveau_actuel = niv
+                        b.niveau_truegold = tg
+                        b.sous_palier_tg = sub
+                        b.save(update_fields=["niveau_actuel", "niveau_truegold", "sous_palier_tg"])
+
+            # 4. HÉROS (ACTIFS / TOP GÉNÉRATIONS)
+            elif etape == "heros":
+                for h in user.heros.all():
+                    if f"hero_et_{h.id}" in request.POST:
+                        h.actif = request.POST.get(f"hero_actif_{h.id}") == "on"
+                        et_val = float(str(request.POST.get(f"hero_et_{h.id}") or "0").replace(",", "."))
+                        h.etoiles = max(0.0, min(5.0, round(et_val * 6) / 6))
+                        h.niveau = max(1, min(100, int(request.POST.get(f"hero_niv_{h.id}") or 1)))
+                        h.equipement_exclusif = max(0, min(10, int(request.POST.get(f"hero_arme_{h.id}") or 0)))
+                        h.eclats_specifiques = max(0, int(request.POST.get(f"hero_ec_{h.id}") or 0))
+                        h.widgets_specifiques = max(0, int(request.POST.get(f"hero_wid_{h.id}") or 0))
+                        h.save(update_fields=["actif", "etoiles", "niveau", "equipement_exclusif", "eclats_specifiques", "widgets_specifiques"])
+
+            # 5. ÉQUIPEMENT HÉROS (12 PIÈCES)
+            elif etape == "hero-gear":
+                for hg in user.hero_gear.all():
+                    if f"hg_niv_{hg.id}" in request.POST:
+                        rar = request.POST.get(f"hg_rar_{hg.id}")
+                        if rar in ("Épique", "Mythique", "Rouge"):
+                            hg.rarete = rar
+                        hg.niveau_amelioration = max(0, min(200, int(request.POST.get(f"hg_niv_{hg.id}") or 0)))
+                        hg.niveau_forge = max(0, min(20, int(request.POST.get(f"hg_fg_{hg.id}") or 0)))
+                        hg.save(update_fields=["rarete", "niveau_amelioration", "niveau_forge"])
+
+            # 6. FAMILIERS (PETS)
+            elif etape == "pets":
+                for p in user.pets.all():
+                    if f"pet_niv_{p.id}" in request.POST:
+                        p.debloque = request.POST.get(f"pet_deb_{p.id}") == "on"
+                        niv_p = max(1, min(100, int(request.POST.get(f"pet_niv_{p.id}") or 1)))
+                        p.niveau_actuel = niv_p
+                        p.palier_avancement = (niv_p // 10) * 10
+                        p.save(update_fields=["debloque", "niveau_actuel", "palier_avancement"])
+
+            # 7. MAÎTRES / EXPERTS
+            elif etape == "masters":
+                for e in user.experts.all():
+                    if f"exp_aff_{e.id}" in request.POST:
+                        e.debloque = request.POST.get(f"exp_deb_{e.id}") == "on"
+                        e.niveau_affinite = max(1, min(100, int(request.POST.get(f"exp_aff_{e.id}") or 1)))
+                        e.skill_1_niv = max(0, min(20, int(request.POST.get(f"exp_s1_{e.id}") or 0)))
+                        e.skill_2_niv = max(0, min(20, int(request.POST.get(f"exp_s2_{e.id}") or 0)))
+                        e.skill_3_niv = max(0, min(20, int(request.POST.get(f"exp_s3_{e.id}") or 0)))
+                        e.skill_4_niv = max(0, min(20, int(request.POST.get(f"exp_s4_{e.id}") or 0)))
+                        e.save(update_fields=["debloque", "niveau_affinite", "skill_1_niv", "skill_2_niv", "skill_3_niv", "skill_4_niv"])
+
+            # 8. ÎLE & TROUPES
+            elif etape == "research-ile":
+                ile = user.etat_ile
+                ile.fontaine_niv = max(1, min(12, int(request.POST.get("fontaine_niv") or ile.fontaine_niv)))
+                ile.essence_stock = max(0, int(request.POST.get("essence_stock") or 0))
+                ile.prosperite_jeu = max(0, int(request.POST.get("prosperite_jeu") or 0))
+                ile.save()
+
+                for t in user.troupes.all():
+                    if f"trp_eff_{t.id}" in request.POST:
+                        tier_v = request.POST.get(f"trp_tier_{t.id}", t.tier_actuel)
+                        if tier_v in TIERS_TROUPES:
+                            t.tier_actuel = tier_v
+                        t.effectif_total = max(0, int(request.POST.get(f"trp_eff_{t.id}") or 0))
+                        t.save(update_fields=["tier_actuel", "effectif_total"])
+
+            # SAUVEGARDE DES RESSOURCES ATTITRÉES DE L'ÉTAPE (InventaireItem)
+            for nom_item, cat in etape_cfg["items"]:
+                cle_champ = f"item__{nom_item}"
+                if cle_champ in request.POST:
+                    val = max(0, int(request.POST.get(cle_champ) or 0))
+                    obj, _ = InventaireItem.objects.get_or_create(
+                        joueur=user,
+                        item=nom_item,
+                        defaults={"categorie": cat, "stock_actuel": 0},
+                    )
+                    obj.stock_actuel = val
+                    obj.save()
+
+        # NAVIGATION DU TUNNEL (PAUSE / SUIVANT / FIN)
+        if action == "pause":
+            user.etape_wizard_en_cours = etape
+            user.save(update_fields=["etape_wizard_en_cours"])
+            messages.info(request, f"💾 Progression sauvegardée à l'étape « {etape_cfg['titre']} ».")
+            return redirect("/")
+
+        if etape_suivante:
+            user.etape_wizard_en_cours = etape_suivante
+            user.save(update_fields=["etape_wizard_en_cours"])
+            return redirect("accounts:wizard_suivi", mode=mode, etape=etape_suivante)
+        else:
+            user.etape_wizard_en_cours = ""
+            user.derniere_maj_hebdo = timezone.now()
+            user.save(update_fields=["etape_wizard_en_cours", "derniere_maj_hebdo"])
+            messages.success(request, "🎉 Suivi complet enregistré ! La pastille de rappel est réinitialisée pour 7 jours.")
+            return redirect("/")
+
+    # CONTEXTE DE L'ÉTAPE EN COURS
+    noms_items = [nom for nom, _ in etape_cfg["items"]]
+    stocks_map = {
+        obj.item: obj.stock_actuel
+        for obj in InventaireItem.objects.filter(joueur=user, item__in=noms_items)
+    }
+    items_etape = [
+        {"nom": nom, "categorie": cat, "stock": stocks_map.get(nom, 0)}
+        for nom, cat in etape_cfg["items"]
+    ]
+
+    charmes_par_piece = {}
+    if etape == "gov-gear":
+        for c in user.charmes.all().order_by("piece", "slot_num"):
+            charmes_par_piece.setdefault(c.piece, []).append(c)
+
+    return render(request, "accounts/wizard_suivi.html", {
+        "mode": mode,
+        "etapes": ETAPES_WIZARD,
+        "etape_cfg": etape_cfg,
+        "index_etape": idx + 1,
+        "total_etapes": len(ETAPES_WIZARD),
+        "pourcentage": int(((idx + 1) / len(ETAPES_WIZARD)) * 100),
+        "etape_precedente": etape_precedente,
+        "etape_suivante": etape_suivante,
+        "items_etape": items_etape,
+        "profil": user,
+        # Données spécifiques par étape
+        "gov_gear_list": user.gov_gear.all() if etape == "gov-gear" else [],
+        "charmes_par_piece": charmes_par_piece,
+        "labels_paliers": LABELS_PALIERS,
+        "batiments_list": user.batiments.all() if etape == "batiments" else [],
+        "heros_list": user.heros.all().order_by("-actif", "-generation", "-etoiles", "nom") if etape == "heros" else [],
+        "paliers_etoiles": _construire_paliers_etoiles() if etape == "heros" else [],
+        "hero_gear_list": user.hero_gear.all().order_by("classe", "piece") if etape == "hero-gear" else [],
+        "pets_list": user.pets.all().order_by("-debloque", "-generation", "-niveau_actuel") if etape == "pets" else [],
+        "experts_list": user.experts.all().order_by("-debloque", "-niveau_affinite", "nom") if etape == "masters" else [],
+        "ile_obj": getattr(user, "etat_ile", None) if etape == "research-ile" else None,
+        "troupes_list": user.troupes.all() if etape == "research-ile" else [],
+        "tiers_choices": TIERS_TROUPES,
+    })
+
+
+
+
+
+
+def _get_stocks_rapides(user):
+    noms = [nom for nom, _ in MAPPING_ITEMS_RAPIDES.values()]
+    existants = {
+        obj.item: obj.stock_actuel
+        for obj in InventaireItem.objects.filter(joueur=user, item__in=noms)
+    }
+    return {
+        cle: existants.get(nom, 0)
+        for cle, (nom, _) in MAPPING_ITEMS_RAPIDES.items()
+    }
+
+
+def _sauver_stocks_rapides(user, post_data):
+    for cle, (nom_item, cat) in MAPPING_ITEMS_RAPIDES.items():
+        if cle in post_data:
+            valeur = int(post_data.get(cle) or 0)
+            obj, _ = InventaireItem.objects.get_or_create(
+                joueur=user,
+                item=nom_item,
+                defaults={"categorie": cat, "stock_actuel": 0},
+            )
+            obj.stock_actuel = valeur
+            obj.save()  # Déclenche automatiquement HistoriqueStockRessource
+
+
+@login_required
+def onboarding(request):
+    user = request.user
+
+    if request.method == "POST":
+        user.pseudo_jeu = request.POST.get("pseudo_jeu", "").strip()
+        user.tag_alliance = request.POST.get("tag_alliance", "").strip().upper() or "CNW"
+        user.niveau_tc = request.POST.get("niveau_tc", "").strip() or "TC 30"
+        user.ratio_infanterie = int(request.POST.get("ratio_infanterie") or 50)
+        user.ratio_cavalerie = int(request.POST.get("ratio_cavalerie") or 20)
+        user.ratio_archers = int(request.POST.get("ratio_archers") or 30)
+        user.puissance_totale = int(request.POST.get("puissance_totale") or 0)
+        user.derniere_maj_hebdo = timezone.now()
+        user.save()
+
+        _sauver_stocks_rapides(user, request.POST)
+
+        messages.success(request, "✅ Configuration initiale enregistrée ! Bienvenue sur KingTrack.")
+        return redirect("/")
+
+    return render(request, "accounts/onboarding.html", {
+        "profil": user,
+        "stocks": _get_stocks_rapides(user),
+    })
+
+
+@login_required
+def maj_hebdo(request):
+    user = request.user
+
+    if request.method == "POST":
+        if "niveau_tc" in request.POST:
+            user.niveau_tc = request.POST.get("niveau_tc", "").strip() or user.niveau_tc
+        if "puissance_totale" in request.POST:
+            user.puissance_totale = int(request.POST.get("puissance_totale") or 0)
+        user.derniere_maj_hebdo = timezone.now()
+        user.save()
+
+        _sauver_stocks_rapides(user, request.POST)
+
+        messages.success(request, "✅ Point hebdomadaire enregistré ! Prochain rappel dans 7 jours.")
+        return redirect("/")
+
+    return render(request, "accounts/maj_hebdo.html", {
+        "profil": user,
+        "stocks": _get_stocks_rapides(user),
+    })
+
 
 @login_required
 def mon_inventaire(request):
@@ -193,12 +620,6 @@ def _estimer_puissance_membre(membre):
 @require_POST
 def sauvegarder_inventaire_et_profil(request):
     user = request.user
-    user.pseudo_jeu = request.POST.get("pseudo_jeu", user.pseudo_jeu).strip()
-    user.tag_alliance = request.POST.get("tag_alliance", user.tag_alliance).strip()
-    user.niveau_tc = request.POST.get("niveau_tc", user.niveau_tc).strip()
-    user.ratio_infanterie = int(request.POST.get("ratio_infanterie") or 50)
-    user.ratio_cavalerie = int(request.POST.get("ratio_cavalerie") or 20)
-    user.ratio_archers = int(request.POST.get("ratio_archers") or 30)
     if "mightpulse_api_key" in request.POST:
         request.user.mightpulse_api_key = request.POST.get(
             "mightpulse_api_key", ""

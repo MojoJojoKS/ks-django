@@ -1,233 +1,330 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- Vos feuilles de style existantes ici -->
-    <title>{% block title %}KingTrack — Kingshot Companion{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/kingtrack.css' %}">
-    {% block extra_head %}{% endblock %}
-    <!-- Appel d'Alpine.js en local (avec defer obligatoire) -->
-    <script defer src="{% static 'js/alpine.min.js' %}"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}KingTrack — Kingshot Companion{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_head %}{% endblock %}
+
+  <style>
+    /* --- ARCHITECTURE JOUEUR (MOBILE-FIRST) & COMMANDEMENT R4/R5 (PC) --- */
+    .kt-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 17, 31, 0.96);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .kt-topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+    .kt-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none;
+      color: #f8fafc;
+    }
+    .kt-brand-title {
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      font-size: 1.05rem;
+    }
+    .kt-brand-sub {
+      display: block;
+      font-size: 0.68rem;
+      color: #e6bc61;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    /* Navigation principale Desktop (4 entrées épurées) */
+    .kt-nav-desktop {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .kt-nav-pill {
+      padding: 0.48rem 0.85rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #cbd5e1;
+      transition: all 0.15s ease;
+    }
+    .kt-nav-pill:hover, .kt-nav-pill.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+    .kt-nav-pill.r4-btn {
+      color: #edc87a;
+      background: rgba(230, 188, 97, 0.12);
+      border: 1px solid rgba(230, 188, 97, 0.35);
+    }
+    .kt-nav-pill.r4-btn:hover {
+      background: rgba(230, 188, 97, 0.22);
+    }
+
+    /* Barre d'outils Commandement R4/R5 dédiée PC */
+    .kt-r4-ribbon {
+      background: linear-gradient(90deg, rgba(230, 188, 97, 0.14) 0%, rgba(13, 24, 39, 0.98) 100%);
+      border-bottom: 1px solid rgba(230, 188, 97, 0.25);
+    }
+    .kt-r4-ribbon-inner {
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 0.42rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.8rem;
+    }
+    .kt-r4-links {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .kt-r4-links a {
+      padding: 0.28rem 0.65rem;
+      border-radius: 6px;
+      text-decoration: none;
+      color: #fde68a;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(230, 188, 97, 0.2);
+      font-weight: 600;
+    }
+    .kt-r4-links a:hover {
+      background: rgba(230, 188, 97, 0.2);
+    }
+
+    /* Barre tactile fixe en bas sur Mobile (< 768px) */
+    .kt-bottom-nav {
+      display: none;
+    }
+
+    @media (max-width: 768px) {
+      .kt-nav-desktop, .kt-r4-ribbon, .kt-brand-sub {
+        display: none !important;
+      }
+      body {
+        padding-bottom: 72px;
+      }
+      .kt-bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: rgba(7, 17, 31, 0.98);
+        backdrop-filter: blur(14px);
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
+      }
+      .kt-bottom-item {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        text-decoration: none;
+        color: #94a3b8;
+        font-size: 0.7rem;
+        font-weight: 600;
+        min-height: 46px;
+        border-radius: 8px;
+      }
+      .kt-bottom-item.active, .kt-bottom-item:active {
+        color: #e6bc61;
+        background: rgba(230, 188, 97, 0.1);
+      }
+      .kt-bottom-item span.ico {
+        font-size: 1.15rem;
+        line-height: 1;
+      }
+    }
+     .kt-badge-red {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    background-color: #ef4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35);
+    margin-left: 5px;
+    vertical-align: middle;
+    animation: kt-pulse-red 1.8s infinite;
+  }
+  @keyframes kt-pulse-red {
+    0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+    70% { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+  }
+  </style>
 </head>
-
-
-<body class="antialiased min-h-screen flex flex-col selection:bg-amber-400 selection:text-slate-950"
-      x-data="{
-          mobileMenu: false,
-          razTimer: '--:--',
-          updateRaz() {
-              const now = new Date();
-              const h = 23 - now.getUTCHours();
-              const m = 59 - now.getUTCMinutes();
-              this.razTimer = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
-          }
-      }"
-      x-init="updateRaz(); setInterval(() => updateRaz(), 30000)">
-
-    <!-- TOPBAR NAVIGATION GLOBALE -->
-    <header class="h-16 border-b border-slate-800/80 bg-[#0B0F19]/95 backdrop-blur sticky top-0 z-40">
-        <div class="max-w-[1440px] mx-auto h-full px-6 flex items-center justify-between">
-
-            <!-- Logo & Identité -->
-            <a href="/" class="flex items-center gap-3 group">
-                <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:bg-amber-500/20 transition">
-                    👑
-                </div>
-                <div>
-                    <span class="font-extrabold tracking-wider text-sm text-white block leading-none">KINGTRACK</span>
-                    <span class="text-[10px] tracking-widest text-slate-500 uppercase">Kingshot Companion</span>
-                </div>
-            </a>
-            {% if user.is_staff %}
-            <a href="{% url 'admin:index' %}"
-            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition flex items-center gap-1.5">
-                    <span>⚙️</span>
-            <span>Admin</span>
-            </a>
-            {% endif %}
-
-            <!-- NAVIGATION PRINCIPALE DESKTOP -->
-            <nav class="flex items-center gap-1 bg-[#131926] p-1 rounded-xl border border-slate-800">
-                <a href="/"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if request.path == '/' %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
-                    ⊞ Tableau de bord
-                </a>
-                <a href="/progression/"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/progression/' in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
-                    📈 Progression
-                </a>
-                <a href="/gear/"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/gear/' in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
-                    🛡️ Équipement
-                </a>
-                      <!-- Pôle 3 : Menu Événements & Boutiques -->
-      <details class="relative">
-        <summary class="list-none cursor-pointer px-3 py-1.5 rounded-lg font-semibold text-slate-200 hover:bg-slate-800 select-none">
-          🎯 Événements ▾
-        </summary>
-        <div style="background-color: #0f172a; border: 1px solid #334155;"
-             class="absolute left-0 mt-1.5 w-56 rounded-xl shadow-xl py-1.5 z-50 flex flex-col">
-          <a href="{% url 'events:dashboard' %}" class="px-3 py-2 text-amber-300 font-semibold hover:bg-slate-800">🛒 Boutiques & Paniers</a>
-          <a href="{% url 'events:kvk_planner' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">⚔️ Planificateur KvK Prep</a>
-          {% if event_roulette_actif %}
-          <a href="{% url 'events:hero_roulette' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">🎡 Hero Roulette (Actif)</a>
-          {% endif %}
-          {% if event_mystic_actif %}
-          <a href="{% url 'events:mystic_divination' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">🔮 Mystic Divination (Actif)</a>
-          {% endif %}
-<a href="{% url 'events:synergies' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">
-  🔀 Matrice Multi-Événements
-</a>
-          <a href="{% url 'events:alliance_brawl' %}" class="px-3 py-2 text-slate-200 hover:bg-slate-800">⚔️ Alliance Brawl</a>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased" style="background-color: #07111f; color: #f1f5f9;">
+  <!-- BARRE SUPÉRIEURE UNIVERSELLE -->
+  <header class="kt-topbar">
+    <div class="kt-topbar-inner">
+      <a href="/" class="kt-brand">
+        <span style="font-size: 1.35rem;">👑</span>
+        <div>
+          <span class="kt-brand-title">KINGTRACK</span>
+          <span class="kt-brand-sub">Kingshot Companion</span>
         </div>
-      </details>
+      </a>
 
-                <a href="/alliance/"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/alliance/' in request.path and '/commandement/' not in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
-                    👥 Alliance
-                </a>
-                <a href="/accounts/inventaire/"
-                   class="px-3 py-1.5 rounded-lg text-xs font-semibold transition {% if '/inventaire/' in request.path %}bg-amber-400 text-slate-950 font-bold{% else %}text-slate-300 hover:text-amber-400{% endif %}">
-                    🎒 Inventaire
-                </a>
-            </nav>
+      <!-- NAVIGATION JOUEUR DESKTOP (4 ENTRÉES CLAIRES) -->
+      <nav class="kt-nav-desktop">
+        <a href="/" class="kt-nav-pill {% if request.path == '/' or request.path == '/routine/' %}active{% endif %}">
+          ⚡ Aujourd'hui
+        </a>
+        <a href="/heros/" class="kt-nav-pill {% if '/heros/' in request.path or '/gear/' in request.path or '/batiments/' in request.path or '/troupes/' in request.path or '/recherches/' in request.path or '/pets/' in request.path or '/masters/' in request.path or '/ile/' in request.path or '/governor-duel/' in request.path %}active{% endif %}">
+          🏰 Mon Compte
+        </a>
+        <a href="/events/" class="kt-nav-pill {% if '/events/' in request.path %}active{% endif %}">
+          🎯 Événements
+        </a>
+        <a href="/accounts/inventaire/" class="kt-nav-pill {% if '/inventaire/' in request.path %}active{% endif %}">
+          🎒 Mon Sac{% if alerte_maj_hebdo %}<span class="kt-badge-red" title="Mise à jour hebdomadaire à faire"></span>{% endif %}
+        </a>
 
-            <!-- Statuts Droite : RAZ UTC, Admin R4/R5, Royaume & Profil -->
-            <div class="flex items-center gap-3">
-                <div class="flex px-3 py-1.5 rounded-lg bg-[#131926] border border-slate-800 text-xs text-slate-300 items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                    <span>RAZ UTC · <strong class="text-white font-semibold" x-text="razTimer">--:--</strong></span>
-                </div>
+        <a href="/accounts/profil/" title="Profil" style="position: relative; text-decoration: none; font-size: 1rem;">
+          👤{% if alerte_premiere_co %}<span class="kt-badge-red" title="Configuration première connexion"></span>{% endif %}
+        </a>
 
-                {% if user.is_staff or user.is_superuser or user.role_alliance == 'R4' or user.role_alliance == 'R5' %}
-                <a href="{% url 'alliance:commandement_r4' %}"
-                   class="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-400 text-amber-400 hover:bg-amber-400 hover:text-slate-950 font-bold text-xs tracking-wide transition flex items-center gap-1.5">
-                    <span>👑</span>
-                    <span>Admin R4/R5</span>
-                </a>
-                {% endif %}
+        {% if user.is_staff or user.is_superuser or user.role_alliance == 'R4' or user.role_alliance == 'R5' %}
+          <a href="/alliance/commandement/" class="kt-nav-pill r4-btn">
+            🛡️ Espace R4/R5
+          </a>
+        {% endif %}
+      </nav>
 
-                <span class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs tracking-wide">
-                    {{ royaume_code|default:"K26" }}
-                </span>
-
-                {% if user.is_authenticated %}
-                <a href="/accounts/profil/"
-                   class="w-9 h-9 rounded-lg card-surface flex items-center justify-center text-slate-300 hover:text-amber-400 transition"
-                   title="Mon Profil & Inventaire">
-                    👤
-                </a>
-                {% endif %}
-            </div>
-
-        </div>
-
-    </header>
-
-    <!-- MESSAGES DJANGO (Alerts / Notifications) -->
-    {% if messages %}
-    <div class="max-w-[1440px] w-full mx-auto px-6 pt-6 space-y-2">
-        {% for message in messages %}
-        <div class="p-4 rounded-xl border text-xs font-medium flex items-center justify-between
-            {% if message.tags == 'success' %}bg-emerald-500/10 border-emerald-500/30 text-emerald-300
-            {% elif message.tags == 'error' %}bg-rose-500/10 border-rose-500/30 text-rose-300
-            {% else %}bg-amber-500/10 border-amber-500/30 text-amber-300{% endif %}">
-            <span>{{ message }}</span>
-        </div>
-        {% endfor %}
+      <!-- STATUT UTC & PROFIL -->
+      <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.8rem;">
+        <span style="padding: 0.3rem 0.6rem; border-radius: 6px; background: rgba(255,255,255,0.06); color: #cbd5e1; font-variant-numeric: tabular-nums;">
+          RAZ UTC · <strong id="utc-clock">--:--</strong>
+        </span>
+        <span style="padding: 0.3rem 0.55rem; border-radius: 6px; background: rgba(230, 188, 97, 0.15); color: #edc87a; font-weight: 700;">
+          {{ royaume_code|default:"K26" }}
+        </span>
+        {% if user.is_authenticated %}
+          <a href="/accounts/profil/" title="Profil" style="text-decoration: none; font-size: 1rem;">👤</a>
+        {% endif %}
+      </div>
     </div>
+
+    <!-- RUBAN COMMANDEMENT R4/R5 (VISIBLE UNIQUEMENT SUR PC POUR LES OFFICIERS) -->
+    {% if user.is_staff or user.is_superuser or user.role_alliance == 'R4' or user.role_alliance == 'R5' %}
+      {% if '/alliance/' in request.path %}
+        <div class="kt-r4-ribbon">
+          <div class="kt-r4-ribbon-inner">
+            <strong style="color: #e6bc61; letter-spacing: 0.08em; text-transform: uppercase;">
+              🛡️ Poste de Commandement PC (R4/R5)
+            </strong>
+            <div class="kt-r4-links">
+              <a href="/alliance/commandement/">📋 Agenda & Boutiques</a>
+              <a href="/alliance/bear-trap/">🐻 Bear Trap & OCR</a>
+              <a href="/alliance/">👥 Roster & Ruche 2D</a>
+              {% if user.is_staff %}<a href="/admin/">⚙ Admin Django</a>{% endif %}
+            </div>
+          </div>
+        </div>
+      {% endif %}
     {% endif %}
+  </header>
 
-    <!-- CONTENU DE LA PAGE ENFANT -->
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 py-8">
-        {% block content %}{% endblock %}
-    </main>
+  <!-- MESSAGES DJANGO -->
+  {% if messages %}
+    <div style="max-width: 1380px; margin: 0.75rem auto 0; padding: 0 1rem;">
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" style="margin-bottom: 0.5rem;">
+          {{ message }}
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
 
-    <!-- PIED DE PAGE DISCRET -->
-    <footer class="border-t border-slate-800/60 py-5 px-6 text-center text-xs text-slate-500">
-        KingTrack · Suite Stratégique Kingshot
-    </footer>
+  <!-- CONTENU PRINCIPAL (S'ÉLARGIT AUTOMATIQUEMENT EN VUE PC R4/R5) -->
+  <main style="{% if '/alliance/' in request.path %}max-width: 1580px; margin: 0 auto;{% endif %}">
+    {% if user.is_authenticated %}
+  {% if alerte_premiere_co %}
+    <div style="max-width: 1380px; margin: 0.75rem auto 0; padding: 0 1rem;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45);">
+        <div>
+          <strong style="color: #fca5a5;">🔴 Première connexion :</strong>
+          <span style="font-size: 0.88rem;">Renseignez votre pseudo, votre niveau Centre-Ville (TC) et vos héros principaux pour calibrer les calculateurs.</span>
+        </div>
+        <a href="/accounts/onboarding/" class="btn btn-sm" style="background: #ef4444; color: #fff; font-weight: 700; white-space: nowrap;">
+          Démarrer la configuration →
+        </a>
+      </div>
+    </div>
+  {% elif alerte_maj_hebdo %}
+    <div style="max-width: 1380px; margin: 0.75rem auto 0; padding: 0 1rem;">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; border-radius: 10px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4);">
+        <div>
+          <strong style="color: #fca5a5;">🔴 Mise à jour hebdomadaire (7j) :</strong>
+          <span style="font-size: 0.88rem;">Actualisez vos stocks et votre puissance pour recalculer vos revenus moyens et vos réserves KvK.</span>
+        </div>
+        <a href="/accounts/maj-hebdo/" class="btn btn-sm" style="background: #ef4444; color: #fff; font-weight: 700; white-space: nowrap;">
+          Faire le point hebdo →
+        </a>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+    {% block content %}{% endblock %}
+  </main>
 
-    {% block extra_scripts %}{% endblock %}
-    <script>
-document.addEventListener("DOMContentLoaded", () => {
-    // 1. Compte à rebours en direct vers la RAZ UTC (00:00 UTC)
-    function updateRazTimer() {
-        const now = new Date();
-        const h = String(23 - now.getUTCHours()).padStart(2, "0");
-        const m = String(59 - now.getUTCMinutes()).padStart(2, "0");
-        document.querySelectorAll("[data-raz-timer]").forEach(el => {
-            el.textContent = `${h}:${m}`;
-        });
+  <!-- BARRE TACTILE BASSE MOBILE (JOUEURS R1–R3 & CONSULTATION NOMADE) -->
+  <nav class="kt-bottom-nav" aria-label="Navigation Mobile">
+    <a href="/" class="kt-bottom-item {% if request.path == '/' or request.path == '/routine/' %}active{% endif %}">
+      <span class="ico">⚡</span>
+      <span>Aujourd'hui</span>
+    </a>
+    <a href="/heros/" class="kt-bottom-item {% if '/heros/' in request.path or '/gear/' in request.path or '/batiments/' in request.path or '/troupes/' in request.path or '/recherches/' in request.path or '/pets/' in request.path or '/masters/' in request.path or '/ile/' in request.path or '/governor-duel/' in request.path %}active{% endif %}">
+      <span class="ico">🏰</span>
+      <span>Mon Compte</span>
+    </a>
+    <a href="/events/" class="kt-bottom-item {% if '/events/' in request.path %}active{% endif %}">
+      <span class="ico">🎯</span>
+      <span>Événements</span>
+    </a>
+    <a href="/accounts/inventaire/" class="kt-bottom-item {% if '/inventaire/' in request.path %}active{% endif %}">
+      <span class="ico">🎒{% if alerte_maj_hebdo or alerte_premiere_co %}<span class="kt-badge-red"></span>{% endif %}</span>
+      <span>Mon Sac</span>
+    </a>
+  </nav>
+
+  <script>
+    function updateUtcClock() {
+      const el = document.getElementById("utc-clock");
+      if (!el) return;
+      const now = new Date();
+      const hh = String(now.getUTCHours()).padStart(2, "0");
+      const mm = String(now.getUTCMinutes()).padStart(2, "0");
+      el.textContent = hh + ":" + mm;
     }
-    updateRazTimer();
-    setInterval(updateRazTimer, 30000);
-
-    // 2. Gestion autonome des onglets
-    document.querySelectorAll("[data-tab-btn]").forEach(btn => {
-        btn.addEventListener("click", () => {
-            const target = btn.getAttribute("data-tab-btn");
-            document.querySelectorAll("[data-tab-btn]").forEach(b => {
-                b.classList.remove("bg-amber-400", "text-slate-950");
-                b.classList.add("text-slate-400");
-            });
-            btn.classList.add("bg-amber-400", "text-slate-950");
-            btn.classList.remove("text-slate-400");
-
-            document.querySelectorAll("[data-tab-panel]").forEach(panel => {
-                panel.style.display = panel.getAttribute("data-tab-panel") === target ? "" : "none";
-            });
-        });
-    });
-
-    // 3. Gestion interactive des Missions du jour (avec sauvegarde locale)
-    const missionItems = document.querySelectorAll("[data-mission-id]");
-    const savedState = JSON.parse(localStorage.getItem("kingtrack_missions") || "{}");
-
-    function refreshMissionsUI() {
-        if (!missionItems.length) return;
-        let doneCount = 0;
-        missionItems.forEach(item => {
-            const id = item.getAttribute("data-mission-id");
-            const isDone = !!savedState[id];
-            if (isDone) doneCount++;
-
-            const box = item.querySelector("[data-mission-check]");
-            const title = item.querySelector("[data-mission-title]");
-            if (isDone) {
-                box.className = "w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold bg-amber-400 text-slate-950";
-                box.textContent = "✓";
-                title.classList.add("line-through", "text-slate-500");
-                title.classList.remove("text-slate-200");
-            } else {
-                box.className = "w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold border border-slate-600 text-transparent";
-                box.textContent = "";
-                title.classList.remove("line-through", "text-slate-500");
-                title.classList.add("text-slate-200");
-            }
-        });
-
-        const total = missionItems.length;
-        const pct = Math.round((doneCount / total) * 100);
-        document.querySelectorAll("[data-missions-pct]").forEach(el => el.textContent = `${pct}%`);
-        document.querySelectorAll("[data-missions-bar]").forEach(el => el.style.width = `${pct}%`);
-        document.querySelectorAll("[data-missions-ratio]").forEach(el => el.textContent = `${doneCount}/${total}`);
-    }
-
-    missionItems.forEach(item => {
-        item.addEventListener("click", () => {
-            const id = item.getAttribute("data-mission-id");
-            savedState[id] = !savedState[id];
-            localStorage.setItem("kingtrack_missions", JSON.stringify(savedState));
-            refreshMissionsUI();
-        });
-    });
-
-    refreshMissionsUI();
-});
-</script>
-
+    updateUtcClock();
+    setInterval(updateUtcClock, 15000);
+  </script>
+  {% block extra_scripts %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Mise à jour hebdomadaire — KingTrack{% endblock %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 1.5rem auto; padding: 0 1rem;">
+  <form method="post" class="card" style="padding: 1.5rem; border-top: 3px solid #34d399;">
+    {% csrf_token %}
+    <small style="color: #34d399; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;">Check-up 7 Jours</small>
+    <h1 style="margin: 0.25rem 0 0.5rem; font-size: 1.45rem;">🔄 Mise à jour hebdomadaire</h1>
+    <p style="margin: 0 0 1.25rem; font-size: 0.88rem; opacity: 0.85;">
+      Saisissez vos nouveaux totaux pour recalculer automatiquement vos revenus hebdomadaires et votre budget libre Hors-KvK.
+    </p>
+
+    <!-- 1. PROGRESSION -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
+      <label style="font-size: 0.82rem;">Niveau Centre-Ville (TC)
+        <input type="text" name="niveau_tc" value="{{ profil.niveau_tc|default:'' }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Puissance Totale
+        <input type="number" name="puissance_totale" min="0" value="{{ profil.puissance_totale|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+    </div>
+
+    <!-- 2. NOUVEAUX STOCKS -->
+    <h2 style="font-size: 1rem; color: #e6bc61; margin-bottom: 0.65rem;">Nouveaux stocks actuels</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem;">
+      <label style="font-size: 0.82rem;">Truegold (Or Pur)
+        <input type="number" name="truegold" min="0" value="{{ inventaire.truegold|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Tempered Truegold (TTG)
+        <input type="number" name="tempered_truegold" min="0" value="{{ inventaire.tempered_truegold|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Accél. Construction (min)
+        <input type="number" name="accel_construction" min="0" value="{{ inventaire.accel_construction|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Accél. Recherche (min)
+        <input type="number" name="accel_recherche" min="0" value="{{ inventaire.accel_recherche|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Éclats Mythiques
+        <input type="number" name="eclats_mythiques" min="0" value="{{ inventaire.eclats_mythiques|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Gemmes
+        <input type="number" name="gemmes" min="0" value="{{ inventaire.gemmes|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <button type="submit" class="btn btn-primary" style="flex: 1; padding: 0.75rem; font-weight: 700;">
+        ✅ Valider le point hebdo
+      </button>
+      <a href="/" class="btn" style="padding: 0.75rem 1rem;">Plus tard</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

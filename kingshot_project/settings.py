@@ -54,6 +54,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.events.context_processors.evenements_actifs_context",
+                "core.context_processors.alertes_joueur",
             ],
         },
     },

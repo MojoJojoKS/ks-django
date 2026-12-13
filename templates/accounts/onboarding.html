@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Configuration Initiale — KingTrack{% endblock %}
+
+{% block content %}
+<div style="max-width: 720px; margin: 1.5rem auto; padding: 0 1rem;">
+  <form method="post" class="card" style="padding: 1.5rem; border-top: 3px solid #e6bc61;">
+    {% csrf_token %}
+    <small style="color: #e6bc61; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;">Première Connexion</small>
+    <h1 style="margin: 0.25rem 0 0.5rem; font-size: 1.45rem;">👑 Calibrage de votre compte</h1>
+    <p style="margin: 0 0 1.25rem; font-size: 0.88rem; opacity: 0.85;">
+      Renseignez ces quelques informations en 1 minute pour activer le suivi KvK et les simulateurs.
+    </p>
+
+    <!-- 1. IDENTITÉ & FORMATION -->
+    <h2 style="font-size: 1rem; color: #93c5fd; margin-bottom: 0.65rem;">1. Profil & Ratio d'Armée (%)</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem;">
+      <label style="font-size: 0.82rem;">Pseudo en jeu *
+        <input type="text" name="pseudo_jeu" required value="{{ profil.pseudo_jeu|default:'' }}" placeholder="Ex: Mojo Joestar" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Tag Alliance
+        <input type="text" name="tag_alliance" maxlength="6" value="{{ profil.tag_alliance|default:'' }}" placeholder="Ex: CNW" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Niveau Centre-Ville (TC)
+        <input type="text" name="niveau_tc" value="{{ profil.niveau_tc|default:'TC 30' }}" placeholder="Ex: TC 30 ou TG 3" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 1.5rem;">
+      <label style="font-size: 0.8rem;">🛡️ Infanterie (%)
+        <input type="number" name="ratio_infanterie" value="{{ profil.ratio_infanterie|default:50 }}" min="0" max="100" style="width: 100%; margin-top: 4px; padding: 0.5rem;">
+      </label>
+      <label style="font-size: 0.8rem;">🐎 Cavalerie (%)
+        <input type="number" name="ratio_cavalerie" value="{{ profil.ratio_cavalerie|default:20 }}" min="0" max="100" style="width: 100%; margin-top: 4px; padding: 0.5rem;">
+      </label>
+      <label style="font-size: 0.8rem;">🏹 Archers (%)
+        <input type="number" name="ratio_archers" value="{{ profil.ratio_archers|default:30 }}" min="0" max="100" style="width: 100%; margin-top: 4px; padding: 0.5rem;">
+      </label>
+    </div>
+
+    <!-- 2. STOCKS DE DÉPART -->
+    <h2 style="font-size: 1rem; color: #34d399; margin-bottom: 0.65rem;">2. Stocks actuels du Sac (Base de départ)</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem;">
+      <label style="font-size: 0.82rem;">Truegold (Or Pur)
+        <input type="number" name="truegold" min="0" value="{{ inventaire.truegold|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Tempered Truegold (TTG)
+        <input type="number" name="tempered_truegold" min="0" value="{{ inventaire.tempered_truegold|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Accél. Construction (min)
+        <input type="number" name="accel_construction" min="0" value="{{ inventaire.accel_construction|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Accél. Recherche (min)
+        <input type="number" name="accel_recherche" min="0" value="{{ inventaire.accel_recherche|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Éclats Mythiques
+        <input type="number" name="eclats_mythiques" min="0" value="{{ inventaire.eclats_mythiques|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+      <label style="font-size: 0.82rem;">Gemmes
+        <input type="number" name="gemmes" min="0" value="{{ inventaire.gemmes|default:0 }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.95rem;">
+      ✅ Terminer et ouvrir KingTrack
+    </button>
+  </form>
+</div>
+{% endblock %}

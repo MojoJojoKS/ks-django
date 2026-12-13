@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+{% block title %}{{ etape_cfg.titre }} — Suivi KingTrack{% endblock %}
+
+{% block content %}
+<style>
+  .kt-wiz-card {
+    background: #0f1b2d;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 12px;
+    color: #f1f5f9;
+  }
+  .kt-wiz-card input[type="text"],
+  .kt-wiz-card input[type="number"],
+  .kt-wiz-card select {
+    background-color: #07111f !important;
+    color: #f8fafc !important;
+    border: 1px solid rgba(148, 163, 184, 0.35) !important;
+    border-radius: 6px;
+  }
+  .kt-wiz-card input:focus,
+  .kt-wiz-card select:focus {
+    outline: none;
+    border-color: #e6bc61 !important;
+  }
+  .kt-wiz-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0.45rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f1f5f9;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .kt-wiz-btn-primary {
+    background: #e6bc61;
+    color: #07111f;
+    border-color: #e6bc61;
+    font-weight: 700;
+  }
+</style>
+
+<div style="max-width: 960px; margin: 1.25rem auto; padding: 0 1rem;">
+
+  <!-- BARRE DE PROGRESSION DES 8 ÉTAPES -->
+  <div class="kt-wiz-card" style="padding: 1rem; margin-bottom: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; font-size: 0.82rem;">
+      <strong style="color: #e6bc61; text-transform: uppercase; letter-spacing: .1em;">
+        {% if mode == 'onboarding' %}Première Connexion{% else %}Mise à jour hebdomadaire{% endif %} · Étape {{ index_etape }}/{{ total_etapes }}
+      </strong>
+      <span style="font-weight: 700; color: #34d399;">{{ pourcentage }}%</span>
+    </div>
+    <div style="width: 100%; height: 6px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; margin-bottom: 0.75rem;">
+      <div style="width: {{ pourcentage }}%; height: 100%; background: linear-gradient(90deg, #e6bc61, #34d399);"></div>
+    </div>
+    <div style="display: flex; gap: 0.35rem; overflow-x: auto; padding-bottom: 4px;">
+      {% for st in etapes %}
+        <a href="{% url 'accounts:wizard_suivi' mode=mode etape=st.slug %}"
+           style="padding: 0.3rem 0.6rem; border-radius: 6px; font-size: 0.75rem; white-space: nowrap; text-decoration: none; font-weight: 600;
+                  {% if st.slug == etape_cfg.slug %}background: #e6bc61; color: #07111f;{% else %}background: rgba(255,255,255,0.06); color: #cbd5e1;{% endif %}">
+          {{ st.icone }} {{ st.titre }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- FORMULAIRE DE L'ÉTAPE EN COURS -->
+  <form method="post" class="kt-wiz-card" style="padding: 1.35rem; border-top: 3px solid #e6bc61;">
+    {% csrf_token %}
+    <h1 style="margin: 0 0 0.3rem; font-size: 1.35rem;">{{ etape_cfg.icone }} {{ etape_cfg.titre }}</h1>
+    <p style="margin: 0 0 1.25rem; font-size: 0.86rem; opacity: 0.85;">{{ etape_cfg.description }}</p>
+
+    {% if etape_cfg.slug == 'profil' %}
+      <!-- ÉTAPE 1 : PROFIL & ARMÉE -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.85rem; margin-bottom: 1rem;">
+        <label style="font-size: 0.82rem;">Pseudo en jeu *
+          <input type="text" name="pseudo_jeu" required value="{{ profil.pseudo_jeu }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+        </label>
+        <label style="font-size: 0.82rem;">Tag Alliance
+          <input type="text" name="tag_alliance" value="{{ profil.tag_alliance }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+        </label>
+        <label style="font-size: 0.82rem;">Niveau Centre-Ville (TC)
+          <input type="text" name="niveau_tc" value="{{ profil.niveau_tc }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+        </label>
+        <label style="font-size: 0.82rem;">Puissance Totale
+          <input type="number" name="puissance_totale" min="0" value="{{ profil.puissance_totale }}" style="width: 100%; margin-top: 4px; padding: 0.55rem;">
+        </label>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1.25rem;">
+        <label style="font-size: 0.8rem;">🛡️ Infanterie (%)
+          <input type="number" name="ratio_infanterie" value="{{ profil.ratio_infanterie }}" min="0" max="100" style="width: 100%; margin-top: 4px; padding: 0.5rem;">
+        </label>
+        <label style="font-size: 0.8rem;">🐎 Cavalerie (%)
+          <input type="number" name="ratio_cavalerie" value="{{ profil.ratio_cavalerie }}" min="0" max="100" style="width: 100%; margin-top: 4px; padding: 0.5rem;">
+        </label>
+        <label style="font-size: 0.8rem;">🏹 Archers (%)
+          <input type="number" name="ratio_archers" value="{{ profil.ratio_archers }}" min="0" max="100" style="width: 100%; margin-top: 4px; padding: 0.5rem;">
+        </label>
+      </div>
+
+    {% else %}
+      <!-- ÉTAPES 2 À 8 : MODULE + RESSOURCES ATTITRÉES -->
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.15rem; margin-bottom: 1.25rem;">
+       <!-- BLOC PROGRESSION DU PILIER (ÉDITION DIRECTE SUR PLACE) -->
+        <div style="padding: 1rem; border-radius: 10px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); max-height: 520px; overflow-y: auto;">
+          <strong style="color: #93c5fd; display: block; margin-bottom: 0.75rem;">📈 Niveaux & Équipements du pilier</strong>
+
+          {% if etape_cfg.slug == 'gov-gear' %}
+            <div style="display: grid; gap: 0.65rem;">
+              {% for g in gov_gear_list %}
+                <div style="padding: 0.65rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7); border: 1px solid rgba(255,255,255,0.08);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.45rem;">
+                    <strong style="font-size: 0.85rem;">{{ g.piece }} <small style="opacity: 0.7;">({{ g.classe }})</small></strong>
+                    <select name="gov_palier_{{ g.id }}" style="padding: 0.3rem 0.5rem; font-size: 0.8rem;">
+                      {% for lbl in labels_paliers %}
+                        <option value="{{ lbl }}" {% if g.palier_actuel == lbl %}selected{% endif %}>{{ lbl }}</option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem;">
+                    {% for pc_nom, slots in charmes_par_piece.items %}
+                      {% if pc_nom == g.piece %}
+                        {% for c in slots %}
+                          <label style="font-size: 0.72rem; opacity: 0.85;">Charme #{{ c.slot_num }}
+                            <input type="number" name="charme_niv_{{ c.id }}" value="{{ c.niveau }}" min="0" max="16" style="width: 100%; padding: 0.28rem;">
+                          </label>
+                        {% endfor %}
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+
+          {% elif etape_cfg.slug == 'batiments' %}
+            <div style="display: grid; gap: 0.55rem;">
+              {% for b in batiments_list %}
+                <div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 0.45rem; align-items: center; padding: 0.55rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7);">
+                  <strong style="font-size: 0.82rem;">{{ b.nom }}</strong>
+                  <label style="font-size: 0.7rem;">Niv (1-30)
+                    <input type="number" name="bat_niv_{{ b.id }}" value="{{ b.niveau_actuel }}" min="1" max="30" style="width: 100%; padding: 0.3rem;">
+                  </label>
+                  <label style="font-size: 0.7rem;">TG (0-8)
+                    <input type="number" name="bat_tg_{{ b.id }}" value="{{ b.niveau_truegold }}" min="0" max="8" style="width: 100%; padding: 0.3rem;">
+                  </label>
+                  <label style="font-size: 0.7rem;">Sub (0-4)
+                    <input type="number" name="bat_sub_{{ b.id }}" value="{{ b.sous_palier_tg }}" min="0" max="4" style="width: 100%; padding: 0.3rem;">
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+
+          {% elif etape_cfg.slug == 'heros' %}
+            <div style="display: grid; gap: 0.55rem;">
+              {% for h in heros_list %}
+                <div style="padding: 0.6rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7); border: 1px solid rgba(255,255,255,0.06);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                    <label style="font-size: 0.84rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                      <input type="checkbox" name="hero_actif_{{ h.id }}" {% if h.actif %}checked{% endif %}>
+                      {{ h.nom }} <small style="opacity: 0.65;">(Gen {{ h.generation }} · {{ h.classe }})</small>
+                    </label>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1.4fr 0.8fr 0.8fr 0.9fr 0.9fr; gap: 0.35rem;">
+                    <label style="font-size: 0.68rem;">Étoiles
+                      <select name="hero_et_{{ h.id }}" style="width: 100%; padding: 0.28rem; font-size: 0.75rem;">
+                        {% for p in paliers_etoiles %}
+                          <option value="{{ p.valeur_str }}" {% if h.etoiles|floatformat:2 == p.valeur|floatformat:2 %}selected{% endif %}>{{ p.label }}</option>
+                        {% endfor %}
+                      </select>
+                    </label>
+                    <label style="font-size: 0.68rem;">Niv
+                      <input type="number" name="hero_niv_{{ h.id }}" value="{{ h.niveau }}" min="1" max="100" style="width: 100%; padding: 0.28rem;">
+                    </label>
+                    <label style="font-size: 0.68rem;">Widget
+                      <input type="number" name="hero_arme_{{ h.id }}" value="{{ h.equipement_exclusif }}" min="0" max="10" style="width: 100%; padding: 0.28rem;">
+                    </label>
+                    <label style="font-size: 0.68rem;">Éclats
+                      <input type="number" name="hero_ec_{{ h.id }}" value="{{ h.eclats_specifiques }}" min="0" style="width: 100%; padding: 0.28rem;">
+                    </label>
+                    <label style="font-size: 0.68rem;">Widgets
+                      <input type="number" name="hero_wid_{{ h.id }}" value="{{ h.widgets_specifiques }}" min="0" style="width: 100%; padding: 0.28rem;">
+                    </label>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+
+          {% elif etape_cfg.slug == 'hero-gear' %}
+            <div style="display: grid; gap: 0.5rem;">
+              {% for hg in hero_gear_list %}
+                <div style="display: grid; grid-template-columns: 1.4fr 1fr 0.8fr 0.8fr; gap: 0.4rem; align-items: center; padding: 0.5rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7);">
+                  <span style="font-size: 0.8rem;"><strong>{{ hg.classe }}</strong> · {{ hg.piece }}</span>
+                  <select name="hg_rar_{{ hg.id }}" style="padding: 0.28rem; font-size: 0.76rem;">
+                    <option value="Épique" {% if hg.rarete == 'Épique' %}selected{% endif %}>Épique</option>
+                    <option value="Mythique" {% if hg.rarete == 'Mythique' %}selected{% endif %}>Mythique</option>
+                    <option value="Rouge" {% if hg.rarete == 'Rouge' %}selected{% endif %}>Rouge</option>
+                  </select>
+                  <label style="font-size: 0.68rem;">Niv
+                    <input type="number" name="hg_niv_{{ hg.id }}" value="{{ hg.niveau_amelioration }}" min="0" max="200" style="width: 100%; padding: 0.28rem;">
+                  </label>
+                  <label style="font-size: 0.68rem;">Forge
+                    <input type="number" name="hg_fg_{{ hg.id }}" value="{{ hg.niveau_forge }}" min="0" max="20" style="width: 100%; padding: 0.28rem;">
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+
+          {% elif etape_cfg.slug == 'pets' %}
+            <div style="display: grid; gap: 0.5rem;">
+              {% for p in pets_list %}
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.55rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7);">
+                  <label style="font-size: 0.82rem; display: flex; align-items: center; gap: 6px;">
+                    <input type="checkbox" name="pet_deb_{{ p.id }}" {% if p.debloque %}checked{% endif %}>
+                    <strong>{{ p.nom_fr }}</strong> <small style="opacity: 0.65;">(Gen {{ p.generation }})</small>
+                  </label>
+                  <label style="font-size: 0.72rem; display: flex; align-items: center; gap: 4px;">Niv
+                    <input type="number" name="pet_niv_{{ p.id }}" value="{{ p.niveau_actuel }}" min="1" max="100" style="width: 68px; padding: 0.28rem;">
+                  </label>
+                </div>
+              {% endfor %}
+            </div>
+
+          {% elif etape_cfg.slug == 'masters' %}
+            <div style="display: grid; gap: 0.55rem;">
+              {% for e in experts_list %}
+                <div style="padding: 0.55rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7);">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                    <label style="font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                      <input type="checkbox" name="exp_deb_{{ e.id }}" {% if e.debloque %}checked{% endif %}>
+                      {{ e.nom }}
+                    </label>
+                    <label style="font-size: 0.72rem;">Affinité
+                      <input type="number" name="exp_aff_{{ e.id }}" value="{{ e.niveau_affinite }}" min="1" max="100" style="width: 60px; padding: 0.25rem;">
+                    </label>
+                  </div>
+                  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem;">
+                    <label style="font-size: 0.68rem;">S1
+                      <input type="number" name="exp_s1_{{ e.id }}" value="{{ e.skill_1_niv }}" min="0" max="20" style="width: 100%; padding: 0.25rem;">
+                    </label>
+                    <label style="font-size: 0.68rem;">S2
+                      <input type="number" name="exp_s2_{{ e.id }}" value="{{ e.skill_2_niv }}" min="0" max="20" style="width: 100%; padding: 0.25rem;">
+                    </label>
+                    <label style="font-size: 0.68rem;">S3
+                      <input type="number" name="exp_s3_{{ e.id }}" value="{{ e.skill_3_niv }}" min="0" max="20" style="width: 100%; padding: 0.25rem;">
+                    </label>
+                    <label style="font-size: 0.68rem;">S4
+                      <input type="number" name="exp_s4_{{ e.id }}" value="{{ e.skill_4_niv }}" min="0" max="20" style="width: 100%; padding: 0.25rem;">
+                    </label>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+
+          {% elif etape_cfg.slug == 'research-ile' %}
+            <div style="display: grid; gap: 0.75rem;">
+              {% if ile_obj %}
+                <div style="padding: 0.65rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7); border: 1px solid rgba(255,255,255,0.08);">
+                  <div style="font-weight: 700; font-size: 0.84rem; margin-bottom: 0.45rem; color: #34d399;">🏝️ L'Île & Arbre de Vie</div>
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem;">
+                    <label style="font-size: 0.72rem;">Fontaine (1-12)
+                      <input type="number" name="fontaine_niv" value="{{ ile_obj.fontaine_niv }}" min="1" max="12" style="width: 100%; padding: 0.3rem;">
+                    </label>
+                    <label style="font-size: 0.72rem;">Essence Stock
+                      <input type="number" name="essence_stock" value="{{ ile_obj.essence_stock }}" min="0" style="width: 100%; padding: 0.3rem;">
+                    </label>
+                    <label style="font-size: 0.72rem;">Prospérité Île
+                      <input type="number" name="prosperite_jeu" value="{{ ile_obj.prosperite_jeu }}" min="0" style="width: 100%; padding: 0.3rem;">
+                    </label>
+                  </div>
+                </div>
+              {% endif %}
+
+              <div style="padding: 0.65rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7); border: 1px solid rgba(255,255,255,0.08);">
+                <div style="font-weight: 700; font-size: 0.84rem; margin-bottom: 0.45rem; color: #f8fafc;">⚔️ Effectifs des Troupes</div>
+                <div style="display: grid; gap: 0.45rem;">
+                  {% for t in troupes_list %}
+                    <div style="display: grid; grid-template-columns: 1fr 0.8fr 1.2fr; gap: 0.4rem; align-items: center;">
+                      <strong style="font-size: 0.8rem;">{{ t.classe }}</strong>
+                      <select name="trp_tier_{{ t.id }}" style="padding: 0.28rem; font-size: 0.78rem;">
+                        {% for tr in tiers_choices %}
+                          <option value="{{ tr }}" {% if t.tier_actuel == tr %}selected{% endif %}>{{ tr }}</option>
+                        {% endfor %}
+                      </select>
+                      <input type="number" name="trp_eff_{{ t.id }}" value="{{ t.effectif_total }}" min="0" placeholder="Effectif" style="width: 100%; padding: 0.28rem;">
+                    </div>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <a href="/recherches/" target="_blank" class="kt-wiz-btn kt-wiz-btn-primary" style="text-align: center;">
+                🔬 Ajuster l'arbre de recherches ↗
+              </a>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- BLOC RESSOURCES ATTITRÉES -->
+        <div style="padding: 1rem; border-radius: 10px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25);">
+          <strong style="color: #34d399; display: block; margin-bottom: 0.65rem;">🎒 Ressources attitrées (Stocks actuels)</strong>
+          <div style="display: grid; gap: 0.65rem;">
+            {% for it in items_etape %}
+              <label style="font-size: 0.82rem;">
+                {{ it.nom }}
+                <input type="number" name="item__{{ it.nom }}" min="0" value="{{ it.stock }}" style="width: 100%; margin-top: 3px; padding: 0.5rem; font-weight: 700;">
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- BOUTONS DE NAVIGATION : PRÉCÉDENT / PASSER / SAUVEGARDER & PAUSE / SUIVANT -->
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.1);">
+      <div style="display: flex; gap: 0.5rem;">
+        {% if etape_precedente %}
+          <a href="{% url 'accounts:wizard_suivi' mode=mode etape=etape_precedente %}" class="kt-wiz-btn">← Précédent</a>
+        {% endif %}
+        <button type="submit" name="action" value="skip" class="kt-wiz-btn" style="opacity: 0.8;">
+          ⏭ Passer (Skip)
+        </button>
+      </div>
+
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <button type="submit" name="action" value="pause" class="kt-wiz-btn" style="border: 1px solid rgba(230, 188, 97, 0.4); color: #edc87a;">
+          💾 Reprendre plus tard
+        </button>
+        <button type="submit" name="action" value="next" class="kt-wiz-btn kt-wiz-btn-primary" style="font-weight: 700;">
+          {% if etape_suivante %}✅ Sauvegarder & Suivant →{% else %}🎉 Terminer le suivi{% endif %}
+        </button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}
