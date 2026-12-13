@@ -381,14 +381,14 @@ def activer_acces_joueur_roster(request, joueur_id):
             request,
             f"ℹ️ {joueur.pseudo_jeu} possède déjà un accès actif (ID : {joueur.game_id}).",
         )
-        return redirect("alliance:dashboard")
+        return redirect("alliance:roster")
 
     if not joueur.game_id:
         messages.error(
             request,
             f"⚠️ Impossible de créer un accès pour {joueur.pseudo_jeu} : aucun Game ID renseigné.",
         )
-        return redirect("alliance:dashboard")
+        return redirect("alliance:roster")
 
     mdp_genere = f"KS-{secrets.randbelow(900000) + 100000}"
 
@@ -400,7 +400,7 @@ def activer_acces_joueur_roster(request, joueur_id):
             request,
             f"✅ Compte existant relié pour {joueur.pseudo_jeu} (ID : {joueur.game_id}).",
         )
-        return redirect("alliance:dashboard")
+        return redirect("alliance:roster")
 
     nouveau_compte = MembreAlliance.objects.create_user(
         game_id=joueur.game_id,
@@ -417,7 +417,7 @@ def activer_acces_joueur_roster(request, joueur_id):
         request,
         f"🔑 Accès créé pour {joueur.pseudo_jeu} — Identifiant (Game ID) : {joueur.game_id} | Mot de passe : {mdp_genere}",
     )
-    return redirect("alliance:dashboard")
+    return redirect("alliance:roster")
 
 
 @login_required
@@ -434,7 +434,7 @@ def reinitialiser_mdp_joueur(request, joueur_id):
         messages.error(
             request, f"⚠️ {joueur.pseudo_jeu} n'a pas encore de compte actif."
         )
-        return redirect("alliance:dashboard")
+        return redirect("alliance:roster")
 
     nouveau_mdp = f"KS-{secrets.randbelow(900000) + 100000}"
     compte.set_password(nouveau_mdp)
@@ -444,7 +444,7 @@ def reinitialiser_mdp_joueur(request, joueur_id):
         request,
         f"🔄 Mot de passe réinitialisé pour {joueur.pseudo_jeu} — Identifiant (Game ID) : {compte.game_id} | Nouveau mot de passe : {nouveau_mdp}",
     )
-    return redirect("alliance:dashboard")
+    return redirect("alliance:roster")
 
 
 @login_required
@@ -576,7 +576,7 @@ def ajouter_membre_roster_sans_compte(request):
         )
         messages.success(request, f"✅ {pseudo_uniq} enregistré dans le Roster.")
 
-    return redirect("alliance:dashboard")
+    return redirect("alliance:roster")
 
 
 @login_required
@@ -603,7 +603,7 @@ def capturer_releve_puissance(request):
         request,
         f"📸 Relevé capturé pour les {joueurs.count()} membres du roster au {aujourd_hui}.",
     )
-    return redirect("alliance:dashboard")
+    return redirect("alliance:roster")
 
 
 @login_required
@@ -1280,7 +1280,7 @@ def attribuer_medaille_joueur(request):
     messages.success(
         request, f"🏅 Médaille « {medaille.titre} » décernée à {joueur.pseudo_jeu} !"
     )
-    return redirect("alliance:dashboard")
+    return redirect("alliance:roster")
 
 
 ORDRE_RANGS = {"R5": 1, "R4": 2, "R3": 3, "R2": 4, "R1": 5}
@@ -2309,5 +2309,287 @@ def bear_trap_planner(request):
             "roster_json": json.dumps(roster_planner),
             "tot_t1": tot_t1,
             "tot_t2": tot_t2,
+        },
+    )
+
+
+@login_required
+def roster_alliance(request):
+    """Quartier Général Roster R4/R5 : Membres (App/Manuel), Entrées/Départs, Conseil R2/R3 & Présences."""
+    if not _est_officier(request.user):
+        raise PermissionDenied("Accès réservé aux officiers R4 et R5 de l'alliance.")
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "ajouter_joueur_roster":
+            game_id = request.POST.get("game_id", "").strip()
+            pseudo = request.POST.get("pseudo_jeu", "").strip()
+            if game_id and pseudo:
+                joueur, created = JoueurAlliance.objects.update_or_create(
+                    game_id=game_id,
+                    defaults={
+                        "pseudo_jeu": pseudo,
+                        "role_alliance": request.POST.get("role_alliance", "R2"),
+                        "niveau_tc": request.POST.get("niveau_tc", "TC 30").strip(),
+                        "puissance_manuelle": max(0, int(request.POST.get("puissance_manuelle") or 0)),
+                        "actif_dans_alliance": True,
+                        "notes_r4": f"Entrée le {timezone.localdate().strftime('%d/%m/%Y')}",
+                    },
+                )
+                messages.success(
+                    request,
+                    f"✅ {'Nouveau membre ajouté' if created else 'Membre réactivé'} : {joueur.pseudo_jeu} ({joueur.game_id}).",
+                )
+            else:
+                messages.error(request, "⚠️ Le Game ID et le Pseudo sont obligatoires.")
+            return redirect("alliance:roster")
+
+        elif action == "basculer_statut_alliance":
+            joueur = get_object_or_404(JoueurAlliance, id=request.POST.get("joueur_id"))
+            motif = request.POST.get("notes_r4", "").strip()
+            date_str = timezone.localdate().strftime("%d/%m/%Y")
+
+            joueur.actif_dans_alliance = not joueur.actif_dans_alliance
+            if joueur.actif_dans_alliance:
+                joueur.notes_r4 = motif or f"Réintégré le {date_str}"
+                messages.success(request, f"🟢 {joueur.pseudo_jeu} est de nouveau actif dans l'alliance.")
+            else:
+                joueur.notes_r4 = motif or f"Départ le {date_str}"
+                messages.info(request, f"🔴 Départ enregistré pour {joueur.pseudo_jeu}.")
+            joueur.save(update_fields=["actif_dans_alliance", "notes_r4"])
+            return redirect("alliance:roster")
+
+        elif action == "changer_grade_joueur":
+            joueur = get_object_or_404(JoueurAlliance, id=request.POST.get("joueur_id"))
+            nouveau_grade = request.POST.get("nouveau_grade", "").upper()
+            if nouveau_grade in ("R1", "R2", "R3", "R4", "R5") and joueur.role_alliance != nouveau_grade:
+                ancien_grade = joueur.role_alliance
+                joueur.role_alliance = nouveau_grade
+                joueur.save(update_fields=["role_alliance"])
+                if joueur.compte_utilisateur:
+                    joueur.compte_utilisateur.role_alliance = nouveau_grade
+                    joueur.compte_utilisateur.save(update_fields=["role_alliance"])
+                messages.success(request, f"🎖 Grade mis à jour pour {joueur.pseudo_jeu} : {ancien_grade} → {nouveau_grade}.")
+            return redirect("alliance:roster")
+
+        elif action == "creer_feuille_event":
+            titre = request.POST.get("titre", "").strip()
+            type_event = request.POST.get("type_event", "BEAR")
+            date_event = request.POST.get("date_event") or timezone.localdate()
+            if titre:
+                ev = EvenementAlliance.objects.create(
+                    type_event=type_event,
+                    titre=titre,
+                    date_event=date_event,
+                    cree_par=request.user,
+                )
+                actifs = JoueurAlliance.objects.filter(actif_dans_alliance=True)
+                ParticipationMembre.objects.bulk_create(
+                    [ParticipationMembre(evenement=ev, joueur=j, statut="ABSENT") for j in actifs]
+                )
+                messages.success(request, f"📋 Feuille de présence créée pour « {titre} » ({actifs.count()} joueurs).")
+                return redirect(f"{request.path}?event_id={ev.id}#participations")
+
+        elif action == "sauvegarder_presences":
+            ev = get_object_or_404(EvenementAlliance, id=request.POST.get("event_id"))
+            for part in ev.participations.all():
+                statut = request.POST.get(f"statut_{part.id}")
+                score = request.POST.get(f"score_{part.id}")
+                rem = request.POST.get(f"rem_{part.id}", "")
+                if statut in ("PRESENT", "ABSENT", "EXCUSE"):
+                    part.statut = statut
+                if score is not None:
+                    part.score_degats = max(0, int(score or 0))
+                part.commentaire = rem.strip()
+                part.save()
+            messages.success(request, f"💾 Participations enregistrées pour « {ev.titre} ».")
+            return redirect(f"{request.path}?event_id={ev.id}#participations")
+
+    # Synchronisation des comptes actifs vers JoueurAlliance
+    for m in MembreAlliance.objects.filter(is_active=True):
+        JoueurAlliance.objects.get_or_create(
+            game_id=m.game_id,
+            defaults={
+                "compte_utilisateur": m,
+                "pseudo_jeu": m.pseudo_jeu or m.game_id,
+                "role_alliance": m.role_alliance,
+                "niveau_tc": m.niveau_tc,
+                "actif_dans_alliance": True,
+            },
+        )
+
+    joueurs_actifs = list(
+        JoueurAlliance.objects.filter(actif_dans_alliance=True)
+        .select_related("compte_utilisateur")
+        .prefetch_related(
+            "compte_utilisateur__batiments",
+            "compte_utilisateur__troupes",
+            "compte_utilisateur__heros",
+            "compte_utilisateur__inventaire_items",
+            "releves_puissance",
+            "participations_alliance",
+        )
+    )
+    joueurs_partis = list(
+        JoueurAlliance.objects.filter(actif_dans_alliance=False)
+        .select_related("compte_utilisateur")
+        .order_by("pseudo_jeu")
+    )
+
+    events_alliance = EvenementAlliance.objects.all().prefetch_related("participations", "participations__joueur")
+    total_events = events_alliance.count()
+    event_id = request.GET.get("event_id")
+    event_actif = events_alliance.filter(id=event_id).first() if event_id else events_alliance.first()
+
+    roster_data = []
+    tot_puissance = 0
+    tot_soldats = 0
+    tot_truegold = 0
+    nb_avec_compte = 0
+
+    for j in joueurs_actifs:
+        pwr, soldats = _puissance_et_soldats_joueur(j)
+        tot_puissance += pwr
+        tot_soldats += soldats
+
+        releves = list(j.releves_puissance.all()[:2])
+        if len(releves) >= 2:
+            delta_pwr = releves[0].puissance_estimee - releves[1].puissance_estimee
+        elif len(releves) == 1:
+            delta_pwr = pwr - releves[0].puissance_estimee
+        else:
+            delta_pwr = 0
+
+        u = j.compte_utilisateur
+        if u is not None:
+            nb_avec_compte += 1
+            inv_map = {it.item: it.stock_actuel for it in u.inventaire_items.all()}
+            tg = inv_map.get("Truegold (Or Pur)", 0)
+            acc_univ_h = inv_map.get("Accélérateurs Universels (min)", 0) // 60
+            eclats_or = inv_map.get("Éclats Héros Mythique (Or)", 0)
+            tot_truegold += tg
+        else:
+            tg = acc_univ_h = eclats_or = None
+
+        nb_pres = j.participations_alliance.filter(statut="PRESENT").count()
+        taux_presence = int((nb_pres / total_events) * 100) if total_events > 0 else 100
+
+        roster_data.append({
+            "joueur": j,
+            "a_un_compte": u is not None,
+            "puissance": pwr,
+            "delta_pwr": delta_pwr,
+            "soldats": soldats,
+            "truegold": tg,
+            "acc_univ_h": acc_univ_h,
+            "eclats_or": eclats_or,
+            "nb_pres": nb_pres,
+            "total_events": total_events,
+            "taux_presence": taux_presence,
+        })
+
+    roster_data.sort(key=lambda x: x["puissance"], reverse=True)
+
+    # Calcul des recommandations de grade (R2 <-> R3 / R1)
+    puissances_triees = [r["puissance"] for r in roster_data if r["puissance"] > 0]
+    if puissances_triees:
+        idx_top35 = min(len(puissances_triees) - 1, int(len(puissances_triees) * 0.35))
+        idx_mediane = len(puissances_triees) // 2
+        seuil_puissance_r3 = puissances_triees[idx_top35]
+        seuil_puissance_maintien = puissances_triees[idx_mediane]
+    else:
+        seuil_puissance_r3 = 70_000_000
+        seuil_puissance_maintien = 55_000_000
+
+    for row in roster_data:
+        grade = row["joueur"].role_alliance
+        pwr = row["puissance"]
+        delta = row["delta_pwr"]
+        taux = row["taux_presence"]
+
+        if grade in ("R4", "R5"):
+            row["conseil_grade"] = {"code": "CADRE", "label": "👑 Cadre nommé", "raison": "Nomination R4/R5", "cible": None}
+        elif grade == "R1":
+            row["conseil_grade"] = {
+                "code": "R1_INFO",
+                "label": "⏳ Essai / Blâme / Inactif",
+                "raison": row["joueur"].notes_r4 or "En observation",
+                "cible": "R2" if (total_events > 0 and taux >= 60) or delta > 0 else None,
+            }
+        elif grade == "R2":
+            if total_events >= 3 and taux == 0 and delta <= 0:
+                row["conseil_grade"] = {"code": "VERS_R1", "label": "⚠️ Inactif (→ R1 ?)", "raison": "0% présence & aucune hausse", "cible": "R1"}
+            elif (total_events > 0 and taux >= 75 and pwr >= seuil_puissance_maintien) or (pwr >= seuil_puissance_r3 and (total_events == 0 or taux >= 60)):
+                motif = (
+                    f"Assiduité {taux}% + {pwr / 1_000_000:.1f}M"
+                    if total_events > 0
+                    else f"Top 35% puissance ({pwr / 1_000_000:.1f}M)"
+                )
+                row["conseil_grade"] = {
+                    "code": "PROMOUVOIR_R3",
+                    "label": "⬆️ Promouvoir R3",
+                    "raison": motif,
+                    "cible": "R3",
+                }
+            else:
+                row["conseil_grade"] = {
+                    "code": "MAINTENIR",
+                    "label": "✓ Maintenir R2",
+                    "raison": "En progression" if delta > 0 else "Standard",
+                    "cible": None,
+                }
+        elif grade == "R3":
+            if total_events >= 3 and taux == 0 and delta <= 0:
+                row["conseil_grade"] = {
+                    "code": "VERS_R1",
+                    "label": "⚠️ Inactif (→ R1 ?)",
+                    "raison": "0% présence aux events",
+                    "cible": "R1",
+                }
+            elif (total_events >= 2 and taux < 50) or (
+                pwr < seuil_puissance_maintien and delta <= 0
+            ):
+                motif = (
+                    f"Présence faible ({taux}%)"
+                    if (total_events >= 2 and taux < 50)
+                    else f"Sous médiane ({pwr / 1_000_000:.1f}M)"
+                )
+                row["conseil_grade"] = {
+                    "code": "RETROGRADER_R2",
+                    "label": "⬇️ Rétrograder R2",
+                    "raison": motif,
+                    "cible": "R2",
+                }
+            else:
+                row["conseil_grade"] = {
+                    "code": "MAINTENIR",
+                    "label": "✓ Maintenir R3",
+                    "raison": f"Assiduité {taux}%"
+                    if total_events > 0
+                    else "Puissance solide",
+                    "cible": None,
+                }
+
+    return render(
+        request,
+        "alliance/roster.html",
+        {
+            "roster_data": roster_data,
+            "joueurs_partis": joueurs_partis,
+            "nb_membres": len(roster_data),
+            "nb_avec_compte": nb_avec_compte,
+            "nb_sans_compte": len(roster_data) - nb_avec_compte,
+            "tot_puissance": tot_puissance,
+            "tot_soldats": tot_soldats,
+            "tot_truegold": tot_truegold,
+            "events_alliance": events_alliance[:15],
+            "event_actif": event_actif,
+            "participations_actives": event_actif.participations.select_related(
+                "joueur"
+            )
+            if event_actif
+            else [],
+            "types_event_alliance": EvenementAlliance.TYPES_CHOICES,
         },
     )

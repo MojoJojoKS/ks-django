@@ -38,6 +38,7 @@ urlpatterns = [
         name="synchroniser_serveur",
     ),
     # Roster, CSV, Relevés de puissance & Accès membres
+    path("roster/", views.roster_alliance, name="roster"),
     path("roster/releve/", views.capturer_releve_puissance, name="capturer_releve"),
     path(
         "roster/ajouter/",

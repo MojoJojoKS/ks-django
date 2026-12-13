@@ -1,0 +1,287 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Roster & État-Major R4/R5 — KingTrack{% endblock %}
+
+{% block extra_head %}
+<style>
+  .qg-wrap { max-width: 1420px; margin: 1.25rem auto; padding: 0 1rem; }
+  .qg-card {
+    background: #0f1b2d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .qg-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1.25rem;
+  }
+  .qg-kpi {
+    background: #0f1b2d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 1rem;
+  }
+  .qg-kpi small { color: #94a3b8; font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; }
+  .qg-kpi strong { display: block; font-size: 1.45rem; color: #e6bc61; margin: 0.25rem 0; }
+  .qg-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .qg-table th {
+    text-align: left; padding: 0.65rem; font-size: 0.72rem;
+    text-transform: uppercase; letter-spacing: .07em; color: #94a3b8;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .qg-table td { padding: 0.65rem; border-bottom: 1px solid rgba(255, 255, 255, 0.05); vertical-align: middle; }
+  .qg-card input, .qg-card select {
+    background: #07111f !important; color: #f1f5f9 !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important; border-radius: 6px; padding: 0.42rem 0.6rem;
+  }
+  .qg-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 0.42rem 0.8rem;
+    border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    text-decoration: none; background: rgba(255,255,255,0.08); color: #f1f5f9;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .qg-btn-gold { background: #e6bc61; color: #07111f; border-color: #e6bc61; font-weight: 700; }
+  .badge-conseil { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.74rem; font-weight: 700; }
+  .conseil-PROMOUVOIR_R3 { background: rgba(16, 185, 129, 0.18); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+  .conseil-RETROGRADER_R2, .conseil-VERS_R1 { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .conseil-CADRE, .conseil-MAINTENIR, .conseil-R1_INFO { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="qg-wrap">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem;">
+    <div>
+      <h1 style="margin: 0 0 0.25rem; font-size: 1.6rem;">🎖 Quartier Général R4 / R5 — Alliance [{{ user.tag_alliance }}]</h1>
+      <p style="margin: 0; font-size: 0.86rem; opacity: 0.8;">Suivi complet des membres, conseils de promotion R2/R3, entrées/départs et présences.</p>
+    </div>
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <a href="{% url 'alliance:bear_trap' %}" class="qg-btn">🐻 Bear Trap (OCR)</a>
+      <a href="{% url 'alliance:gestion_sanctuaires' %}" class="qg-btn">⛩ Sanctuaires</a>
+      <a href="{% url 'alliance:commandement_r4' %}" class="qg-btn">📅 Agenda & Outils R4</a>
+      <form method="post" action="{% url 'alliance:capturer_releve' %}">
+        {% csrf_token %}
+        <button type="submit" class="qg-btn qg-btn-gold">📸 Capturer Relevé Puissance</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4 KPIS -->
+  <div class="qg-kpis">
+    <div class="qg-kpi">
+      <small>Effectif Actif</small>
+      <strong>{{ nb_membres }}</strong>
+      <span style="font-size: 0.78rem; opacity: 0.85;">🟢 {{ nb_avec_compte }} App · ⚪ {{ nb_sans_compte }} Manuel</span>
+    </div>
+    <div class="qg-kpi"><small>Puissance Cumulée</small><strong>{{ tot_puissance|intcomma }}</strong></div>
+    <div class="qg-kpi"><small>Force de Frappe</small><strong>{{ tot_soldats|intcomma }}</strong></div>
+    <div class="qg-kpi"><small>Truegold Cumulé (App)</small><strong>{{ tot_truegold|intcomma }}</strong></div>
+  </div>
+
+  <!-- ENTRÉE RAPIDE & IMPORT CSV -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 1rem;">
+    <div class="qg-card">
+      <h2 style="margin: 0 0 0.65rem; font-size: 1.05rem;">➕ Enregistrer une Entrée (Sans compte requis)</h2>
+      <form method="post" action="{% url 'alliance:roster' %}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0.5rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="ajouter_joueur_roster">
+        <input type="text" name="pseudo_jeu" placeholder="Pseudo en jeu *" required>
+        <input type="text" name="game_id" placeholder="Game ID *" required>
+        <select name="role_alliance">
+          <option value="R1">R1 — Recrue</option>
+          <option value="R2" selected>R2 — Membre</option>
+          <option value="R3">R3 — Vétéran</option>
+          <option value="R4">R4 — Officier</option>
+          <option value="R5">R5 — Chef</option>
+        </select>
+        <input type="text" name="niveau_tc" value="TC 30" placeholder="TC / TG">
+        <input type="number" name="puissance_manuelle" placeholder="Puissance">
+        <button type="submit" class="qg-btn qg-btn-gold" style="justify-content: center;">Ajouter</button>
+      </form>
+    </div>
+
+    <div class="qg-card">
+      <h2 style="margin: 0 0 0.65rem; font-size: 1.05rem;">📥 Synchroniser via CSV (Entrées / Sorties / Puissances)</h2>
+      <form method="post" action="{% url 'alliance:ajouter_roster' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+          <input type="file" name="csv_file" accept=".csv" required style="flex: 1;">
+          <button type="submit" class="qg-btn qg-btn-gold">Importer CSV</button>
+        </div>
+        <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 6px;">
+          <input type="checkbox" name="desactiver_absents"> Marquer comme « Parti » les membres absents du fichier CSV
+        </label>
+      </form>
+    </div>
+  </div>
+
+  <!-- ROSTER ACTIF & CONSEIL R2 / R3 -->
+  <div class="qg-card" style="overflow-x: auto;">
+    <h2 style="margin: 0 0 0.85rem; font-size: 1.15rem;">📋 Roster Actif, Puissance & Conseil R2 / R3</h2>
+    <table class="qg-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Grade</th>
+          <th>Conseil R2 / R3</th>
+          <th>Joueur (GameID)</th>
+          <th>Statut App</th>
+          <th>TC / TG</th>
+          <th>Puissance (Δ)</th>
+          <th>Présence</th>
+          <th>Stocks KvK</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in roster_data %}
+          <tr>
+            <td style="font-weight: 800; color: #e6bc61;">{{ forloop.counter }}</td>
+            <td><strong>{{ row.joueur.role_alliance }}</strong></td>
+            <td>
+              {% with c=row.conseil_grade %}
+                <span class="badge-conseil conseil-{{ c.code }}">{{ c.label }}</span>
+                <small style="display: block; opacity: 0.75; font-size: 0.74rem;">{{ c.raison }}</small>
+                {% if c.cible %}
+                  <form method="post" action="{% url 'alliance:roster' %}" style="margin-top: 4px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="changer_grade_joueur">
+                    <input type="hidden" name="joueur_id" value="{{ row.joueur.id }}">
+                    <input type="hidden" name="nouveau_grade" value="{{ c.cible }}">
+                    <button type="submit" class="qg-btn qg-btn-gold" style="padding: 2px 8px; font-size: 0.72rem;">Appliquer → {{ c.cible }}</button>
+                  </form>
+                {% endif %}
+              {% endwith %}
+            </td>
+            <td>
+              <strong>{{ row.joueur.pseudo_jeu }}</strong><br>
+              <small style="opacity: 0.65;">ID: {{ row.joueur.game_id }}</small>
+            </td>
+            <td>
+              {% if row.a_un_compte %}
+                <span style="color: #34d399; font-weight: 700;">🟢 Compte actif</span>
+              {% else %}
+                <form method="post" action="{% url 'alliance:activer_acces' row.joueur.id %}">
+                  {% csrf_token %}
+                  <button type="submit" class="qg-btn" style="padding: 3px 8px; font-size: 0.75rem;">⚪ Créer accès</button>
+                </form>
+              {% endif %}
+            </td>
+            <td>{{ row.joueur.niveau_tc }}</td>
+            <td>
+              <strong>{{ row.puissance|intcomma }}</strong>
+              {% if row.delta_pwr > 0 %}<small style="color: #34d399; display: block;">+{{ row.delta_pwr|intcomma }}</small>
+              {% elif row.delta_pwr < 0 %}<small style="color: #f87171; display: block;">{{ row.delta_pwr|intcomma }}</small>{% endif %}
+            </td>
+            <td>{{ row.taux_presence }}% ({{ row.nb_pres }}/{{ row.total_events }})</td>
+            <td>
+              {% if row.a_un_compte %}{{ row.truegold }} TG · {{ row.acc_univ_h }}h · {{ row.eclats_or }}⭐
+              {% else %}<small style="opacity: 0.6;">Pas de compte</small>{% endif %}
+            </td>
+            <td>
+              <form method="post" action="{% url 'alliance:roster' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="basculer_statut_alliance">
+                <input type="hidden" name="joueur_id" value="{{ row.joueur.id }}">
+                <button type="submit" class="qg-btn" style="padding: 3px 8px; font-size: 0.75rem; color: #fca5a5;">Départ</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+    {% if joueurs_partis %}
+    <div class="qg-card">
+      <h2 style="margin: 0 0 0.85rem; font-size: 1.1rem;">🚪 Historique des Départs / Membres Inactifs ({{ joueurs_partis|length }})</h2>
+      <div style="display: grid; gap: 0.5rem;">
+        {% for jp in joueurs_partis %}
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.75rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7); border: 1px solid rgba(255,255,255,0.06);">
+            <div>
+              <strong>[{{ jp.role_alliance }}] {{ jp.pseudo_jeu }}</strong> <small style="opacity: 0.7;">({{ jp.game_id }})</small>
+              <small style="display: block; opacity: 0.65;">{{ jp.notes_r4|default:"Sorti de l'alliance" }}</small>
+            </div>
+            <form method="post" action="{% url 'alliance:roster' %}">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="basculer_statut_alliance">
+              <input type="hidden" name="joueur_id" value="{{ jp.id }}">
+              <button type="submit" class="qg-btn" style="color: #34d399;">Réintégrer</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- SUIVI DES PARTICIPATIONS (BEAR TRAP, SANCTUAIRES, KVK) -->
+  <div id="participations" class="qg-card">
+    <h2 style="margin: 0 0 0.75rem; font-size: 1.15rem;">⚔ Suivi des Participations (Bear Trap, Sanctuaires, KvK...)</h2>
+
+    <form method="post" action="{% url 'alliance:roster' %}" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="creer_feuille_event">
+      <select name="type_event">
+        {% for val, lib in types_event_alliance %}
+          <option value="{{ val }}">{{ lib }}</option>
+        {% endfor %}
+      </select>
+      <input type="text" name="titre" placeholder="Titre (ex: Bear Trap 1 - 13/12)" required style="flex: 1; min-width: 220px;">
+      <input type="date" name="date_event">
+      <button type="submit" class="qg-btn qg-btn-gold">+ Nouvelle Feuille</button>
+    </form>
+
+    {% if events_alliance %}
+      <div style="display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;">
+        {% for ev in events_alliance %}
+          <a href="?event_id={{ ev.id }}#participations" class="qg-btn {% if event_actif and ev.id == event_actif.id %}qg-btn-gold{% endif %}">
+            {{ ev.titre }} ({{ ev.date_event|date:"d/m" }}) — {{ ev.nb_presents }} présents
+          </a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    {% if event_actif %}
+      <form method="post" action="{% url 'alliance:roster' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sauvegarder_presences">
+        <input type="hidden" name="event_id" value="{{ event_actif.id }}">
+
+        <div style="overflow-x: auto; margin-bottom: 0.85rem;">
+          <table class="qg-table">
+            <thead>
+              <tr>
+                <th>Membre</th>
+                <th>Statut</th>
+                <th>Score / Dégâts (BT)</th>
+                <th>Remarque R4</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for part in participations_actives %}
+                <tr>
+                  <td>[{{ part.joueur.role_alliance }}] <strong>{{ part.joueur.pseudo_jeu }}</strong></td>
+                  <td>
+                    <select name="statut_{{ part.id }}">
+                      <option value="PRESENT" {% if part.statut == 'PRESENT' %}selected{% endif %}>✅ Présent</option>
+                      <option value="ABSENT" {% if part.statut == 'ABSENT' %}selected{% endif %}>❌ Absent</option>
+                      <option value="EXCUSE" {% if part.statut == 'EXCUSE' %}selected{% endif %}>🟡 Excusé</option>
+                    </select>
+                  </td>
+                  <td><input type="number" name="score_{{ part.id }}" value="{{ part.score_degats }}" min="0" style="width: 140px;"></td>
+                  <td><input type="text" name="rem_{{ part.id }}" value="{{ part.commentaire }}" placeholder="Note..." style="width: 100%; min-width: 160px;"></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <button type="submit" class="qg-btn qg-btn-gold">💾 Enregistrer les Présences ({{ event_actif.titre }})</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
