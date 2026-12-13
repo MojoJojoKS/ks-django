@@ -2492,33 +2492,63 @@ def recherches_academy(request):
 @login_required
 def governor_duel(request):
     """Planificateur 3 escouades & Solveur de Matchups Governor Duel (TC 30+)."""
-    profil = request.GET.get("profil", "F2P").upper()
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_gen = evaluer_generation_serveur(age_srv, kid_srv)
+
+    profil = (request.GET.get("profil") or request.POST.get("profil") or "F2P").upper()
     if profil not in ("F2P", "SPENDER"):
         profil = "F2P"
 
-    gen_raw = request.GET.get("gen")
-    if gen_raw and gen_raw.isdigit():
+    gen_raw = request.GET.get("gen") or request.POST.get("gen")
+    if gen_raw and str(gen_raw).isdigit():
         gen_actuelle = int(gen_raw)
     else:
-        acad = getattr(request.user, "etat_academie", None)
-        niv_acad = getattr(acad, "niveau_academie", 25)
-        gen_actuelle = 5 if niv_acad >= 30 else (4 if niv_acad >= 26 else 3)
+        gen_actuelle = radar_gen["gen_actuelle"]
 
     plan_gd = generer_composition_governor_duel(
         heros_qs=request.user.heros.all(),
+        hero_gear_qs=request.user.hero_gear.all() if hasattr(request.user, "hero_gear") else None,
         gen_actuelle=gen_actuelle,
         profil=profil,
     )
+
+    if request.method == "POST" and request.POST.get("action") == "equiper_set_duel":
+        esc_id = request.POST.get("id_escouade", "")
+        esc_cible = next((e for e in plan_gd["escouades"] if e["id_escouade"] == esc_id), None)
+        if esc_cible and hasattr(request.user, "hero_gear"):
+            parts = [int(x) for x in esc_cible["ratio"].split("/") if x.isdigit()]
+            pct_map = {
+                "Infanterie": parts[0] if len(parts) == 3 else 50,
+                "Cavalerie": parts[1] if len(parts) == 3 else 20,
+                "Archers": parts[2] if len(parts) == 3 else 30,
+            }
+            equipes_noms = []
+            for h_item in esc_cible["heros_roster"]:
+                cl = h_item["classe"]
+                if pct_map.get(cl, 0) > 0:
+                    request.user.hero_gear.filter(classe=cl).update(hero_porteur=h_item["nom"])
+                    equipes_noms.append(f"{h_item['nom']} ({cl[:3]})")
+                else:
+                    # Libère le set principal sur la classe à 0% pour le prêter à une autre escouade
+                    request.user.hero_gear.filter(classe=cl, hero_porteur=h_item["nom"]).update(hero_porteur="")
+
+            messages.success(
+                request,
+                f"🗡️ Sets Principaux équipés pour {esc_cible['titre']} ({esc_cible['ratio']}) : {' · '.join(equipes_noms)} !",
+            )
+        return redirect(f"{request.path}?profil={profil}&gen={gen_actuelle}")
 
     return render(
         request,
         "progression/governor_duel.html",
         {
             "plan_gd": plan_gd,
+            "radar_gen": radar_gen,
             "generations_choices": (3, 4, 5, 6, 7, 8),
         },
     )
-
 
 def _construire_paliers_etoiles() -> list[dict]:
     """Génère les 31 combinaisons officielles (0★ Tier 0 à 5★ Tier 0, 6 segments par étoile)."""

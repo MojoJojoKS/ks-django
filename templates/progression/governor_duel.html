@@ -62,124 +62,247 @@
     </form>
 
     <!-- Les 3 Escouades Générées depuis le Roster -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
-        {% for esc in plan_gd.escouades %}
-        <div class="card-surface rounded-2xl p-5 border-slate-800 flex flex-col justify-between gap-4">
-            <div class="space-y-3">
-                <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-                    <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-400 font-extrabold text-[11px]">
-                        {{ esc.badge }}
-                    </span>
-                    <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-white font-mono font-extrabold">
-                        {{ esc.ratio }}
-                    </span>
-                </div>
-
-                <div>
-                    <h2 class="text-base font-extrabold text-white">{{ esc.titre }}</h2>
-                    <div class="text-[11px] text-slate-400 mt-0.5">
-                        Méta Gen {{ plan_gd.gen_actuelle }} : <strong class="text-slate-200">{{ esc.meta_trio }}</strong>
-                    </div>
-                </div>
-
-                <!-- Héros piochés automatiquement dans votre Roster (1 Inf + 1 Cav + 1 Arc) -->
-                <div class="space-y-1.5">
-                    <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Votre Roster Assigné :</div>
-                    {% for h in esc.heros_roster %}
-                    <div class="flex items-center justify-between p-2 rounded-xl bg-[#141A27] border border-slate-800">
-                        <span class="font-bold text-white">
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-400 mr-1">{{ h.classe|slice:":3" }}</span>
-                            {{ h.nom }}
-                        </span>
-                        <span class="text-[11px] text-slate-300 font-semibold">
-                            {{ h.etoiles|floatformat:1 }}⭐ {% if h.equipement_exclusif > 0 %}· Arme +{{ h.equipement_exclusif }}{% endif %}
-                        </span>
-                    </div>
-                    {% empty %}
-                    <div class="p-3 rounded-xl bg-[#141A27] text-slate-400 text-[11px]">
-                        Aucun héros disponible — complétez votre roster dans <a href="{% url 'progression:heros' %}" class="text-amber-400 underline">/heros/</a>.
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div class="pt-2 border-t border-slate-800/80 space-y-1.5 text-[11px]">
-                <div class="text-emerald-400 font-bold">🎒 {{ esc.priorite_stuff }}</div>
-                <p class="text-slate-400 leading-relaxed">{{ esc.conseil }}</p>
-            </div>
+    <!-- GRILLE DES 3 ESCOUADES RECOMMANDÉES -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1.1rem; margin: 1.25rem 0;">
+  {% for esc in plan_gd.escouades %}
+    <div class="card" style="display: flex; flex-direction: column; justify-content: space-between; border-top: 3px solid {% if esc.peut_equiper_set_principal %}#e6bc61{% else %}#3b82f6{% endif %};">
+      <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem;">
+          <span style="padding: 2px 8px; border-radius: 5px; font-size: 0.74rem; font-weight: 700;
+            {% if esc.peut_equiper_set_principal %}background: rgba(230, 188, 97, 0.2); color: #edc87a;
+            {% else %}background: rgba(59, 130, 246, 0.16); color: #93c5fd;{% endif %}">
+            {{ esc.badge }}
+          </span>
+          <span style="padding: 2px 8px; border-radius: 5px; background: rgba(255,255,255,0.08); font-weight: 700; font-size: 0.8rem;">
+            Ratio {{ esc.ratio }}
+          </span>
         </div>
+
+        <h3 style="margin: 0.35rem 0 0.2rem 0; font-size: 1.08rem;">{{ esc.titre }}</h3>
+        <small style="display: block; opacity: 0.75; margin-bottom: 0.75rem;">
+          Méta recommandée : {{ esc.meta_trio }}
+        </small>
+
+        <!-- LISTE DES 3 HÉROS DU TRIO -->
+        <div style="margin-bottom: 0.75rem;">
+          {% for h in esc.heros_roster %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.07); font-size: 0.85rem;">
+              <span>
+                <strong>{{ h.nom }}</strong>
+                <small style="opacity: 0.8;">({{ h.classe|slice:":3" }} · {{ h.etoiles }}⭐ · +{{ h.equipement_exclusif }})</small>
+              </span>
+                {% if h.a_du_gear %}
+                <span style="padding: 2px 6px; border-radius: 4px; background: rgba(16, 185, 129, 0.18); color: #34d399; font-size: 0.74rem; font-weight: 600;">
+                    {{ h.badge_set_recommande }}
+                </span>
+                {% elif h.est_set_secondaire %}
+                <span style="padding: 2px 6px; border-radius: 4px; background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-size: 0.74rem; font-weight: 600;">
+                    {{ h.badge_set_recommande }}
+                </span>
+                {% else %}
+                <span style="padding: 2px 6px; border-radius: 4px; background: rgba(245, 158, 11, 0.16); color: #fbbf24; font-size: 0.74rem; font-weight: 600;">
+                    {{ h.badge_set_recommande }}
+                </span>
+                {% endif %}
+
+            </div>
+          {% empty %}
+            <p style="font-size: 0.82rem; opacity: 0.7;">Aucun héros actif disponible pour cette escouade.</p>
+          {% endfor %}
+        </div>
+
+        <!-- ALERTES ÉQUIPEMENT SUR CLASSE À 0% -->
+        {% for al in esc.alertes_gear %}
+          <div style="margin-bottom: 0.65rem; padding: 0.45rem 0.65rem; border-radius: 6px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-size: 0.78rem;">
+            {{ al }}
+          </div>
         {% endfor %}
+
+        <p style="margin: 0; font-size: 0.8rem; opacity: 0.85;">💡 {{ esc.conseil }}</p>
+      </div>
+
+      <!-- BOUTON D'ATTRIBUTION RAPIDE DES SETS PRINCIPAUX -->
+      <form method="post" style="margin-top: 0.85rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="equiper_set_duel">
+        <input type="hidden" name="id_escouade" value="{{ esc.id_escouade }}">
+        <input type="hidden" name="profil" value="{{ plan_gd.profil }}">
+        <input type="hidden" name="gen" value="{{ plan_gd.gen_actuelle }}">
+        <button type="submit" class="btn btn-sm" style="width: 100%; justify-content: center; {% if esc.peut_equiper_set_principal %}background: #e6bc61; color: #211800; font-weight: 700; border: none;{% endif %}">
+          🗡️ Attribuer mes Sets Principaux ({{ esc.ratio }})
+        </button>
+      </form>
     </div>
+  {% endfor %}
+</div>
+
 
     <!-- ======================================================================= -->
     <!-- SOLVEUR DE MATCHUPS 3V3 EN DIRECT (10 DÉFIS / JOUR)                     -->
     <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-5 border-amber-400/40 text-xs">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div>
-                <span class="text-[10px] font-bold uppercase tracking-widest text-amber-400">🧠 Calculateur de Permutation (1 à 3 Points)</span>
-                <h2 class="text-lg font-extrabold text-white">Solveur de Matchup 3v3 · Quel ordre aligner ?</h2>
-            </div>
-            <span class="text-[11px] text-slate-400">
-                Repère : <strong>&lt; 7%</strong> = pile ou face · <strong>≥ 14%</strong> = victoire confortable avec peu de pertes (tiebreak)
-            </span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Vos 3 Puissances d'Escouades -->
-            <div class="p-4 rounded-xl bg-[#141A27] border border-emerald-500/30 space-y-3">
-                <div class="font-extrabold text-emerald-400">🛡️ Vos 3 Escouades (Puissance en M)</div>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Escouade A (Appât)</label>
-                        <input type="number" id="gd-me-1" value="130" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
-                               style="background:#090D16; color:#34d399;"
-                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Escouade B (Main)</label>
-                        <input type="number" id="gd-me-2" value="170" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
-                               style="background:#090D16; color:#fbbf24;"
-                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Escouade C (2e)</label>
-                        <input type="number" id="gd-me-3" value="142" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
-                               style="background:#090D16; color:#38bdf8;"
-                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
-                    </div>
-                </div>
-            </div>
-
-                        <!-- Les 3 Puissances Affichées de l'Adversaire -->
-            <div class="p-4 rounded-xl bg-[#141A27] border border-rose-500/30 space-y-3">
-                <div class="font-extrabold text-rose-400">🎯 3 Puissances de l'Adversaire (en M)</div>
-                <div class="grid grid-cols-3 gap-2.5">
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Slot 1 Ennemi</label>
-                        <input type="number" id="gd-opp-1" value="182" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
-                               style="background:#090D16; color:#f87171;"
-                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Slot 2 Ennemi</label>
-                        <input type="number" id="gd-opp-2" value="156" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
-                               style="background:#090D16; color:#f87171;"
-                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] text-slate-400 mb-1">Slot 3 Ennemi</label>
-                        <input type="number" id="gd-opp-3" value="143" step="0.5" min="1" oninput="resoudreMatchupGovernorDuel()"
-                               style="background:#090D16; color:#f87171;"
-                               class="w-full border border-slate-700 rounded-lg px-2 py-1.5 font-extrabold text-center">
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Résultat du Solveur (Option Sécurisée vs Option Offensive) -->
-        <div id="gd-solver-results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    <section class="card" style="margin-top: 1.5rem; border-top: 3px solid #e6bc61;">
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+    <div>
+      <small style="color: #e6bc61; font-weight: 700; text-transform: uppercase; letter-spacing: .12em;">Stratégie Tian Ji Horse Racing</small>
+      <h2 style="margin: 2px 0;">⚔️ Solveur de Matchup 3v3 (1 à 3 Points + Tiebreak)</h2>
+      <p style="margin: 0; font-size: 0.84rem; opacity: 0.85;">
+        Saisissez les 3 puissances (en Millions) de votre adversaire avant de lancer le défi : le solveur trouve l'ordre optimal pour décrocher <strong>2 ou 3 victoires</strong>.
+      </p>
     </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+    <!-- VOS 3 ESCOUADES -->
+    <div style="padding: 0.9rem; border-radius: 10px; background: rgba(16, 185, 129, 0.07); border: 1px solid rgba(16, 185, 129, 0.25);">
+      <strong style="color: #34d399; display: block; margin-bottom: 0.6rem; font-size: 0.9rem;">🛡️ Vos 3 Escouades (en Millions)</strong>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
+        {% for esc in plan_gd.escouades %}
+          <label style="font-size: 0.78rem;">
+            <span style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ esc.titre }}">
+              #{{ forloop.counter }} · {{ esc.ratio }}
+            </span>
+            <input type="number"
+                   step="0.1"
+                   id="my_sq_{{ forloop.counter }}"
+                   data-nom="{{ esc.titre }} ({{ esc.ratio }})"
+                   value="{{ esc.puissance_estimee_m|stringformat:'g' }}"
+                   style="width: 100%; margin-top: 4px; padding: 0.45rem; font-weight: 700;">
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- LES 3 ESCOUADES ADVERSES -->
+    <div style="padding: 0.9rem; border-radius: 10px; background: rgba(239, 68, 68, 0.07); border: 1px solid rgba(239, 68, 68, 0.25);">
+      <strong style="color: #fca5a5; display: block; margin-bottom: 0.6rem; font-size: 0.9rem;">🎯 Escouades Adverses (Positions 1 · 2 · 3)</strong>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem;">
+        <label style="font-size: 0.78rem;">Position 1 (M)
+          <input type="number" step="0.1" id="en_sq_1" value="180" style="width: 100%; margin-top: 4px; padding: 0.45rem; font-weight: 700;">
+        </label>
+        <label style="font-size: 0.78rem;">Position 2 (M)
+          <input type="number" step="0.1" id="en_sq_2" value="150" style="width: 100%; margin-top: 4px; padding: 0.45rem; font-weight: 700;">
+        </label>
+        <label style="font-size: 0.78rem;">Position 3 (M)
+          <input type="number" step="0.1" id="en_sq_3" value="120" style="width: 100%; margin-top: 4px; padding: 0.45rem; font-weight: 700;">
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- RÉSULTAT INSTANTANÉ DU SOLVEUR -->
+  <div id="gd-solver-result" style="padding: 1rem; border-radius: 10px; background: rgba(230, 188, 97, 0.1); border: 1px solid rgba(230, 188, 97, 0.35);">
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const myInputs = [
+    document.getElementById("my_sq_1"),
+    document.getElementById("my_sq_2"),
+    document.getElementById("my_sq_3"),
+  ];
+  const enInputs = [
+    document.getElementById("en_sq_1"),
+    document.getElementById("en_sq_2"),
+    document.getElementById("en_sq_3"),
+  ];
+  const resBox = document.getElementById("gd-solver-result");
+
+  const PERMUTATIONS = [, [0, 2, 1],
+, [1, 2, 0],
+, [2, 1, 0],
+  ];
+
+  function resoudreMatchup3v3() {
+    if (!resBox || myInputs.some(el => !el) || enInputs.some(el => !el)) return;
+
+    const moi = myInputs.map((el, idx) => ({
+      idx: idx + 1,
+      nom: el.dataset.nom || `Escouade #${idx + 1}`,
+      pwr: parseFloat(String(el.value).replace(",", ".")) || 0,
+    }));
+    const adv = enInputs.map(el => parseFloat(String(el.value).replace(",", ".")) || 0);
+
+    let meilleure = null;
+
+    PERMUTATIONS.forEach(perm => {
+      let victoires = 0;
+      let margeVictoires = 0;
+      let margeGlobale = 0;
+      const duels = [];
+
+      perm.forEach((mIdx, pos) => {
+        const m = moi[mIdx];
+        const ePwr = adv[pos];
+        const diff = +(m.pwr - ePwr).toFixed(1);
+        const gagne = m.pwr > ePwr;
+        if (gagne) {
+          victoires += 1;
+          margeVictoires += diff;
+        }
+        margeGlobale += diff;
+        duels.push({ pos: pos + 1, moi: m, ePwr, diff, gagne });
+      });
+
+      // Score composite : priorité aux victoires (2-1 / 3-0), puis à la marge sur les duels gagnés (protection Tiebreak)
+      const scoreCombo = (victoires * 10000) + (margeVictoires * 10) + margeGlobale;
+      if (!meilleure || scoreCombo > meilleure.scoreCombo) {
+        meilleure = { victoires, margeVictoires, margeGlobale, duels, scoreCombo };
+      }
+    });
+
+    if (!meilleure) return;
+
+    let titreVerdict = "";
+    let couleur = "#34d399";
+    let conseilTiebreak = "";
+
+    if (meilleure.victoires === 3) {
+      titreVerdict = "🏆 VICTOIRE TOTALE (3 – 0 · +3 Points)";
+      conseilTiebreak = "Vous dominez les 3 lignes : lancez le défi pour engranger le maximum de points et de survivants.";
+    } else if (meilleure.victoires === 2) {
+      titreVerdict = "🎯 VICTOIRE STRATÉGIQUE (2 – 1 · +2 Points)";
+      conseilTiebreak = "Stratégie Tian Ji validée : vous sacrifiez 1 duel pour remporter les 2 autres avec une marge cumulée de +" + meilleure.margeVictoires.toFixed(1) + "M.";
+    } else if (meilleure.victoires === 1) {
+      titreVerdict = "⚠️ DÉFAITE LIMITÉE (1 – 2 · +1 Point)";
+      couleur = "#fbbf24";
+      conseilTiebreak = "Adversaire supérieur : cette disposition sauve 1 point. Évitez ce combat uniquement si vous êtes à égalité serrée sur le tiebreak.";
+    } else {
+      titreVerdict = "⛔ PASSER L'ADVERSAIRE (0 – 3 · 0 Point)";
+      couleur = "#f87171";
+      conseilTiebreak = "Aucune permutation ne gagne un duel : passez cet adversaire pour ne pas alourdir vos pertes simulées (tiebreak).";
+    }
+
+    const lignesHtml = meilleure.duels.map(d => `
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.45rem 0.65rem; border-radius: 6px; background: rgba(0,0,0,0.25); font-size: 0.84rem;">
+        <span>
+          <strong>Position ${d.pos} :</strong> Placer <strong>${d.moi.nom}</strong> (${d.moi.pwr}M)
+          <span style="opacity: 0.75;">vs Adversaire (${d.ePwr}M)</span>
+        </span>
+        <span style="font-weight: 700; color: ${d.gagne ? '#34d399' : '#f87171'};">
+          ${d.gagne ? '✅ Victoire (+' + d.diff + 'M)' : '❌ Sacrifice (' + d.diff + 'M)'}
+        </span>
+      </div>
+    `).join("");
+
+    resBox.innerHTML = `
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.65rem;">
+        <strong style="font-size: 1rem; color: ${couleur};">${titreVerdict}</strong>
+      </div>
+      <div style="display: grid; gap: 0.4rem; margin-bottom: 0.65rem;">
+        ${lignesHtml}
+      </div>
+      <small style="display: block; opacity: 0.9;">💡 ${conseilTiebreak}</small>
+    `;
+  }
+
+  [...myInputs, ...enInputs].forEach(inp => {
+    if (inp) inp.addEventListener("input", resoudreMatchup3v3);
+  });
+  resoudreMatchup3v3();
+});
+</script>
+
 
     <!-- Barème des Récompenses Quotidiennes & Checklist -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 text-xs">
