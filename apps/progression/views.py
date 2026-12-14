@@ -1704,7 +1704,8 @@ def troupes_academy(request):
         heros_qs = heros_qs.prefetch_related("equipements")
 
     for classe_nom in ("Infanterie", "Cavalerie", "Archers"):
-        TroupeJoueur.objects.get_or_create(joueur=request.user, classe=classe_nom)
+        if not TroupeJoueur.objects.filter(joueur=request.user, classe=classe_nom).exists():
+            TroupeJoueur.objects.create(joueur=request.user, classe=classe_nom)
 
     if request.method == "POST":
         action = request.POST.get("action")
