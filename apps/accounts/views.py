@@ -1134,3 +1134,171 @@ def vue_officier_alliance(request):
             "types_event_alliance": EvenementAlliance.TYPES_CHOICES,
         },
     )
+
+from django.utils import timezone
+from core.vip_engine import (
+    BOUTIQUE_VIP_ARTICLES,
+    PALIERS_VIP,
+    XP_VIP_POUR_NIVEAU_SUIVANT,
+    analyser_progression_vip,
+    calculer_xp_quotidienne_vip,
+)
+from .models import EtatVIPJoueur, InventaireItem
+
+ITEM_GEMMES = "Gemmes (Hero Roulette - 1500/tirage)"
+
+
+def _appliquer_gain_xp_vip(etat_vip: EtatVIPJoueur, gain_xp: int) -> None:
+    """Ajoute de l'XP VIP et monte automatiquement de niveau(x) si les seuils sont atteints."""
+    lvl = max(1, min(12, int(etat_vip.niveau_vip or 1)))
+    xp = max(0, int(etat_vip.xp_vip_actuelle or 0)) + max(0, int(gain_xp))
+    while lvl < 12:
+        seuil = XP_VIP_POUR_NIVEAU_SUIVANT.get(lvl, 0)
+        if seuil > 0 and xp >= seuil:
+            xp -= seuil
+            lvl += 1
+        else:
+            break
+    if lvl >= 12:
+        lvl = 12
+        xp = 0
+    etat_vip.niveau_vip = lvl
+    etat_vip.xp_vip_actuelle = xp
+
+
+@login_required
+def vip_academy(request):
+    etat_vip, _ = EtatVIPJoueur.objects.get_or_create(joueur=request.user)
+    aujourd_hui = timezone.localdate()
+
+    inv_gemmes, _ = InventaireItem.objects.get_or_create(
+        joueur=request.user,
+        item=ITEM_GEMMES,
+        defaults={"categorie": "Monnaies & Gemmes", "stock_actuel": 0},
+    )
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_vip":
+            lvl = max(1, min(12, int(request.POST.get("niveau_vip") or 1)))
+            seuil = XP_VIP_POUR_NIVEAU_SUIVANT.get(lvl, 0)
+            xp = max(0, int(request.POST.get("xp_vip_actuelle") or 0))
+            if seuil > 0:
+                xp = min(seuil - 1, xp)
+            else:
+                xp = 0
+            etat_vip.niveau_vip = lvl
+            etat_vip.xp_vip_actuelle = xp
+            etat_vip.jours_consecutifs = max(1, int(request.POST.get("jours_consecutifs") or 1))
+            etat_vip.save()
+            messages.success(request, f"✅ Statut VIP {lvl} enregistré !")
+            return redirect("accounts:vip")
+
+        elif action == "reclamer_connexion":
+            if etat_vip.connexion_reclamee_date == aujourd_hui:
+                messages.warning(request, "⏳ Bonus quotidien de connexion VIP déjà réclamé aujourd'hui.")
+            else:
+                etat_vip.jours_consecutifs += 1
+                gain = calculer_xp_quotidienne_vip(etat_vip.jours_consecutifs)
+                _appliquer_gain_xp_vip(etat_vip, gain)
+                etat_vip.connexion_reclamee_date = aujourd_hui
+                etat_vip.save()
+                messages.success(
+                    request,
+                    f"📅 Jour {etat_vip.jours_consecutifs} validé : +{gain} XP VIP ajoutés (Niveau VIP {etat_vip.niveau_vip}) !",
+                )
+            return redirect("accounts:vip")
+
+        elif action == "reclamer_coffre":
+            if etat_vip.coffre_reclame_date == aujourd_hui:
+                messages.warning(request, "⏳ Coffre quotidien VIP déjà réclamé aujourd'hui.")
+            else:
+                palier = PALIERS_VIP[max(1, min(12, etat_vip.niveau_vip))]
+                ajouts = []
+                for lot in palier["coffre_quotidien"]:
+                    it_obj, _ = InventaireItem.objects.get_or_create(
+                        joueur=request.user,
+                        item=lot["item"],
+                        defaults={"categorie": "VIP & Coffres", "stock_actuel": 0},
+                    )
+                    it_obj.stock_actuel += lot["qte"]
+                    it_obj.save(update_fields=["stock_actuel"])
+                    ajouts.append(f"+{lot['qte']} {lot['item']}")
+                etat_vip.coffre_reclame_date = aujourd_hui
+                etat_vip.save(update_fields=["coffre_reclame_date"])
+                messages.success(request, f"🎁 Coffre VIP {etat_vip.niveau_vip} crédité : {', '.join(ajouts)} !")
+            return redirect("accounts:vip")
+
+        elif action == "convertir_gemmes":
+            xp_souhaitee = max(0, int(request.POST.get("xp_a_acheter") or 0))
+            # Arrondit au multiple de 10 XP supérieur (palier minimum en jeu : 10 XP = 20 Gemmes)
+            xp_achetee = ((xp_souhaitee + 9) // 10) * 10
+            cout_gemmes = xp_achetee * 2
+
+            if xp_achetee <= 0:
+                messages.warning(request, "Indiquez une quantité d'XP VIP supérieure à 0.")
+            elif inv_gemmes.stock_actuel < cout_gemmes:
+                messages.error(
+                    request,
+                    f"❌ Gemmes insuffisantes : {cout_gemmes:,} 💎 requis pour +{xp_achetee:,} XP VIP ({inv_gemmes.stock_actuel:,} 💎 disponibles).",
+                )
+            else:
+                inv_gemmes.stock_actuel -= cout_gemmes
+                inv_gemmes.save(update_fields=["stock_actuel"])
+                _appliquer_gain_xp_vip(etat_vip, xp_achetee)
+                etat_vip.save()
+                messages.success(
+                    request,
+                    f"💎 {cout_gemmes:,} Gemmes dépensées ➡ +{xp_achetee:,} XP VIP ajoutés (Niveau VIP {etat_vip.niveau_vip}) !",
+                )
+            return redirect("accounts:vip")
+
+        elif action == "acheter_boutique":
+            item_nom = request.POST.get("item_nom", "").strip()
+            qte = max(1, int(request.POST.get("quantite") or 1))
+            art = next((a for a in BOUTIQUE_VIP_ARTICLES if a["item"] == item_nom), None)
+            if not art:
+                messages.error(request, "Article introuvable.")
+            elif etat_vip.niveau_vip < art["vip_req"]:
+                messages.error(request, f"🔒 Niveau VIP {art['vip_req']} requis.")
+            else:
+                qte = min(qte, art["limite_hebdo"])
+                cout_total = art["prix_gemmes"] * qte
+                if inv_gemmes.stock_actuel < cout_total:
+                    messages.error(request, f"❌ Gemmes insuffisantes ({cout_total:,} 💎 requis).")
+                else:
+                    inv_gemmes.stock_actuel -= cout_total
+                    inv_gemmes.save(update_fields=["stock_actuel"])
+                    qte_item = qte * art.get("qte_lot", 1)
+                    it_cible, _ = InventaireItem.objects.get_or_create(
+                        joueur=request.user,
+                        item=art["item"],
+                        defaults={"categorie": "Boutique VIP", "stock_actuel": 0},
+                    )
+                    it_cible.stock_actuel += qte_item
+                    it_cible.save(update_fields=["stock_actuel"])
+                    messages.success(
+                        request,
+                        f"🛒 Achat Boutique VIP : +{qte_item:,} {art['item']} (-{cout_total:,} 💎) !",
+                    )
+            return redirect("accounts:vip")
+
+    bilan_vip = analyser_progression_vip(
+        niveau_vip=etat_vip.niveau_vip,
+        xp_actuelle=etat_vip.xp_vip_actuelle,
+        jours_consecutifs=etat_vip.jours_consecutifs,
+        gemmes_dispo=inv_gemmes.stock_actuel,
+        coffre_reclame_auj=(etat_vip.coffre_reclame_date == aujourd_hui),
+    )
+    bilan_vip["connexion_reclamee_auj"] = (etat_vip.connexion_reclamee_date == aujourd_hui)
+
+    return render(
+        request,
+        "accounts/vip.html",
+        {
+            "etat_vip": etat_vip,
+            "bilan": bilan_vip,
+            "gemmes_dispo": inv_gemmes.stock_actuel,
+        },
+    )

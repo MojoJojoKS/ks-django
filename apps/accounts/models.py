@@ -238,3 +238,18 @@ def tracer_variation_inventaire_save(sender, instance, **kwargs):
             delta=diff,
             motif="Mise à jour auto",
         )
+
+class EtatVIPJoueur(models.Model):
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="etat_vip",
+    )
+    niveau_vip = models.PositiveIntegerField(default=1)
+    xp_vip_actuelle = models.PositiveIntegerField(default=0)
+    jours_consecutifs = models.PositiveIntegerField(default=1)
+    coffre_reclame_date = models.DateField(null=True, blank=True)
+    connexion_reclamee_date = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f"VIP {self.niveau_vip} — {self.joueur}"

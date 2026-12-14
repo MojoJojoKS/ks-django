@@ -204,7 +204,10 @@
         <a href="/accounts/inventaire/" class="kt-nav-pill {% if '/inventaire/' in request.path %}active{% endif %}">
           🎒 Mon Sac{% if alerte_maj_hebdo %}<span class="kt-badge-red" title="Mise à jour hebdomadaire à faire"></span>{% endif %}
         </a>
-
+        <a href="{% url 'accounts:vip' %}" class="nav-link">
+          👑 VIP {% if user.etat_vip %}{{ user.etat_vip.niveau_vip }}{% endif %}
+        </a>
+        
         <a href="/accounts/profil/" title="Profil" style="position: relative; text-decoration: none; font-size: 1rem;">
           👤{% if alerte_premiere_co %}<span class="kt-badge-red" title="Configuration première connexion"></span>{% endif %}
         </a>

@@ -2098,6 +2098,14 @@ def batiments_academy(request):
     """Page dédiée aux Bâtiments (TC 1–30), Truegold (TG1–TG8) & War Academy (T11)."""
     from apps.accounts.models import InventaireItem
     from apps.alliance.models import ConfigurationServeur
+    from core.vip_engine import PALIERS_VIP
+
+    etat_vip = getattr(request.user, "etat_vip", None)
+    vip_lvl = etat_vip.niveau_vip if etat_vip else 1
+    bonus_vip_const = PALIERS_VIP.get(vip_lvl, {}).get("construction_pct", 0.0)
+
+    vitesse_const = float(getattr(request.user, "bonus_vitesse_construction", 120.0) or 120.0) + bonus_vip_const
+
 
     for b_meta in CATALOGUE_BATIMENTS:
         BatimentJoueur.objects.get_or_create(joueur=request.user, nom=b_meta["nom"])

@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}KingTrack — Système VIP &amp; Boutique Gemmes{% endblock %}
+
+{% block content %}
+<style>
+  .kt-wrap { max-width: 1280px; margin: 0 auto; padding: 24px 16px 80px; color: #e2e8f0; }
+  .kt-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+  .kt-kicker { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #f59e0b; margin-bottom: 4px; }
+  .kt-title { font-size: 1.75rem; font-weight: 800; color: #fff; margin: 0 0 6px; }
+  .kt-sub { font-size: 0.9rem; color: #94a3b8; margin: 0; }
+  .kt-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .kt-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 700; text-decoration: none; border: 1px solid rgba(255,255,255,0.12); background: #1e293b; color: #f8fafc; cursor: pointer; transition: 0.15s; }
+  .kt-btn:hover { border-color: #f59e0b; color: #fff; }
+  .kt-btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #090d16; border: none; }
+  .kt-btn-gold:hover { filter: brightness(1.08); color: #090d16; }
+  .kt-btn-green { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; }
+  .kt-btn-disabled { opacity: 0.5; cursor: not-allowed; }
+  .kt-card { background: #111827; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 20px; margin-bottom: 20px; }
+  .kt-card-gold { border-color: rgba(245, 158, 11, 0.35); background: linear-gradient(180deg, rgba(245,158,11,0.06) 0%, #111827 100%); }
+  .kt-card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .kt-card-title { font-size: 1.1rem; font-weight: 700; color: #fff; margin: 0; }
+  .kt-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .kt-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  @media (max-width: 860px) { .kt-grid-2 { grid-template-columns: 1fr; } }
+  .kt-box { background: rgba(9, 13, 22, 0.72); border: 1px solid rgba(255,255,255,0.07); border-radius: 10px; padding: 14px; }
+  .kt-box-gold { border-color: rgba(245, 158, 11, 0.35); }
+  .kt-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #1e293b; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.08); }
+  .kt-badge-gold { background: rgba(245,158,11,0.15); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
+  .kt-label { display: block; font-size: 0.8rem; color: #94a3b8; margin-bottom: 5px; font-weight: 600; }
+  .kt-input, .kt-select { background: #090d16; border: 1px solid rgba(255,255,255,0.15); color: #fff; border-radius: 6px; padding: 8px 10px; font-size: 0.88rem; width: 100%; box-sizing: border-box; }
+  .kt-input:focus, .kt-select:focus { outline: none; border-color: #f59e0b; }
+  .kt-bar-bg { width: 100%; height: 14px; background: #090d16; border-radius: 999px; overflow: hidden; border: 1px solid rgba(255,255,255,0.1); }
+  .kt-bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-radius: 999px; transition: width 0.3s ease; }
+  .kt-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .kt-table th { text-align: left; padding: 10px 8px; color: #94a3b8; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .kt-table td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); vertical-align: middle; }
+</style>
+
+<div class="kt-wrap">
+  <div class="kt-header">
+    <div>
+      <div class="kt-kicker">Compte · Progression &amp; Bonus Permanents</div>
+      <h1 class="kt-title">👑 Statut VIP {{ bilan.niveau_vip }} &amp; Boutique Gemmes</h1>
+      <p class="kt-sub">
+        Série de connexion : <strong>{{ bilan.jours_consecutifs }} jours</strong> (+{{ bilan.xp_par_jour }} XP VIP/j) ·
+        Réserve Gemmes : <strong>💎 {{ gemmes_dispo|intcomma }}</strong>
+      </p>
+    </div>
+    <div class="kt-actions">
+      <a href="{% url 'progression:gerer_piliers' %}" class="kt-btn">⬅ Mon Compte</a>
+      <a href="{% url 'accounts:inventaire' %}" class="kt-btn kt-btn-gold">🎒 Mon Sac</a>
+    </div>
+  </div>
+
+  <div class="kt-card kt-card-gold">
+    <div class="kt-card-head">
+      <div>
+        <h2 class="kt-card-title" style="color:#fbbf24;">
+          {% if bilan.niveau_vip < 12 %}
+            Progression vers VIP {{ bilan.niveau_vip|add:1 }} ({{ bilan.pct_exact }}%)
+          {% else %}
+            Niveau Maximum VIP 12 Atteint 🏆
+          {% endif %}
+        </h2>
+        <div style="font-size:0.84rem; color:#cbd5e1; margin-top:4px;">{{ bilan.conseil_gemmes }}</div>
+      </div>
+      {% if bilan.niveau_vip < 12 %}
+      <span class="kt-badge kt-badge-gold">
+        ⏳ {{ bilan.jours_gratuits }} j. gratuits · ou 💎 {{ bilan.cout_gemmes_direct|intcomma }}
+      </span>
+      {% endif %}
+    </div>
+
+    {% if bilan.niveau_vip < 12 %}
+    <div style="margin-bottom:18px;">
+      <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:#cbd5e1; margin-bottom:6px;">
+        <span>XP actuelle : <strong>{{ bilan.xp_actuelle|intcomma }} / {{ bilan.xp_requise|intcomma }}</strong></span>
+        <span>Reste : <strong>{{ bilan.xp_manquante|intcomma }} XP</strong></span>
+      </div>
+      <div class="kt-bar-bg">
+        <div class="kt-bar-fill" style="width: {{ bilan.pct_barre }}%;"></div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="kt-grid-3">
+      <div class="kt-box">
+        <div style="font-weight:700; color:#38bdf8; margin-bottom:6px;">📅 Connexion Quotidienne (+{{ bilan.xp_par_jour }} XP)</div>
+        <div style="font-size:0.83rem; color:#94a3b8; margin-bottom:10px;">
+          Série active de {{ bilan.jours_consecutifs }} jours consécutifs (plafond 500 XP/j dès 30 jours).
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reclamer_connexion">
+          {% if bilan.connexion_reclamee_auj %}
+          <button type="button" class="kt-btn kt-btn-disabled" disabled>✅ Connexion validée aujourd'hui</button>
+          {% else %}
+          <button type="submit" class="kt-btn kt-btn-green">⚡ Valider ma connexion (+{{ bilan.xp_par_jour }} XP)</button>
+          {% endif %}
+        </form>
+      </div>
+
+      <div class="kt-box kt-box-gold">
+        <div style="font-weight:700; color:#fbbf24; margin-bottom:6px;">🎁 Coffre Quotidien VIP {{ bilan.niveau_vip }}</div>
+        <ul style="margin:0 0 10px 18px; padding:0; font-size:0.83rem; color:#cbd5e1;">
+          {% for lot in bilan.palier_actuel.coffre_quotidien %}
+          <li><strong>+{{ lot.qte }}</strong> {{ lot.item }}</li>
+          {% endfor %}
+        </ul>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="reclamer_coffre">
+          {% if bilan.coffre_reclame_auj %}
+          <button type="button" class="kt-btn kt-btn-disabled" disabled>✅ Coffre déjà crédité au sac</button>
+          {% else %}
+          <button type="submit" class="kt-btn kt-btn-gold">🎁 Réclamer &amp; Créditer au Sac</button>
+          {% endif %}
+        </form>
+      </div>
+
+      <div class="kt-box">
+        <div style="font-weight:700; color:#a78bfa; margin-bottom:6px;">💎 Acheter de l'XP VIP (2 💎 = 1 XP)</div>
+        <div style="font-size:0.82rem; color:#94a3b8; margin-bottom:10px;">
+          Paliers jeu : 10 XP (20 💎) · 100 XP (200 💎) · 1k XP (2k 💎) · 10k XP (20k 💎).
+        </div>
+        <form method="post" style="display:flex; gap:8px;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="convertir_gemmes">
+          <input type="number" name="xp_a_acheter" value="{{ bilan.xp_manquante|default:1000 }}" min="10" step="10" class="kt-input" placeholder="XP VIP à acheter">
+          <button type="submit" class="kt-btn kt-btn-gold" style="white-space:nowrap;">💎 Acheter XP</button>
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="kt-grid-2">
+    <div class="kt-card">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_vip">
+        <div class="kt-card-head">
+          <h2 class="kt-card-title">⚙️ Calibrer mon Niveau VIP</h2>
+          <button type="submit" class="kt-btn kt-btn-gold">💾 Sauver</button>
+        </div>
+
+        <div class="kt-grid-3" style="margin-bottom:16px;">
+          <div>
+            <label class="kt-label">Niveau VIP Actuel</label>
+            <select name="niveau_vip" class="kt-select">
+              {% for p in bilan.tous_paliers %}
+              <option value="{{ p.niveau }}" {% if p.niveau == bilan.niveau_vip %}selected{% endif %}>VIP {{ p.niveau }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="kt-label">XP VIP Actuelle (barre)</label>
+            <input type="number" name="xp_vip_actuelle" value="{{ bilan.xp_actuelle }}" min="0" class="kt-input">
+          </div>
+          <div>
+            <label class="kt-label">Jours Consécutifs</label>
+            <input type="number" name="jours_consecutifs" value="{{ bilan.jours_consecutifs }}" min="1" class="kt-input">
+          </div>
+        </div>
+
+        <h3 style="font-size:0.95rem; font-weight:700; color:#fbbf24; margin:0 0 10px;">✨ Bonus Passifs Actifs (VIP {{ bilan.niveau_vip }})</h3>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <span class="kt-badge">🏗 Construction : <strong>+{{ bilan.palier_actuel.construction_pct|floatformat:0 }}%</strong></span>
+          <span class="kt-badge">🌾 Production : <strong>+{{ bilan.palier_actuel.production_pct|floatformat:0 }}%</strong></span>
+          <span class="kt-badge">📦 Entrepôt : <strong>{{ bilan.palier_actuel.entrepot }}</strong></span>
+          <span class="kt-badge">🚩 Files Marche : <strong>+{{ bilan.palier_actuel.files_marche }}</strong></span>
+          <span class="kt-badge">📋 Formations : <strong>+{{ bilan.palier_actuel.formations }}</strong></span>
+          {% for st_nom, st_val in bilan.palier_actuel.combat_stats.items %}
+          <span class="kt-badge kt-badge-gold">⚔️ {{ st_nom }} : <strong>+{{ st_val|floatformat:0 }}%</strong></span>
+          {% endfor %}
+        </div>
+      </form>
+    </div>
+
+    <div class="kt-card">
+      <div class="kt-card-head">
+        <h2 class="kt-card-title">🛒 Boutique VIP Hebdomadaire (Gemmes)</h2>
+        <span class="kt-badge">Reset Lundi 00:00 UTC</span>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:10px; max-height:420px; overflow-y:auto; padding-right:4px;">
+        {% for art in bilan.articles_boutique %}
+        <div class="kt-box {% if not art.debloque %}kt-btn-disabled{% endif %}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="color:#fff; font-size:0.9rem;">
+              <span class="kt-badge kt-badge-gold" style="margin-right:6px;">Tier {{ art.priorite }}</span>
+              {{ art.label }}
+            </strong>
+            <span style="font-weight:700; color:#38bdf8; font-size:0.85rem;">💎 {{ art.prix_gemmes|intcomma }}/u</span>
+          </div>
+          <div style="font-size:0.78rem; color:#cbd5e1; margin:6px 0;">{{ art.verdict }}</div>
+          {% if art.debloque %}
+            {% if art.achetables > 0 %}
+            <form method="post" style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="acheter_boutique">
+              <input type="hidden" name="item_nom" value="{{ art.item }}">
+              <input type="number" name="quantite" value="1" min="1" max="{{ art.limite_hebdo }}" class="kt-input" style="width:68px; padding:5px;">
+              <button type="submit" class="kt-btn kt-btn-green" style="padding:5px 10px; font-size:0.8rem;">🛒 Acheter (max {{ art.limite_hebdo }}/sem)</button>
+            </form>
+            {% else %}
+            <div style="font-size:0.76rem; color:#f87171;">⏳ Gemmes insuffisantes ({{ art.prix_gemmes|intcomma }} 💎 requis)</div>
+            {% endif %}
+          {% else %}
+          <div style="font-size:0.76rem; color:#fbbf24;">🔒 Atteindre <strong>VIP {{ art.vip_req }}</strong> pour débloquer</div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="kt-card">
+    <div class="kt-card-head">
+      <h2 class="kt-card-title">📊 Tableau Récapitulatif VIP 1 à VIP 12</h2>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="kt-table">
+        <thead>
+          <tr>
+            <th>Palier</th>
+            <th>Const.</th>
+            <th>Prod.</th>
+            <th>Marches</th>
+            <th>Formations</th>
+            <th>Bonus Combat</th>
+            <th>Coffre Quotidien Gratuit</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in bilan.tous_paliers %}
+          <tr {% if p.niveau == bilan.niveau_vip %}style="background:rgba(245,158,11,0.12);"{% endif %}>
+            <td>
+              <strong style="color:#fff;">VIP {{ p.niveau }}</strong>
+              {% if p.niveau == bilan.niveau_vip %}
+              <span class="kt-badge kt-badge-gold" style="margin-left:4px;">Actuel</span>
+              {% endif %}
+            </td>
+            <td>+{{ p.construction_pct|floatformat:0 }}%</td>
+            <td>+{{ p.production_pct|floatformat:0 }}%</td>
+            <td>+{{ p.files_marche }}</td>
+            <td>+{{ p.formations }}</td>
+            <td>
+              {% for k, v in p.combat_stats.items %}
+                {{ k }} +{{ v|floatformat:0 }}%{% if not forloop.last %}, {% endif %}
+              {% empty %}
+                —
+              {% endfor %}
+            </td>
+            <td>
+              {% for lot in p.coffre_quotidien %}
+                {{ lot.qte }}× {{ lot.item }}{% if not forloop.last %} · {% endif %}
+              {% endfor %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

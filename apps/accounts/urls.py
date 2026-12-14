@@ -12,6 +12,7 @@ urlpatterns = [
     path("wizard/<str:mode>/<slug:etape>/", views.wizard_suivi, name="wizard_suivi"),
     path("onboarding/", views.wizard_suivi, {"mode": "onboarding"}, name="onboarding"),
     path("maj-hebdo/", views.wizard_suivi, {"mode": "maj-hebdo"}, name="maj_hebdo"),
+    path("vip/", views.vip_academy, name="vip"),
     path(
         "inventaire/save/",
         views.sauvegarder_inventaire_et_profil,
