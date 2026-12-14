@@ -30,7 +30,6 @@ urlpatterns = [
         "importer-piliers-ocr/", views.importer_piliers_ocr, name="importer_piliers_ocr"
     ),
     path("piliers/", views.gerer_piliers, name="gerer_piliers"),
-    path("piliers/<slug:pilier_slug>/", views.detail_pilier, name="detail_pilier"),
     path("masters/", views.masters_academy, name="masters_academy"),
     path("heros/", views.heros_academy, name="heros_academy"),
     path("troupes/", views.troupes_academy, name="troupes_academy"),

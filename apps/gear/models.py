@@ -68,13 +68,14 @@ def init_gear_joueur(sender, instance, created, **kwargs):
     if not created:
         return
     pieces_liste = [
-        ("Casque", "Infanterie"),
-        ("Plastron", "Infanterie"),
-        ("Anneau", "Cavalerie"),
-        ("Amulette", "Cavalerie"),
-        ("Bottes", "Archers"),
-        ("Gants", "Archers"),
+        ("Casque", "Cavalerie"),
+        ("Médaillon", "Cavalerie"),
+        ("Manteau", "Infanterie"),
+        ("Pantalon", "Infanterie"),
+        ("Anneau", "Archers"),
+        ("Sceptre", "Archers"),
     ]
+
     PieceGovGear.objects.bulk_create(
         [PieceGovGear(joueur=instance, piece=pc, classe=cl) for pc, cl in pieces_liste]
     )

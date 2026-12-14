@@ -4,7 +4,9 @@ from . import views
 app_name = "gear"
 
 urlpatterns = [
-    path("", views.dashboard_gear, name="dashboard"),
+    path("hero/", views.hero_gear_academy, name="hero_gear"),
+    path("governor/", views.gov_gear_academy, name="gov_gear"),
+    path("charmes/", views.charmes_academy, name="charmes"),
     path(
         "gov-gear/sauvegarder/",
         views.sauvegarder_gov_gear_et_quotas,

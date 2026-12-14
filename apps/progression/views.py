@@ -417,6 +417,25 @@ def dashboard_progression(request):
     valeurs_piliers = dernier_releve.as_dict() if dernier_releve else {}
     seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
     piliers_cards = evaluer_9_piliers(bilan, seuils_db)
+    from django.urls import reverse
+
+    urls_directes_piliers = {
+        "building_power": reverse("progression:batiments_academy"),
+        "tech_power": reverse("progression:recherches_academy"),
+        "troop_power": reverse("progression:troupes_academy"),
+        "hero_power": reverse("progression:heros_academy"),
+        "hero_gear_power": reverse("gear:hero_gear"),
+        "governor_gear": reverse("gear:gov_gear"),
+        "governor_charm": reverse("gear:charmes"),
+        "pet_power": reverse("progression:pets_academy"),
+        "master_power": reverse("progression:masters_academy"),
+    }
+    for card in piliers_cards:
+        slug_c = card.get("slug") or card.get("cle") or ""
+        card["url_directe"] = urls_directes_piliers.get(
+            slug_c, reverse("progression:gerer_piliers")
+        )
+
     analyse_piliers = analyser_piliers_synergie(valeurs_piliers, seuils_db)
 
     inv_dict = {
@@ -942,6 +961,25 @@ def gerer_piliers(request):
     valeurs_j = dernier.as_dict() if dernier else {}
     seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
     piliers_cards = evaluer_9_piliers(bilan, seuils_db)
+    from django.urls import reverse
+
+    urls_directes_piliers = {
+        "building_power": reverse("progression:batiments_academy"),
+        "tech_power": reverse("progression:recherches_academy"),
+        "troop_power": reverse("progression:troupes_academy"),
+        "hero_power": reverse("progression:heros_academy"),
+        "hero_gear_power": reverse("gear:hero_gear"),
+        "governor_gear": reverse("gear:gov_gear"),
+        "governor_charm": reverse("gear:charmes"),
+        "pet_power": reverse("progression:pets_academy"),
+        "master_power": reverse("progression:masters_academy"),
+    }
+    for card in piliers_cards:
+        slug_c = card.get("slug") or card.get("cle") or ""
+        card["url_directe"] = urls_directes_piliers.get(
+            slug_c, reverse("progression:gerer_piliers")
+        )
+
     analyse = analyser_piliers_synergie(valeurs_j, seuils_db)
 
     cfg_tech, _ = OrientationRechercheJoueur.objects.get_or_create(joueur=request.user)
@@ -982,84 +1020,6 @@ def gerer_piliers(request):
             "analyse": analyse,
         },
     )
-
-
-
-@login_required
-def detail_pilier(request, pilier_slug: str):
-    """Affiche la fiche stratégique détaillée et les objectifs pour atteindre le Rang S sur un pilier."""
-    meta = DETAILS_OBJECTIFS_PILIERS.get(pilier_slug)
-    if not meta:
-        raise Http404("Pilier de puissance inconnu.")
-
-    dernier = RelevePuissanceJoueur.objects.filter(joueur=request.user).first()
-    valeurs_j = dernier.as_dict() if dernier else {}
-    seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
-
-    val_actuelle = int(valeurs_j.get(pilier_slug, 0))
-    if val_actuelle == 0:
-        bilan_calc = _calculer_puissance_detaillee(request.user)
-        correspondance_calc = {
-            "building_power": bilan_calc["batiments"],
-            "troop_power": bilan_calc["troupes"],
-            "hero_power": bilan_calc["heros"],
-            "hero_gear_power": bilan_calc["hero_gear"],
-            "governor_gear": bilan_calc["gov_gear"],
-            "governor_charm": bilan_calc["gov_charms"],
-            "tech_power": bilan_calc["tech"],
-            "pet_power": bilan_calc["pets"],
-            "master_power": bilan_calc["experts"],
-        }
-        val_actuelle = int(correspondance_calc.get(pilier_slug, 0))
-
-    seuil_s = int(seuils_db.get(pilier_slug, 0))
-    seuil_ss = int(seuil_s * 1.25) if seuil_s > 0 else 0
-
-    ecart_s = max(0, seuil_s - val_actuelle) if seuil_s > 0 else 0
-    ecart_ss = max(0, seuil_ss - val_actuelle) if seuil_ss > 0 else 0
-    pct_s = round((val_actuelle / seuil_s) * 100, 1) if seuil_s > 0 else 0.0
-    pct_barre = min(100, int(pct_s))
-
-    if seuil_s == 0:
-        rang_estime = "Non calibré"
-    elif val_actuelle >= seuil_ss:
-        rang_estime = "SS"
-    elif val_actuelle >= seuil_s:
-        rang_estime = "S"
-    elif pct_s >= 75:
-        rang_estime = "A"
-    elif pct_s >= 50:
-        rang_estime = "B"
-    else:
-        rang_estime = "C"
-
-    inv_map = {it.item: it.stock_actuel for it in request.user.inventaire_items.all()}
-    diagnostic = generer_diagnostic_pilier_complet(
-        pilier_slug=pilier_slug,
-        user=request.user,
-        inv_map=inv_map,
-        base_dir=str(settings.BASE_DIR),
-    )
-
-    return render(
-        request,
-        "progression/detail_pilier.html",
-        {
-            "slug": pilier_slug,
-            "meta": meta,
-            "val_actuelle": val_actuelle,
-            "seuil_s": seuil_s,
-            "seuil_ss": seuil_ss,
-            "ecart_s": ecart_s,
-            "ecart_ss": ecart_ss,
-            "pct_s": pct_s,
-            "pct_barre": pct_barre,
-            "rang_estime": rang_estime,
-            "est_rang_s": seuil_s > 0 and val_actuelle >= seuil_s,
-            "diagnostic": diagnostic,
-        },
-    )
-
 
 @login_required
 def masters_academy(request):

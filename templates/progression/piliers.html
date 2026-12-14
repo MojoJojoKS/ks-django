@@ -65,7 +65,7 @@
             <div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     {% for card in piliers_cards %}
-                    <a href="{% url 'progression:detail_pilier' card.cle %}" class="block group">
+                    <a href="{{ card.url_directe }}" class="block group">
                         <div class="card-surface rounded-2xl p-4 space-y-2 transition border {% if card.est_rang_s %}border-emerald-500/30{% else %}border-slate-800 group-hover:border-amber-400{% endif %}">
                             <div class="flex items-center justify-between">
                                 <span class="text-base">{{ card.icone }}</span>
