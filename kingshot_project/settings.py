@@ -56,6 +56,7 @@ TEMPLATES = [
                 "apps.events.context_processors.evenements_actifs_context",
                 "core.context_processors.alertes_joueur",
                 "apps.alliance.context_processors.notification_maj_kingtrack",
+                "apps.alliance.context_processors.config_serveur_context",
             ],
         },
     },
