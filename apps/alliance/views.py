@@ -216,6 +216,29 @@ PRESETS_DEFAUT_R4 = (
     ),
 )
 
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from .models import MiseAJourKingTrack
+
+@login_required
+def liste_mises_a_jour(request):
+    maintenant = timezone.now()
+    mises_a_jour = MiseAJourKingTrack.objects.filter(
+        active=True,
+        date_ouverture_planif__lte=maintenant,
+    ).order_by("-date_deploiement")
+    return render(
+        request,
+        "alliance/mises_a_jour.html",
+        {"mises_a_jour": mises_a_jour, "maintenant": maintenant},
+    )
+
+@login_required
+@require_POST
+def marquer_maj_lue(request, maj_id):
+    request.session["maj_kt_lue_id"] = maj_id
+    return redirect(request.META.get("HTTP_REFERER") or "/")
+
 
 def obtenir_presets_evenements() -> tuple[list[PresetEvenementAlliance], dict]:
     """Charge les modèles rapides depuis la base et initialise ceux par défaut au premier lancement."""

@@ -192,6 +192,12 @@
 
       <!-- NAVIGATION JOUEUR DESKTOP (4 ENTRÉES CLAIRES) -->
       <nav class="kt-nav-desktop">
+        <a href="{% url 'alliance:mises_a_jour' %}" class="nav-link" style="position:relative;">
+          🚀 Nouveautés
+          {% if maj_kingtrack and request.session.maj_kt_lue_id != maj_kingtrack.id %}
+          <span style="display:inline-block; width:8px; height:8px; background:#f59e0b; border-radius:50%; margin-left:4px;"></span>
+          {% endif %}
+        </a>
         <a href="/" class="kt-nav-pill {% if request.path == '/' or request.path == '/routine/' %}active{% endif %}">
           ⚡ Aujourd'hui
         </a>
@@ -293,6 +299,33 @@
     </div>
   {% endif %}
 {% endif %}
+{% if maj_kingtrack and request.session.maj_kt_lue_id != maj_kingtrack.id %}
+<div style="background:linear-gradient(90deg, rgba(245,158,11,0.16), rgba(16,185,129,0.16)); border-bottom:1px solid rgba(245,158,11,0.45); padding:10px 16px; color:#f8fafc;">
+  <div style="max-width:1280px; margin:0 auto; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; font-size:0.88rem;">
+    <div>
+      {% if maj_kingtrack_a_venir %}
+        <strong style="color:#fbbf24;">🛠️ Mise à jour KingTrack planifiée : {{ maj_kingtrack.titre }}</strong>
+        <span style="color:#cbd5e1; margin-left:8px;">
+          Déploiement prévu le <strong>{{ maj_kingtrack.date_deploiement|date:"d/m/Y à H:i" }}</strong>
+        </span>
+      {% else %}
+        <strong style="color:#34d399;">✨ Nouvelle version KingTrack disponible : {{ maj_kingtrack.titre }}</strong>
+        <span style="color:#cbd5e1; margin-left:8px;">{{ maj_kingtrack.resume|truncatechars:110 }}</span>
+      {% endif %}
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <a href="{% url 'alliance:mises_a_jour' %}" style="background:#f59e0b; color:#090d16; padding:5px 12px; border-radius:6px; font-weight:700; text-decoration:none; font-size:0.82rem;">
+        📋 Notes de version
+      </a>
+      <form method="post" action="{% url 'alliance:marquer_maj_lue' maj_kingtrack.id %}" style="margin:0;">
+        {% csrf_token %}
+        <button type="submit" style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:#cbd5e1; padding:4px 9px; border-radius:6px; cursor:pointer; font-size:0.8rem;" title="Fermer">✕</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
     {% block content %}{% endblock %}
   </main>
 

@@ -5,6 +5,8 @@ app_name = "alliance"
 
 urlpatterns = [
     path("", views.dashboard_alliance, name="dashboard"),
+    path("nouveautes/", views.liste_mises_a_jour, name="mises_a_jour"),
+    path("nouveautes/<int:maj_id>/lue/", views.marquer_maj_lue, name="marquer_maj_lue"),
     path("commandement/", views.commandement_r4_r5, name="commandement_r4"),
     path(
         "commandement/deployer/<int:modele_id>/",

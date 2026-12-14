@@ -302,3 +302,28 @@ class PlanBearTrap(models.Model):
 
     def __str__(self):
         return f"{self.nom} ({self.largeur_grille}x{self.hauteur_grille})"
+
+class MiseAJourKingTrack(models.Model):
+    titre = models.CharField(
+        max_length=150,
+        help_text="Ex: KingTrack v2.4 — Système VIP, Drill Camp & Multi-Tiers",
+    )
+    version = models.CharField(max_length=30, blank=True, default="", help_text="Ex: v2.4")
+    date_ouverture_planif = models.DateTimeField(
+        help_text="Date/heure à partir de laquelle la notification s'affiche aux utilisateurs"
+    )
+    date_deploiement = models.DateTimeField(
+        help_text="Date/heure prévue de la mise en ligne sur KingTrack"
+    )
+    resume = models.TextField(help_text="Résumé court affiché dans la bannière de notification")
+    nouveautes = models.TextField(help_text="Liste des nouvelles fonctionnalités / améliorations")
+    correctifs = models.TextField(blank=True, default="", help_text="Bugs corrigés (optionnel)")
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["-date_deploiement"]
+        verbose_name = "Mise à jour KingTrack"
+        verbose_name_plural = "Mises à jour KingTrack"
+
+    def __str__(self):
+        return f"{self.titre} ({self.date_deploiement:%d/%m/%Y %H:%M})"
