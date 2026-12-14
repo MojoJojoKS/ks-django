@@ -423,6 +423,11 @@
         <!-- PIED DE CARTE : PROCHAIN OBJECTIF & COÛT -->
         <div style="padding-top: 0.55rem; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.84rem;">
           <strong>{{ b.prochain_objectif }}</strong>
+          {% if b.bloque_par_tc %}
+            <div style="font-size:0.78rem; color:#f87171; font-weight:700; margin-top:4px;">
+              🔒 Requis : Centre-Ville Truegold Lv. {{ b.tg|add:1 }}
+            </div>
+          {% endif %}
           {% if b.cout_prochain_tg > 0 %}
             <div style="margin-top: 2px; font-size: 0.78rem; color: #fbbf24;">
               Coût sous-palier : {{ b.cout_prochain_tg|intcomma }} TG{% if b.cout_prochain_ttg > 0 %} + {{ b.cout_prochain_ttg }} TTG{% endif %}

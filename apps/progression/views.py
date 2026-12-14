@@ -2211,6 +2211,25 @@ def batiments_academy(request):
             messages.success(request, "✅ Paramètres de chantier (2e file & vitesse) enregistrés !")
             return redirect(request.get_full_path())
 
+        elif action == "crediter_crucible":
+            tirages_faits = max(1, min(10, int(request.POST.get("tirages_faits") or 5)))
+            tg_gagnes = max(0, int(request.POST.get("tg_gagnes") or 0))
+            if tg_gagnes > 0:
+                inv_tg, _ = InventaireItem.objects.get_or_create(
+                    joueur=request.user,
+                    item="Truegold (Or Pur)",
+                    defaults={"categorie": "Bâtiments & Truegold", "stock_actuel": 0},
+                )
+                inv_tg.stock_actuel += tg_gagnes
+                inv_tg.save(update_fields=["stock_actuel"])
+            request.session[f"crucible_faits_{timezone.localdate().isoformat()}"] = tirages_faits
+            messages.success(
+                request,
+                f"🔥 Truegold Crucible crédité : +{tg_gagnes} Truegold ajoutés à votre inventaire !",
+            )
+            return redirect(request.get_full_path())
+
+
 
 
     config_srv = ConfigurationServeur.objects.first()
@@ -2247,7 +2266,9 @@ def batiments_academy(request):
     info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
     jours_avant_kvk_j1 = max(0, info_kvk["jours"] - 3)
 
-    deux_files_construction = request.GET.get("files2", "0") == "1"
+    crucible_faits_auj = int(
+        request.session.get(f"crucible_faits_{timezone.localdate().isoformat()}", 0)
+    )
 
     bilan = construire_tableau_bord_batiments(
         batiments_qs=request.user.batiments.all(),
@@ -2258,8 +2279,9 @@ def batiments_academy(request):
         olander_oration_lvl=olander_lvl,
         jours_avant_kvk=jours_avant_kvk_j1,
         deux_files_construction=deux_files_construction,
-        
+        crucible_faits_auj=crucible_faits_auj,
     )
+
 
     return render(
         request,

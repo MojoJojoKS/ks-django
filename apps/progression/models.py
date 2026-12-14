@@ -65,7 +65,6 @@ class HeroJoueur(models.Model):
     score_back = models.PositiveIntegerField(default=50)
     score_conquete = models.PositiveIntegerField(default=50)
     score_rallye = models.PositiveIntegerField(default=50)
-    equipement_exclusif = models.PositiveIntegerField(default=0)
     eclats_specifiques = models.PositiveIntegerField(
         default=0,
         help_text="Éclats nominatifs propres à ce héros (complétés par les éclats génériques de sa rareté).",

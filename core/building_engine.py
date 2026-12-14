@@ -550,6 +550,8 @@ def construire_tableau_bord_batiments(
     olander_oration_lvl: int = 0,
     jours_avant_kvk: int = 14,
     deux_files_construction: bool = False,
+    crucible_faits_auj: int = 0,
+    crucible_max_jour: int = 5,
 ) -> dict:
 
     db_map = {str(b.nom).strip(): b for b in batiments_qs}
@@ -767,7 +769,7 @@ def construire_tableau_bord_batiments(
     ordre_tg_noms = [
         "Centre-Ville (Town Center)",
         "Camp d'Infanterie",
-        "Camp d'Archers" if "Joiner" not in profil_jeu else "Camp d'Archers",
+        "Camp d'Archers",
         "Camp de Cavalerie",
         "Ambassade",
         "Centre de Commandement",
@@ -789,25 +791,37 @@ def construire_tableau_bord_batiments(
         progressed = False
         tc_t = sim_tg.get("Centre-Ville (Town Center)", 0)
 
-        # Détermine quels bâtiments doivent passer au palier TG suivant
+        # 1. Détermine quel bâtiment doit avancer d'un sous-palier en respectant la règle :
+        #    Un bâtiment secondaire ne peut jamais dépasser le niveau Truegold du Centre-Ville (cur_tg < tc_t).
         cibles_tour = []
+
+        # a) D'abord, si le TC est au niveau tc_t, vérifie si les bâtiments prioritaires (< tc_t) doivent rattraper tc_t
         if tc_t >= 1:
+            # Prérequis du TC suivant (Ambassade + 1 Camp au niveau tc_t) en priorité
             if sim_tg.get("Ambassade", 0) < tc_t:
                 cibles_tour.append("Ambassade")
             camps_tg = ["Camp d'Infanterie", "Camp d'Archers", "Camp de Cavalerie", "Centre de Commandement"]
-            if max((sim_tg.get(c, 0) for c in camps_tg), default=0) < tc_t:
-                c_prio = next((c for c in ordre_tg_noms if c in camps_tg and sim_tg.get(c, 0) < tc_t), None)
-                if c_prio:
-                    cibles_tour.append(c_prio)
+            c_prio = next((c for c in ordre_tg_noms if c in camps_tg and sim_tg.get(c, 0) < tc_t), None)
+            if c_prio:
+                cibles_tour.append(c_prio)
 
+        # b) Si tous les prérequis du TC sont à tc_t (ou si TC est TG 0), le Centre-Ville monte vers tc_t + 1
+        if not cibles_tour and tc_t < 8:
+            cibles_tour.append("Centre-Ville (Town Center)")
+
+        # c) Une fois le TC au max (TG 8), complète les bâtiments restants (< tc_t)
         if not cibles_tour:
-            cibles_tour = [n for n in ordre_tg_noms if sim_tg.get(n, 0) < 8]
+            cibles_tour = [
+                n for n in ordre_tg_noms
+                if sim_tg.get(n, 0) < min(8, tc_t)
+            ]
 
         for nom_b in cibles_tour:
             if len(roadmap) >= 18:
                 break
             cur_tg = sim_tg.get(nom_b, 0)
-            if cur_tg >= 8 or nom_b not in COUTS_TRUEGOLD_TG:
+            plafond_b = 8 if nom_b == "Centre-Ville (Town Center)" else tc_t
+            if cur_tg >= plafond_b or nom_b not in COUTS_TRUEGOLD_TG:
                 continue
 
             cur_sub = sim_sub.get(nom_b, 0)
@@ -824,9 +838,10 @@ def construire_tableau_bord_batiments(
                 sim_niv.get(nom_b, 1) >= 30
                 and cur_tg == int(db_map[nom_b].niveau_truegold or 0)
                 and cur_sub == int(getattr(db_map[nom_b], "sous_palier_tg", 0) or 0)
+                and (nom_b == "Centre-Ville (Town Center)" or cur_tg < tc_tg)
             )
-            finançable = (tg_virtuel_restant >= c_sp_tg) and (ttg_virtuel_restant >= c_sp_ttg)
-            if finançable:
+            financable = (tg_virtuel_restant >= c_sp_tg) and (ttg_virtuel_restant >= c_sp_ttg)
+            if financable:
                 tg_virtuel_restant -= c_sp_tg
                 ttg_virtuel_restant -= c_sp_ttg
 
@@ -847,14 +862,13 @@ def construire_tableau_bord_batiments(
                     "duree_txt": duree_str,
                     "pts_kvk": pts_sp,
                     "statut": "✅ Finançable (Garder KvK J1)"
-                    if finançable
+                    if financable
                     else f"⏳ Manque {max(0, c_sp_tg - dispo_tg):,} TG",
-                    "faisable": finançable,
+                    "faisable": financable,
                     "est_etape_immediate": est_imm,
                 }
             )
 
-            # Avance l'état virtuel d'un sous-palier
             if cur_sub < 4:
                 sim_sub[nom_b] = cur_sub + 1
             else:
@@ -864,6 +878,7 @@ def construire_tableau_bord_batiments(
 
         if not progressed:
             break
+
 # Juste avant le calcul des budgets cumulés sur roadmap :
     for idx, step in enumerate(roadmap):
         if deux_files_construction:
@@ -903,8 +918,13 @@ def construire_tableau_bord_batiments(
         fiche["tier_guide"] = tier_guide
         fiche["conseil_guide"] = conseil_guide
         fiche["est_bloqueur_tc"] = (nom_b in noms_bloqueurs_pre30) or (nom_b in bloqueurs_tg)
+        fiche["bloque_par_tc"] = (
+            fiche["est_phase_tg"]
+            and nom_b != "Centre-Ville (Town Center)"
+            and fiche["tg"] >= tc_tg
+        )
 
-        simu_kvk_j1 = simuler_budget_kvk_j1_batiments(
+    simu_kvk_j1 = simuler_budget_kvk_j1_batiments(
         roadmap=roadmap,
         stocks=stocks,
         olander_oration_lvl=olander_oration_lvl,
@@ -918,16 +938,26 @@ def construire_tableau_bord_batiments(
         deux_files_construction=deux_files_construction,
     )
 
+    crucible = simuler_truegold_crucible(
+        raffinages_faits_auj=crucible_faits_auj,
+        max_raffinages_jour=crucible_max_jour,
+        jours_avant_kvk_j1=jours_avant_kvk,
+        olander_oration_lvl=olander_oration_lvl,
+    )
+
     return {
         "fiches": fiches,
         "tc_niv": tc_niv,
         "tc_tg": tc_tg,
         "roadmap": roadmap,
         "plan_pre30": plan_pre30,
-        "total_pts_kvk_roadmap": sum(s.get("pts_kvk", 0) for s in roadmap if s.get("budget_tg_ok")),
+        "total_pts_kvk_roadmap": sum(s.get("pts_kvk", 0) for s in roadmap if s.get("faisable")),
         "simu_kvk_j1": simu_kvk_j1,
         "plan_hors_kvk": plan_hors_kvk,
+        "crucible": crucible,
     }
+
+
 
 COUTS_PROGRESSIFS_CRUCIBLE = (5_000, 10_000, 20_000, 30_000, 40_000)
 PROBAS_CRUCIBLE = (
