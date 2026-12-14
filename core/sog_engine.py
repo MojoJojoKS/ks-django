@@ -540,7 +540,7 @@ def simuler_plan_sog_7_jours(
         "total_coffres_debloques": 0,
     }
 
-        for j_meta in JOURS_SOG_7:
+    for j_meta in JOURS_SOG_7:
         num_j = j_meta["jour"]
         paliers_meta = j_meta["paliers"]
         c_max = paliers_meta[-1]["seuil"]
