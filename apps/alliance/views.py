@@ -757,6 +757,7 @@ def commandement_r4_r5(request):
         ("buccaneer-bounty", "🏴‍☠️ Buccaneer Bounty", 7, "/events/buccaneer/", 11),
         ("waypost-sojourner", "🧭 Waypost Sojourner", 5, "/events/waypost/", 12),
         ("governor-duel", "⚔️ Governor Duel (3v3)", 6, "/events/governor-duel/", 13),
+        ("treasure-raiders", "⛏️ Treasure Raiders", 5, "/events/treasure-raiders/", 14),
     ]
 
     for code, nom, duree, url_sim, ordre in presets_init:
@@ -800,6 +801,7 @@ def commandement_r4_r5(request):
         ("/events/mystic-divination/", "🔮 Simulateur Mystic Divination"),
         ("/events/synergies/", "🔀 Matrice Multi-Événements"),
         ("/alliance/bear-trap/", "🐻 Bear Trap & OCR"),
+        ("/events/treasure-raiders/", "⛏️ Simulateur Treasure Raiders (Étages & Pioches)"),
     ]
 
 

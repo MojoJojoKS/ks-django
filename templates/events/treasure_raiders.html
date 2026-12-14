@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Treasure Raiders — Simulateur Étages & Pioches — KingTrack{% endblock %}
+
+{% block content %}
+<div style="max-width:1240px; margin:0 auto; padding:20px 16px 40px;">
+
+  <!-- En-tête -->
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px; margin-bottom:20px;">
+    <div>
+      <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:#fbbf24; font-weight:700;">
+        Événement 5 Jours · Salles Common (12 cases) &amp; Supreme (18 cases)
+      </div>
+      <h1 style="font-size:1.6rem; font-weight:900; color:#fff; margin:4px 0;">⛏️ Simulateur Treasure Raiders</h1>
+      <p style="color:#94a3b8; font-size:0.9rem; margin:0;">
+        Comparez les pioches <strong>Garanties (pire cas)</strong> vs <strong>Moyenne Pondérée</strong> et optimisez vos paliers (Étage 15 / 25 / 50).
+      </p>
+    </div>
+    <a href="{% url 'events:dashboard' %}" style="padding:8px 14px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; font-size:0.84rem; border:1px solid rgba(255,255,255,0.12);">
+      ⬅ Retour Événements
+    </a>
+  </div>
+
+  <!-- Résumé KPI -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:20px;">
+    <div style="background:#111827; border:1px solid rgba(245,158,11,0.35); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8; font-weight:700;">⛏️ PIOCHES PROJETÉES</div>
+      <div style="font-size:1.5rem; font-weight:900; color:#fbbf24; margin-top:4px;">{{ sim.pioches_totales_projetees|intcomma }}</div>
+      <div style="font-size:0.76rem; color:#cbd5e1;">Sac : {{ sim.pioches_sac }} · Gratuit : +{{ sim.total_gratuit_restant }} · Packs : +{{ sim.total_pioches_packs }}</div>
+    </div>
+
+    <div style="background:#111827; border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8; font-weight:700;">🎯 OBJECTIF ÉTAGE {{ sim.etage_objectif }}</div>
+      <div style="font-size:1.35rem; font-weight:900; color:#38bdf8; margin-top:4px;">{{ sim.cout_objectif.pioches_moyennes }} moy. / {{ sim.cout_objectif.pioches_garanties }} max</div>
+      <div style="font-size:0.76rem; color:#cbd5e1;">{{ sim.cout_objectif.nb_common }} Common · {{ sim.cout_objectif.nb_supreme }} Supreme</div>
+    </div>
+
+    <div style="background:#111827; border:1px solid rgba(52,211,153,0.35); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8; font-weight:700;">🏆 ÉTAGE PROJETÉ</div>
+      <div style="font-size:1.35rem; font-weight:900; color:#34d399; margin-top:4px;">Étage {{ sim.etage_moyen }} (Moy.)</div>
+      <div style="font-size:0.76rem; color:#cbd5e1;">Pire cas garanti : <strong>Étage {{ sim.etage_garanti }}</strong></div>
+    </div>
+
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8; font-weight:700;">💳 BUDGET PACKS ESTIMÉ</div>
+      <div style="font-size:1.35rem; font-weight:900; color:#fff; margin-top:4px;">${{ sim.cout_usd_total }} total</div>
+      <div style="font-size:0.76rem; color:#94a3b8;">Soit ${{ sim.cout_usd_jour }}/jour (+{{ sim.pioches_packs_jour }} pioches/j)</div>
+    </div>
+  </div>
+
+  <!-- Formulaire Simulateur -->
+  <form method="post" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:16px; margin-bottom:22px;">
+    {% csrf_token %}
+
+    <!-- Bloc 1 : Progression & Sac -->
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px;">
+      <h2 style="font-size:1.05rem; font-weight:800; color:#fff; margin:0 0 12px 0;">1. Votre Progression &amp; Quêtes</h2>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <label style="font-size:0.8rem; color:#cbd5e1;">Pioches en sac :
+          <input type="number" name="pioches_sac" value="{{ sim.pioches_sac }}" min="0" style="width:100%; margin-top:4px; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </label>
+        <label style="font-size:0.8rem; color:#cbd5e1;">Jours restants :
+          <input type="number" name="jours_restants" value="{{ sim.jours_restants }}" min="0" max="7" style="width:100%; margin-top:4px; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </label>
+        <label style="font-size:0.8rem; color:#cbd5e1;">Étage actuel :
+          <input type="number" name="etage_actuel" value="{{ sim.etage_actuel }}" min="1" max="120" style="width:100%; margin-top:4px; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </label>
+        <label style="font-size:0.8rem; color:#cbd5e1;">Étage cible :
+          <input type="number" name="etage_objectif" value="{{ sim.etage_objectif }}" min="1" max="120" style="width:100%; margin-top:4px; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </label>
+      </div>
+
+      <div style="font-size:0.8rem; font-weight:700; color:#94a3b8; margin-bottom:6px;">Quêtes quotidiennes ({{ sim.pioches_quotidiennes_gratuites }} pioches/jour) :</div>
+      {% for q in quetes_ui %}
+      <label style="display:flex; justify-content:space-between; align-items:center; font-size:0.8rem; color:#e2e8f0; padding:4px 0; cursor:pointer;">
+        <span><input type="checkbox" name="quetes" value="{{ q.id }}" {% if q.coche %}checked{% endif %}> {{ q.label }}</span>
+        <strong style="color:#34d399;">+{{ q.pioches }} ⛏️</strong>
+      </label>
+      {% endfor %}
+
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="submit" name="action" value="simuler" style="flex:1; background:#3b82f6; color:#fff; border:none; border-radius:8px; padding:9px; font-weight:800; cursor:pointer;">Recalculer</button>
+        <button type="submit" name="action" value="save_pickaxes" style="background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); border-radius:8px; padding:9px 12px; font-weight:700; cursor:pointer;">💾 Sac</button>
+      </div>
+    </div>
+
+    <!-- Bloc 2 : Packs Quotidiens -->
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:18px;">
+      <h2 style="font-size:1.05rem; font-weight:800; color:#fff; margin:0 0 8px 0;">2. Combinaison de Packs / Jour</h2>
+      <p style="font-size:0.8rem; color:#94a3b8; margin:0 0 12px 0;">
+        Astuce vidéo : acheter <strong>5× $5 + 4 à 5× $10</strong> sur 5 jours ($65–$75) débloque l'<strong>Étage 25</strong> (2× Coffres Mythiques Héros).
+      </p>
+
+      {% for pk in packs_ui %}
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 10px; background:rgba(9,13,22,0.75); border-radius:8px; margin-bottom:8px;">
+        <div>
+          <div style="font-size:0.84rem; font-weight:700; color:#fff;">{{ pk.nom }}</div>
+          <div style="font-size:0.75rem; color:#fbbf24;">+{{ pk.pioches }} pioches · Max {{ pk.limite_jour }}/jour</div>
+        </div>
+        <input type="number" name="pack_{{ pk.id }}" value="{{ pk.qte }}" min="0" max="{{ pk.limite_jour }}"
+               style="width:65px; background:#111827; border:1px solid rgba(255,255,255,0.2); color:#fff; border-radius:6px; padding:6px; text-align:center; font-weight:700;">
+      </div>
+      {% endfor %}
+    </div>
+
+  </form>
+
+  <!-- Tableau des Paliers Supreme -->
+  <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
+    <h2 style="font-size:1.15rem; font-weight:800; color:#fff; margin:0 0 12px 0;">🏆 Tableau des Paliers &amp; Salles Supreme</h2>
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8; text-align:left;">
+            <th style="padding:8px;">Étage</th>
+            <th style="padding:8px;">Récompense Clé</th>
+            <th style="padding:8px; text-align:right;">Pioches Moyennes</th>
+            <th style="padding:8px; text-align:right;">Pioches Garanties (Max)</th>
+            <th style="padding:8px; text-align:right;">Statut</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in sim.paliers %}
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <td style="padding:9px 8px; font-weight:800; color:#fbbf24;">Étage {{ p.etage }}</td>
+            <td style="padding:9px 8px; color:#f8fafc;">{{ p.recompense }}</td>
+            <td style="padding:9px 8px; text-align:right; color:#38bdf8; font-weight:700;">{{ p.pioches_moyennes|intcomma }} ⛏️</td>
+            <td style="padding:9px 8px; text-align:right; color:#cbd5e1;">{{ p.pioches_garanties|intcomma }} ⛏️</td>
+            <td style="padding:9px 8px; text-align:right; font-weight:700;">
+              {% if p.deja_atteint %}
+                <span style="color:#94a3b8;">✓ Déjà passé</span>
+              {% elif p.garanti_ok %}
+                <span style="color:#34d399;">✅ 100% Garanti</span>
+              {% elif p.moyen_ok %}
+                <span style="color:#fbbf24;">🎲 Atteignable en moyenne</span>
+              {% else %}
+                <span style="color:#f87171;">Manque {{ p.manque_moyen }} moy.</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

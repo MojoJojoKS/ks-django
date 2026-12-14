@@ -45,4 +45,5 @@ urlpatterns = [
     path("brawl/", views.alliance_brawl_planner, name="alliance_brawl"),
     path("mystic-trial/", views.mystic_trial_hub, name="mystic_trial"),
     path("governor-duel/", views.governor_duel, name="governor_duel"),
+    path("treasure-raiders/", views.treasure_raiders_planner, name="treasure_raiders"),
 ]

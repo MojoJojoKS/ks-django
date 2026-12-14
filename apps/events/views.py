@@ -4599,3 +4599,69 @@ def governor_duel(request):
             "generations_choices": (3, 4, 5, 6, 7, 8),
         },
     )
+
+@login_required
+def treasure_raiders_planner(request):
+    """Simulateur Officiel Treasure Raiders (Étages 1–100, Pioches Garanties vs Moyenne & Packs)."""
+    from core.treasure_raiders_engine import (
+        PACKS_TREASURE_RAIDERS,
+        QUETES_QUOTIDIENNES_TREASURE,
+        simuler_treasure_raiders,
+    )
+
+    inv_map = {
+        it.item: int(it.stock_actuel)
+        for it in InventaireItem.objects.filter(joueur=request.user)
+    }
+
+    pioches_sac = inv_map.get("Pickaxes (Treasure Raiders)", 0)
+    etage_actuel = 1
+    etage_objectif = 25
+    jours_restants = 5
+    quetes_coches = [q["id"] for q in QUETES_QUOTIDIENNES_TREASURE]
+    packs_par_jour = {"p5": 1, "p10": 1}
+
+    if request.method == "POST":
+        action = request.POST.get("action")
+
+        if action == "save_pickaxes":
+            pioches_sac = max(0, int(request.POST.get("pioches_sac") or 0))
+            InventaireItem.objects.update_or_create(
+                joueur=request.user,
+                item="Pickaxes (Treasure Raiders)",
+                defaults={"categorie": "Événements", "stock_actuel": pioches_sac},
+            )
+            messages.success(request, f"⛏️ Stock de {pioches_sac} pioches enregistré dans votre sac !")
+            return redirect(request.path)
+
+        pioches_sac = max(0, int(request.POST.get("pioches_sac") or pioches_sac))
+        etage_actuel = max(1, min(120, int(request.POST.get("etage_actuel") or 1)))
+        etage_objectif = max(etage_actuel, min(120, int(request.POST.get("etage_objectif") or 25)))
+        jours_restants = max(0, min(7, int(request.POST.get("jours_restants") or 5)))
+        quetes_coches = request.POST.getlist("quetes")
+        packs_par_jour = {
+            pk["id"]: max(0, min(pk["limite_jour"], int(request.POST.get(f"pack_{pk['id']}") or 0)))
+            for pk in PACKS_TREASURE_RAIDERS
+        }
+
+    sim = simuler_treasure_raiders(
+        pioches_sac=pioches_sac,
+        etage_actuel=etage_actuel,
+        etage_objectif=etage_objectif,
+        jours_restants=jours_restants,
+        quetes_coches=quetes_coches,
+        packs_par_jour=packs_par_jour,
+    )
+
+    quetes_ui = [{**q, "coche": q["id"] in quetes_coches} for q in QUETES_QUOTIDIENNES_TREASURE]
+    packs_ui = [{**pk, "qte": packs_par_jour.get(pk["id"], 0)} for pk in PACKS_TREASURE_RAIDERS]
+
+    return render(
+        request,
+        "events/treasure_raiders.html",
+        {
+            "sim": sim,
+            "quetes_ui": quetes_ui,
+            "packs_ui": packs_ui,
+        },
+    )
