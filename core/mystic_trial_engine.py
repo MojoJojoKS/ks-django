@@ -11,6 +11,7 @@ SALLES_MYSTIC_TRIAL = [
         "pilier": "Héros & Hero Gear",
         "ratio_principal": "50 / 15 / 35",
         "conseil_deblocage": "Seuls vos Héros (étoiles, compétences, widgets) et leur Hero Gear comptent.",
+        "marches": 3,
     },
     {
         "slug": "forest",
@@ -21,6 +22,7 @@ SALLES_MYSTIC_TRIAL = [
         "pilier": "Familiers (Pets)",
         "ratio_principal": "50 / 15 / 35",
         "conseil_deblocage": "Aucun héros. Seuls vos Familiers (niveaux, raffinages, skills) s'appliquent.",
+        "marches": 1,
     },
     {
         "slug": "crystal",
@@ -31,6 +33,7 @@ SALLES_MYSTIC_TRIAL = [
         "pilier": "Governor Charms (Charmes)",
         "ratio_principal": "60 / 20 / 20",
         "conseil_deblocage": "Aucun héros. Basé à 100% sur les niveaux de vos 18 Charmes de Gouverneur.",
+        "marches": 1,
     },
     {
         "slug": "knowledge",
@@ -41,6 +44,7 @@ SALLES_MYSTIC_TRIAL = [
         "pilier": "Recherches Académie",
         "ratio_principal": "50 / 20 / 30",
         "conseil_deblocage": "Aucun héros. Basé à 100% sur vos technologies de combat de l'Académie.",
+        "marches": 1,
     },
     {
         "slug": "molten",
@@ -51,6 +55,7 @@ SALLES_MYSTIC_TRIAL = [
         "pilier": "Governor Gear (Équipement Gouverneur)",
         "ratio_principal": "60 / 15 / 25",
         "conseil_deblocage": "Aucun héros. Basé à 100% sur les paliers de vos 6 pièces d'Équipement Gouverneur.",
+        "marches": 1,
     },
     {
         "slug": "radiant",
@@ -61,8 +66,19 @@ SALLES_MYSTIC_TRIAL = [
         "pilier": "Compte Complet (Toutes stats + Propres Troupes)",
         "ratio_principal": "50 / 15 / 35",
         "conseil_deblocage": "Cumule toutes vos stats (Héros, Gear, Charmes, Pets, Île, Tech) + vos propres troupes.",
+        "marches": 3,
     },
 ]
+
+def _est_3e_marche_debloquee(stage_str: str) -> bool:
+    """Vérifie si le stage actuel de la salle dépasse le palier 25-10 de cette salle."""
+    try:
+        parts = [int(x) for x in str(stage_str).strip().split("-") if x.isdigit()]
+        if len(parts) >= 2:
+            return (parts[0], parts[1]) > (25, 10)
+    except ValueError:
+        pass
+    return False
 
 
 def get_salles_du_jour(date_utc=None):
@@ -202,7 +218,7 @@ def _normaliser_classe_hero(classe_str):
     return "Infanterie"
 
 
-def generer_plan_essai_1(user, salle_slug):
+def generer_plan_essai_1(user, salle_slug: str, stage_salle: str = "1-1") -> dict:
     """
     Construit le Plan de Bataille pour le 1er essai à partir des vrais héros (HeroJoueur)
     et des équipements (PieceHeroGear) enregistrés sur le compte du joueur.
@@ -216,6 +232,7 @@ def generer_plan_essai_1(user, salle_slug):
         porteurs_gear = set(
             user.hero_gear.exclude(hero_porteur="").values_list("hero_porteur", flat=True)
         )
+
 
         # Récupère tous les héros débloqués (étoiles > 0), en priorisant ceux marqués actifs
         tous_heros = list(user.heros.filter(etoiles__gt=0))
@@ -285,15 +302,34 @@ def generer_plan_essai_1(user, salle_slug):
             "heros": "Aucun héros autorisé dans cette salle (100% stats du pilier)",
         })
 
+    if int(salle.get("marches", 1)) >= 3:
+        nb_marches_max = 3 if _est_3e_marche_debloquee(stage_salle) else 2
+    else:
+        nb_marches_max = int(salle.get("marches", 1))
+    escouades = escouades[:nb_marches_max]
+
+    pilier_info = evaluer_puissance_pilier(user, salle_slug)
+    audit = auditer_equipements_heros_et_troupes(user) if salle_slug in ("coliseum", "radiant") else None
+
     return {
         "salle": salle,
         "escouades": escouades,
-        "pilier_info": evaluer_puissance_pilier(user, salle_slug),
-        "audit": auditer_equipements_heros_et_troupes(user),
+        "pilier_info": pilier_info,
+        "audit": audit,
     }
 
 
-def diagnostiquer_tentative(salle_slug, ratio_utilise, ennemi_initial, ennemi_restant, numero_essai=1):
+
+
+
+def diagnostiquer_tentative(
+    salle_slug: str,
+    ratio_utilise: str,
+    ennemi_initial: int,
+    ennemi_restant: int,
+    numero_essai: int = 1,
+    user=None,
+) -> dict:
     """
     Analyse le résultat d'un essai et détermine s'il s'agit d'un problème de Formation/RNG
     ou d'un Mur de Niveau Général, puis propose le prochain ajustement.
@@ -466,3 +502,211 @@ def auditer_equipements_heros_et_troupes(user):
         "manque_inf_radiant": manque_inf_radiant,
     }
 
+def extraire_donnees_rapport_mystic(uploaded_file) -> dict | None:
+    """
+    Extrait automatiquement les troupes ennemies initiales, les survivants ennemis
+    et le numéro de stage depuis une capture d'écran de rapport de combat Mystic Trial.
+    """
+    import os
+    import re
+    import tempfile
+
+    tmp_path = None
+    try:
+        suffix = os.path.splitext(getattr(uploaded_file, "name", "rapport.png"))[1] or ".png"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            for chunk in uploaded_file.chunks():
+                tmp.write(chunk)
+            tmp_path = tmp.name
+
+        try:
+            import pytesseract
+            from PIL import Image
+
+            texte = pytesseract.image_to_string(Image.open(tmp_path), config="--psm 6")
+        except Exception:
+            import easyocr
+
+            reader = easyocr.Reader(["en", "fr"], gpu=False, verbose=False)
+            texte = "\n".join(reader.readtext(tmp_path, detail=0))
+
+        # 1. Recherche d'un stage (ex: 26-1, 25-10)
+        stage_match = re.search(r"\b(\d{1,2}\s*-\s*\d{1,2})\b", texte)
+        stage_trouve = stage_match.group(1).replace(" ", "") if stage_match else None
+
+        # 2. Extraction des grands nombres (troupes totales / survivants)
+        nombres_bruts = re.findall(r"\b\d{1,3}(?:[\s,.\u00a0]\d{3})+\b|\b\d{4,8}\b", texte)
+        valeurs = []
+        for nb in nombres_bruts:
+            val = int(re.sub(r"\D", "", nb))
+            if val >= 1000:
+                valeurs.append(val)
+
+        # Sur un rapport Mystic Trial, la colonne de droite (Ennemi) affiche Total puis Survivants/Blessés
+        if len(valeurs) >= 2:
+            # Les 2 plus grandes valeurs distinctes ou les valeurs de la colonne droite
+            uniques_desc = sorted(set(valeurs), reverse=True)
+            ennemi_initial = uniques_desc[0]
+            ennemi_restant = min(valeurs[-1], ennemi_initial)
+            return {
+                "stage": stage_trouve,
+                "ennemi_initial": ennemi_initial,
+                "ennemi_restant": ennemi_restant,
+            }
+    except Exception:
+        return None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+    return None
+
+def diagnostiquer_tentative_multicombats(
+    salle_slug: str,
+    combats: list[dict],
+    numero_essai: int = 1,
+    user=None,
+) -> dict:
+    """
+    Analyse une tentative composée de 1 à 3 combats successifs (vagues).
+    Identifie la vague bloquante et ajuste uniquement le ratio de l'escouade correspondante.
+    """
+    combats_valides = [c for c in combats if c.get("init", 0) > 0 or c.get("restant", 0) > 0]
+    if not combats_valides:
+        combats_valides = [{"num": 1, "ratio": "50 / 15 / 35", "init": 1_000_000, "restant": 0}]
+
+    tot_init = sum(max(c["init"], c["restant"]) for c in combats_valides)
+    tot_restant = sum(c["restant"] for c in combats_valides)
+
+    # Cherche le premier combat perdu (restant > 0)
+    combat_perdu = next((c for c in combats_valides if c["restant"] > 0), None)
+
+    if combat_perdu is None:
+        diag = diagnostiquer_tentative(salle_slug, combats_valides[0]["ratio"], tot_init, 0, numero_essai, user)
+        diag["ratios_proposes"] = [c["ratio"] for c in combats]
+        diag["tot_restant"] = 0
+        diag["pct_restant_global"] = 0.0
+        return diag
+
+    # Diagnostique spécifiquement le combat qui a bloqué
+    diag = diagnostiquer_tentative(
+        salle_slug=salle_slug,
+        ratio_utilise=combat_perdu["ratio"],
+        ennemi_initial=max(combat_perdu["init"], combat_perdu["restant"], 1),
+        ennemi_restant=combat_perdu["restant"],
+        numero_essai=numero_essai,
+        user=user,
+    )
+
+    pct_global = round((tot_restant / max(tot_init, 1)) * 100, 1)
+    vagues_gagnees = [f"Combat #{c['num']}" for c in combats_valides if c["restant"] == 0]
+    esc_nom = combat_perdu.get("escouade") or f"Escouade #{combat_perdu['num']}"
+    prefixe_vague = (
+        f"[Bloqué au Combat #{combat_perdu['num']} avec {esc_nom} · {', '.join(vagues_gagnees)} gagné(s)] "
+        if vagues_gagnees
+        else f"[Bloqué dès le Combat #{combat_perdu['num']} avec {esc_nom}] "
+    )
+
+    diag["titre"] = f"{prefixe_vague}{diag['titre']}"
+    diag["tot_restant"] = tot_restant
+    diag["pct_restant_global"] = pct_global
+
+    # Conserve les ratios des combats gagnés et applique le nouveau ratio uniquement sur la vague perdue
+    nouveaux_ratios = []
+    for c in combats:
+        if c["num"] == combat_perdu["num"]:
+            nouveaux_ratios.append(diag["nouveau_ratio"])
+        else:
+            nouveaux_ratios.append(c["ratio"])
+    diag["ratios_proposes"] = nouveaux_ratios
+    return diag
+
+def _lire_un_rapport_mystic(uploaded_file) -> dict | None:
+    """Extrait les données d'une seule capture d'écran de rapport Mystic Trial."""
+    import os
+    import re
+    import tempfile
+
+    tmp_path = None
+    try:
+        suffix = os.path.splitext(getattr(uploaded_file, "name", "rapport.png"))[1] or ".png"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+            for chunk in uploaded_file.chunks():
+                tmp.write(chunk)
+            tmp_path = tmp.name
+
+        from PIL import Image
+
+        with Image.open(tmp_path) as im:
+            w, h = im.size
+            # On découpe la moitié droite (colonne Ennemis) + en-tête (Stage) pour éviter de lire tes propres troupes
+            crop_ennemi = im.crop((int(w * 0.48), 0, w, h))
+            crop_header = im.crop((0, 0, w, int(h * 0.25)))
+
+            try:
+                import pytesseract
+
+                texte_header = pytesseract.image_to_string(crop_header, config="--psm 6")
+                texte_ennemi = pytesseract.image_to_string(crop_ennemi, config="--psm 6")
+            except Exception:
+                import numpy as np
+                import easyocr
+
+                reader = easyocr.Reader(["en", "fr"], gpu=False, verbose=False)
+                texte_header = "\n".join(reader.readtext(np.array(crop_header), detail=0))
+                texte_ennemi = "\n".join(reader.readtext(np.array(crop_ennemi), detail=0))
+
+        # 1. Stage éventuel (ex: 23-5)
+        stage_match = re.search(r"\b(\d{1,2}\s*-\s*\d{1,2})\b", texte_header)
+        stage_trouve = stage_match.group(1).replace(" ", "") if stage_match else None
+
+        # 2. Extraction des nombres de la colonne droite (Total initial ennemi & Survivants)
+        nombres_bruts = re.findall(r"\b\d{1,3}(?:[\s,.\u00a0]\d{3})+\b|\b\d{4,8}\b", texte_ennemi)
+        valeurs = []
+        for nb in nombres_bruts:
+            val = int(re.sub(r"\D", "", nb))
+            if val >= 500:
+                valeurs.append(val)
+
+        if not valeurs:
+            return None
+
+        ennemi_initial = max(valeurs)
+        # Cherche explicitement un nombre à côté d'un mot-clé Survivant / Remaining / Alive, sinon prend la valeur finale
+        surv_match = re.search(
+            r"(?:surviv|remain|alive|restant)[^\d]{0,15}(\d[\d\s,.\u00a0]*)",
+            texte_ennemi,
+            re.IGNORECASE,
+        )
+        if surv_match:
+            ennemi_restant = min(int(re.sub(r"\D", "", surv_match.group(1)) or 0), ennemi_initial)
+        elif len(valeurs) >= 2:
+            # Si le dernier nombre est égal au total initial, c'est souvent le total des pertes (= 0 survivant)
+            dernier = valeurs[-1]
+            ennemi_restant = 0 if dernier == ennemi_initial else min(dernier, ennemi_initial)
+        else:
+            ennemi_restant = 0
+
+        return {
+            "stage": stage_trouve,
+            "ennemi_initial": ennemi_initial,
+            "ennemi_restant": ennemi_restant,
+        }
+    except Exception:
+        return None
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+def extraire_donnees_rapports_mystic(liste_fichiers) -> list[dict]:
+    """
+    Traite 1 à 3 captures d'écran de rapports de combat Mystic Trial dans l'ordre
+    et retourne la liste des combats extraits.
+    """
+    resultats = []
+    for f in list(liste_fichiers)[:3]:
+        res = _lire_un_rapport_mystic(f)
+        if res:
+            resultats.append(res)
+    return resultats

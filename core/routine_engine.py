@@ -90,14 +90,14 @@ CATALOGUE_TACHES_QUOTIDIENNES = (
     {
         "id": "mystic_trial",
         "phase": "2. Intel Missions, Quêtes & Arène",
-        "titre": "Terminer les salles actives du Mystic Trial (Coliseum 50/10/40 · Forest 50/15/35 · Nexus 50/20/30)",
-        "detail": "Vérifiez la salle ouverte du jour avant la fin de la fenêtre.",
-        "timing": "Quotidien",
-        "modes": ("STANDARD", "COMPETITIF"),
+        "titre": "Terminer vos 5 tentatives gratuites Mystic Trial (salles actives du jour)",
+        "detail": "Poussez les stages jusqu'au prochain palier pour augmenter vos récompenses hebdomadaires (Mystic Crystals).",
+        "timing": "5 essais / j.",
+        "modes": ("EXPRESS", "STANDARD", "COMPETITIF"),
         "jour_min": 15,
-        "type_lien": "guide",
-        "lien": "/troupes/",
-        "lien_label": "📐 Ratios Mystic",
+        "type_lien": "event",
+        "lien": "/events/mystic-trial/",
+        "lien_label": "🔮 Mystic Trial",
     },
     # --- PHASE 3 : ALLIANCE, ÉVÉNEMENTS, BOUTIQUES & DÉCRETS ---
     {
@@ -257,6 +257,13 @@ def construire_checklist_quotidienne(
 
         phase = tache.get("phase", "Général")
         titre = tache.get("titre", "")
+        if tache["id"] == "mystic_trial":
+            from core.mystic_trial_engine import get_salles_du_jour
+
+            salles_mt = get_salles_du_jour()
+            noms_mt = " & ".join(f"{s['icone']} {s['nom']}" for s in salles_mt)
+            titre = f"Faire vos 5 tentatives gratuites Mystic Trial ({noms_mt})"
+
         checklist_par_phase.setdefault(phase, []).append(
             {
                 "id": tache["id"],

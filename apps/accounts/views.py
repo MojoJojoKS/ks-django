@@ -193,6 +193,14 @@ from apps.progression.views import (
 from core.gear_engine import LABELS_PALIERS
 from core.troop_engine import TIERS_TROUPES
 
+def _format_fr(nombre) -> str:
+    """Formate un entier ou flottant avec des espaces comme séparateurs de milliers (ex: 78 905 000)."""
+    try:
+        val = int(round(float(nombre or 0)))
+        return f"{val:,}".replace(",", " ")
+    except (ValueError, TypeError):
+        return str(nombre or "0")
+
 
 @login_required
 def wizard_suivi(request, mode="maj-hebdo", etape=None):

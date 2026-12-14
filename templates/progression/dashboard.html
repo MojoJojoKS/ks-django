@@ -20,31 +20,6 @@
                 Suivez votre progression et gardez une longueur d'avance sur le champ de bataille.
             </p>
         </div>
-
-
-        <!-- Sélecteur d'onglets du module Progression -->
-        <div class="flex flex-wrap gap-2 bg-[#111622] p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
-            <button @click="ongletActif = 'apercu'"
-                    :class="ongletActif === 'apercu' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
-                    class="px-3.5 py-2 rounded-lg transition">
-                📊 Vue d'ensemble
-            </button>
-            <button @click="ongletActif = 'compagnons'"
-                    :class="ongletActif === 'compagnons' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
-                    class="px-3.5 py-2 rounded-lg transition">
-                🎓 Experts & Familiers
-            </button>
-            <button @click="ongletActif = 'heros'"
-                    :class="ongletActif === 'heros' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
-                    class="px-3.5 py-2 rounded-lg transition">
-                🦸 Héros & Formations
-            </button>
-            <button @click="ongletActif = 'base'"
-                    :class="ongletActif === 'base' ? 'bg-amber-400 text-slate-950' : 'text-slate-400 hover:text-white'"
-                    class="px-3.5 py-2 rounded-lg transition">
-                🏛️ Base & Recherches
-            </button>
-        </div>
     </div>
     {% if radar_kvk_global %}
 <style>
@@ -206,92 +181,7 @@
 </div>
 {% endif %}
 
-    <!-- ======================================================================= -->
-    <!-- ONGLET 1 : VUE D'ENSEMBLE (MAQUETTE PRINCIPALE)                         -->
-    <!-- ======================================================================= -->
-    <div x-show="ongletActif === 'apercu'" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- COLONNE GAUCHE : PUISSANCE TOTALE & DÉTAIL DES PILIERS -->
-        <div class="lg:col-span-8 space-y-8">
-
-            <!-- Carte Héroïque Puissance Totale -->
-            <div class="hero-gradient rounded-2xl p-7 relative overflow-hidden">
-                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
-                    <div>
-                        <span class="text-[11px] font-bold tracking-widest text-amber-400/90 uppercase flex items-center gap-1.5 mb-2">
-                            ✨ Puissance Totale Calculée
-                        </span>
-                        <div class="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
-                            {{ bilan.total|intcomma }}
-                        </div>
-                        <div class="flex items-center gap-3 mt-4 text-xs">
-                            <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold border border-emerald-500/20">
-                                ↗ {{ bilan.soldats|intcomma }} troupes
-                            </span>
-                            <span class="text-slate-400">Académie Niv. {{ niv_academie }} · Vitesse Rech. +{{ cfg_tech.vitesse_recherche_pct }}%</span>
-                        </div>
-                    </div>
-
-                    <div class="w-full md:w-64">
-                        <div class="flex justify-between text-xs mb-2">
-                            <span class="text-slate-400">Objectif Palier 100M</span>
-                            <span class="text-amber-400 font-bold">94%</span>
-                        </div>
-                        <div class="w-full h-2 bg-slate-800/90 rounded-full overflow-hidden">
-                            <div class="h-full bg-gradient-to-r from-amber-500 to-amber-300 rounded-full" style="width: 94%"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Grille des 6 Piliers -->
-            <div>
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="text-lg font-bold text-white">Détail de la puissance</h2>
-                    <div class="flex items-center gap-3">
-                        <a href="{% url 'progression:gerer_piliers' %}" class="px-3.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
-                            📊 Mettre à jour mes 9 piliers (OCR & Manuel)
-                        </a>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    {% for card in piliers_cards %}
-                    <a href="{% url 'progression:detail_pilier' card.cle %}" class="block group">
-                        <div class="card-surface rounded-2xl p-4 space-y-2 transition border {% if card.est_rang_s %}border-emerald-500/30{% else %}border-slate-800 group-hover:border-amber-400{% endif %}">
-                            <div class="flex items-center justify-between">
-                                <span class="text-base">{{ card.icone }}</span>
-                                <span class="text-[11px] font-bold text-amber-400">Voir objectifs Rang S ›</span>
-                            </div>
-
-                            <div class="text-slate-400">{{ card.label }}</div>
-                            <div class="text-xl font-extrabold text-white">{{ card.valeur|intcomma }}</div>
-
-                            <div class="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                                <span>
-                                    Progression du palier S
-                                    {% if card.calibre %}<span class="text-slate-500">({{ card.seuil_s|intcomma }})</span>{% endif %}
-                                </span>
-                                <strong class="{% if card.est_rang_s %}text-emerald-400{% else %}text-amber-400{% endif %}">
-                                    {% if card.calibre %}{{ card.pct }}%{% else %}Non calibré{% endif %}
-                                </strong>
-                            </div>
-
-                            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mt-1.5">
-                                <div
-                                    class="h-full rounded-full"
-                                    style="width: {{ card.pct_barre }}%; background-color: {% if card.est_rang_s %}#34d399{% else %}#fbbf24{% endif %};"
-                                ></div>
-                            </div>
-                        </div>
-                    </a>
-                    {% endfor %}
-                </div>
-
-
-            </div>
-        </div>
-
+    
         <!-- COLONNE DROITE : OBJECTIFS JOURNALIERS & PROCHAINES ACTIONS -->
         <div class="lg:col-span-4 space-y-6">
             <div id="carte-routine"

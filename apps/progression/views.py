@@ -906,14 +906,83 @@ def gerer_piliers(request):
         c["val_serveur"] = vs
         c["pct"] = round((vj / vs) * 100, 1) if vs > 0 else 0.0
 
+    # Préparation des données pour le formulaire et l'en-tête Puissance Totale
+    bilan = _calculer_puissance_detaillee(request.user)
+    dernier = RelevePuissanceJoueur.objects.filter(joueur=request.user).first()
+    if dernier:
+        mapping_bilan = {
+            "batiments": dernier.building_power,
+            "tech": dernier.tech_power,
+            "troupes": dernier.troop_power,
+            "heros": dernier.hero_power,
+            "hero_gear": dernier.hero_gear_power,
+            "gov_gear": dernier.governor_gear,
+            "gov_charms": dernier.governor_charm,
+            "pets": dernier.pet_power,
+            "experts": dernier.master_power,
+        }
+        for k_bilan, v_mp in mapping_bilan.items():
+            if v_mp > 0:
+                bilan[k_bilan] = v_mp
+        bilan["total"] = sum(
+            bilan[k]
+            for k in (
+                "batiments",
+                "tech",
+                "troupes",
+                "heros",
+                "hero_gear",
+                "gov_gear",
+                "gov_charms",
+                "pets",
+                "experts",
+            )
+        )
+
+    valeurs_j = dernier.as_dict() if dernier else {}
+    seuils_db = dict(SeuilServeurPilier.objects.values_list("pilier", "seuil_s"))
+    piliers_cards = evaluer_9_piliers(bilan, seuils_db)
+    analyse = analyser_piliers_synergie(valeurs_j, seuils_db)
+
+    cfg_tech, _ = OrientationRechercheJoueur.objects.get_or_create(joueur=request.user)
+    acad_obj = request.user.batiments.filter(nom__icontains="Académie").first()
+    niv_academie = acad_obj.niveau_actuel if acad_obj else 25
+
+    liste_champs = [
+        {"cle": "building_power", "icone": "🏰", "label": "Building Power (Bâtiments)"},
+        {"cle": "troop_power", "icone": "⚔️", "label": "Troop Power (Troupes)"},
+        {"cle": "hero_power", "icone": "👑", "label": "Hero Power (Héros)"},
+        {
+            "cle": "hero_gear_power",
+            "icone": "🗡️",
+            "label": "Hero Gear Power (Équipement Héros)",
+        },
+        {"cle": "governor_gear", "icone": "🛡️", "label": "Governor Gear Power"},
+        {"cle": "governor_charm", "icone": "💎", "label": "Governor Charm Power"},
+        {"cle": "tech_power", "icone": "🔬", "label": "Tech Power (Recherche)"},
+        {"cle": "pet_power", "icone": "🐺", "label": "Pet Power (Familiers)"},
+        {"cle": "master_power", "icone": "📜", "label": "Master Power (Experts)"},
+    ]
+    for c in liste_champs:
+        vj = int(valeurs_j.get(c["cle"], 0))
+        vs = int(seuils_db.get(c["cle"], 0))
+        c["val_joueur"] = vj
+        c["val_serveur"] = vs
+        c["pct"] = round((vj / vs) * 100, 1) if vs > 0 else 0.0
+
     return render(
         request,
         "progression/piliers.html",
         {
+            "bilan": bilan,
+            "piliers_cards": piliers_cards,
+            "cfg_tech": cfg_tech,
+            "niv_academie": niv_academie,
             "liste_champs": liste_champs,
             "analyse": analyse,
         },
     )
+
 
 
 @login_required

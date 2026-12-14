@@ -4297,67 +4297,153 @@ from core.mystic_trial_engine import (
 
 @login_required
 def mystic_trial_hub(request):
+    from .models import SuiviMysticTrial
+
     user = request.user
     salles_actives = get_salles_du_jour()
     default_slug = salles_actives[0]["slug"]
 
-    salle_slug = request.GET.get("salle") or request.POST.get("salle") or default_slug
-    stage_cible = request.POST.get("stage_cible") or request.session.get("mt_stage", "26-1")
+    suivi_mt, _ = SuiviMysticTrial.objects.get_or_create(joueur=user)
+    records_salles = dict(suivi_mt.records_salles_json or {})
 
-    # Réinitialisation de la boucle d'essais si changement de stage ou bouton reset
-    if request.POST.get("action") == "reset_essais" or request.session.get("mt_stage") != stage_cible:
+    salle_slug = (
+        request.GET.get("salle")
+        or request.POST.get("salle_slug")
+        or request.POST.get("salle")
+        or request.session.get("mt_salle")
+        or default_slug
+    ).strip().lower()
+
+    # Charge le dernier stage bloquant mémorisé pour CETTE salle (ou "1-1" par défaut)
+    stage_sauvegarde = records_salles.get(salle_slug, "1-1")
+    stage_cible = (
+        request.POST.get("stage_cible")
+        or request.GET.get("stage")
+        or stage_sauvegarde
+    ).strip()
+
+    # Sauvegarde immédiate si l'utilisateur met à jour le stage bloquant de cette salle
+    if stage_cible and records_salles.get(salle_slug) != stage_cible:
+        records_salles[salle_slug] = stage_cible
+        suivi_mt.records_salles_json = records_salles
+        suivi_mt.salle_bloquee = salle_slug
+        suivi_mt.save(update_fields=["records_salles_json", "salle_bloquee", "mis_a_jour_le"])
+
+    if (
+        request.GET.get("reset") == "1"
+        or request.POST.get("action") == "reset_essais"
+        or request.session.get("mt_stage") != stage_cible
+        or request.session.get("mt_salle") != salle_slug
+    ):
+        request.session["mt_salle"] = salle_slug
         request.session["mt_stage"] = stage_cible
         request.session["mt_historique"] = []
 
     historique = request.session.get("mt_historique", [])
     numero_essai = len(historique) + 1
 
-    plan_base = generer_plan_essai_1(user, salle_slug)
+    plan_base = generer_plan_essai_1(user, salle_slug, stage_salle=stage_cible)
     diagnostic = None
 
+    from core.mystic_trial_engine import (
+            diagnostiquer_tentative_multicombats,
+            extraire_donnees_rapports_mystic,
+        )
+    
+    # Ratios par défaut pour Combat 1, Combat 2 et Combat 3 (Escouade 1 réutilisée ou 3e escouade)
+    esc_list = plan_base.get("escouades", [])
+    r1_def = esc_list[0]["ratio"] if len(esc_list) >= 1 else plan_base["salle"]["ratio_principal"]
+    r2_def = esc_list[1]["ratio"] if len(esc_list) >= 2 else r1_def
+    r3_def = esc_list[2]["ratio"] if len(esc_list) >= 3 else r1_def
+    ratios_proposes = [r1_def, r2_def, r3_def]
+
     if request.method == "POST" and request.POST.get("action") == "analyser_essai":
-        ratio_utilise = request.POST.get("ratio_utilise", plan_base["salle"]["ratio_principal"])
-        ennemi_initial = int(request.POST.get("ennemi_initial") or 1000000)
-        ennemi_restant = int(request.POST.get("ennemi_restant") or 0)
+        combats = []
+        for idx_c in (1, 2, 3):
+            choix_esc = (request.POST.get(f"escouade_c{idx_c}") or "").strip()
+            if "|" in choix_esc:
+                num_esc, r_c = choix_esc.split("|", 1)
+                esc_label = f"Escouade {num_esc.strip()}"
+            else:
+                esc_label = f"Escouade {idx_c}"
+                r_c = (request.POST.get(f"ratio_c{idx_c}") or ratios_proposes[idx_c - 1]).strip()
 
-        # Si tu as déjà une fonction OCR dans views.py, appelle-la ici :
-        if request.FILES.get("screenshot_rapport") and "extraire_donnees_rapport_mystic" in globals():
-            ocr_data = extraire_donnees_rapport_mystic(request.FILES["screenshot_rapport"])
-            if ocr_data:
-                ennemi_initial = ocr_data.get("ennemi_initial", ennemi_initial)
-                ennemi_restant = ocr_data.get("ennemi_restant", ennemi_restant)
+            init_c = int(request.POST.get(f"init_c{idx_c}") or 0)
+            rest_c = int(request.POST.get(f"restant_c{idx_c}") or 0)
+            combats.append({
+                "num": idx_c,
+                "escouade": esc_label,
+                "ratio": r_c.strip(),
+                "init": init_c,
+                "restant": rest_c,
+            })
+            
+        fichiers_ocr = request.FILES.getlist("screenshot_rapport")
+        if fichiers_ocr:
+            rapports_ocr = extraire_donnees_rapports_mystic(fichiers_ocr)
+            for idx_ocr, rep in enumerate(rapports_ocr[:3]):
+                combats[idx_ocr]["init"] = rep["ennemi_initial"]
+                combats[idx_ocr]["restant"] = rep["ennemi_restant"]
 
-        diagnostic = diagnostiquer_tentative(
+
+        # Fallback si seul le Combat 1 a été rempli sans ennemi_initial
+        if all(c["init"] == 0 and c["restant"] == 0 for c in combats):
+            combats[0]["init"] = 1_000_000
+
+        diagnostic = diagnostiquer_tentative_multicombats(
             salle_slug=salle_slug,
-            ratio_utilise=ratio_utilise,
-            ennemi_initial=ennemi_initial,
-            ennemi_restant=ennemi_restant,
+            combats=combats,
             numero_essai=numero_essai,
             user=user,
         )
+        ratios_proposes = diagnostic["ratios_proposes"]
+        ennemi_restant = diagnostic["tot_restant"]
 
-        pct_restant = round((ennemi_restant / max(ennemi_initial, 1)) * 100, 1)
-        historique.append({
-            "essai": numero_essai,
-            "ratio": ratio_utilise,
-            "ennemi_restant": ennemi_restant,
-            "pct_restant": pct_restant,
-            "statut": diagnostic["statut"],
-        })
-        request.session["mt_historique"] = historique
-        numero_essai = len(historique) + 1
+        if ennemi_restant == 0:
+            parts = [int(x) for x in stage_cible.split("-") if x.isdigit()]
+            if len(parts) == 2:
+                chap, niv = parts
+                stage_suivant = f"{chap + 1}-1" if niv >= 10 else f"{chap}-{niv + 1}"
+                records_salles[salle_slug] = stage_suivant
+                suivi_mt.records_salles_json = records_salles
+                suivi_mt.save(update_fields=["records_salles_json", "mis_a_jour_le"])
+                stage_cible = stage_suivant
+                request.session["mt_stage"] = stage_suivant
+
+            historique = []
+            request.session["mt_historique"] = []
+            numero_essai = 1
+        else:
+            combats_actifs = [c for c in combats if c["init"] > 0 or c["restant"] > 0]
+            resume_ratios = " | ".join(f"C{c['num']}: {c['ratio']}" for c in combats_actifs)
+            historique.append({
+                "essai": numero_essai,
+                "ratio": resume_ratios,
+                "ennemi_restant": ennemi_restant,
+                "pct_restant": diagnostic["pct_restant_global"],
+                "statut": diagnostic["statut"],
+            })
+            request.session["mt_historique"] = historique
+            numero_essai = len(historique) + 1
+
+
 
     ratio_propose = diagnostic["nouveau_ratio"] if diagnostic else plan_base["salle"]["ratio_principal"]
 
-    context = {
-        "toutes_salles": SALLES_MYSTIC_TRIAL,
-        "salles_actives": salles_actives,
-        "salle_slug": salle_slug,
-        "stage_cible": stage_cible,
-        "plan_base": plan_base,
-        "diagnostic": diagnostic,
-        "historique": historique,
-        "numero_essai": numero_essai,
-        "ratio_propose": ratio_propose,
-    }
-    return render(request, "events/mystic_trial.html", context)
+    return render(
+        request,
+        "events/mystic_trial.html",
+        {
+            "toutes_salles": SALLES_MYSTIC_TRIAL,
+            "salles_actives": salles_actives,
+            "salle_slug": salle_slug,
+            "stage_cible": stage_cible,
+            "records_salles": records_salles,
+            "plan_base": plan_base,
+            "diagnostic": diagnostic,
+            "historique": historique,
+            "numero_essai": numero_essai,
+            "ratio_propose": ratio_propose,
+            "ratios_proposes": ratios_proposes,
+        },
+    )

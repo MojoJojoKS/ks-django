@@ -89,41 +89,66 @@
 
   <!-- ÉTAPE 2 : SAISIE DES RÉSULTATS -->
   <div class="mt-card">
-    <div class="mt-card-header">
-      <strong>Étape 2 — Saisir le résultat de votre tentative</strong>
-      <form method="post" style="margin:0;">
-        {% csrf_token %}
-        <input type="hidden" name="salle" value="{{ salle_slug }}">
-        <button type="submit" name="action" value="reset_essais" class="mt-btn-outline">🔄 Nouveau Stage</button>
-      </form>
+    <div class="mt-card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+        <strong>Étape 2 — Saisir le résultat de votre tentative</strong>
+        {% if plan_base.salle %}
+          <span style="background:#1e3a8a; color:#93c5fd; border:1px solid #3b82f6; padding:0.2rem 0.65rem; border-radius:999px; font-size:0.82rem; font-weight:700;">
+            {{ plan_base.salle.icone }} {{ plan_base.salle.nom }}
+          </span>
+        {% endif %}
+      </div>
+      <a href="?salle={{ salle_slug }}&reset=1" class="btn btn-sm btn-outline-info">🔄 Nouveau Stage</a>
     </div>
+
     <div class="mt-card-body">
       <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <input type="hidden" name="action" value="analyser_essai">
-        <input type="hidden" name="salle" value="{{ salle_slug }}">
+        <input type="hidden" name="salle_slug" value="{{ salle_slug }}">
 
-        <div class="mt-grid-form">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0.75rem; margin-bottom:1rem;">
           <div>
             <label style="display:block; margin-bottom:0.3rem; font-weight:600;">Stage testé</label>
-            <input type="text" name="stage_cible" class="mt-input" value="{{ stage_cible }}" placeholder="ex: 26-1">
+            <input type="text" name="stage_cible" class="mt-input" value="{{ stage_cible }}" placeholder="ex: 23-5">
           </div>
           <div>
-            <label style="display:block; margin-bottom:0.3rem; font-weight:600;">Ratio testé (Inf/Cav/Arc)</label>
-            <input type="text" name="ratio_utilise" class="mt-input" value="{{ ratio_propose }}">
+            <label style="display:block; margin-bottom:0.3rem; font-weight:600;">📸 Captures Rapports (OCR · jusqu'à 3)</label>
+            <input type="file" name="screenshot_rapport" accept="image/*" multiple class="mt-input">
           </div>
-          <div>
-            <label style="display:block; margin-bottom:0.3rem; font-weight:600;">📸 Capture Rapport (OCR)</label>
-            <input type="file" name="screenshot_rapport" accept="image/*" class="mt-input">
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:0.75rem;">
+          {% for c_num in "123" %}
+          <div style="background:#0f172a; border:1px solid #1e293b; border-radius:8px; padding:0.75rem;">
+            <div style="font-weight:700; color:#38bdf8; margin-bottom:0.5rem; font-size:0.88rem;">
+              ⚔️ Combat #{{ c_num }} {% if c_num == "3" %}<span style="color:#64748b; font-weight:400;">(si 3e vague)</span>{% endif %}
+            </div>
+            <div style="margin-bottom:0.45rem;">
+              <label style="display:block; font-size:0.78rem; color:#94a3b8;">Escouade engagée</label>
+              <select name="escouade_c{{ c_num }}" class="mt-input">
+                {% for esc in plan_base.escouades %}
+                  <option value="{{ forloop.counter }}|{{ esc.ratio }}"
+                    {% if c_num == "1" and forloop.counter == 1 %}selected{% endif %}
+                    {% if c_num == "2" and forloop.counter == 2 %}selected{% endif %}
+                    {% if c_num == "3" and forloop.counter == 1 %}selected{% endif %}>
+                    Escouade {{ forloop.counter }} ({{ esc.ratio }})
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:0.4rem;">
+              <div>
+                <label style="display:block; font-size:0.78rem; color:#94a3b8;">Ennemis init.</label>
+                <input type="number" name="init_c{{ c_num }}" class="mt-input" placeholder="ex: 400000">
+              </div>
+              <div>
+                <label style="display:block; font-size:0.78rem; color:#94a3b8;">Survivants</label>
+                <input type="number" name="restant_c{{ c_num }}" class="mt-input" placeholder="0 = gagné">
+              </div>
+            </div>
           </div>
-          <div>
-            <label style="display:block; margin-bottom:0.3rem;">Troupes ennemies init.</label>
-            <input type="number" name="ennemi_initial" class="mt-input" placeholder="ex: 1200000">
-          </div>
-          <div>
-            <label style="display:block; margin-bottom:0.3rem;">Survivants ennemis</label>
-            <input type="number" name="ennemi_restant" class="mt-input" placeholder="ex: 85093">
-          </div>
+          {% endfor %}
         </div>
 
         <div style="margin-top:1rem; text-align:right;">
@@ -171,7 +196,8 @@
   <!-- HISTORIQUE -->
   {% if historique %}
   <div class="mt-card">
-    <div class="mt-card-header"><strong>📊 Historique des essais — Stage {{ stage_cible }}</strong></div>
+    <div class="mt-card-header"><strong>📊 Historique des essais — {% if plan_base.salle %}{{ plan_base.salle.icone }} {{ plan_base.salle.nom }} · {% endif %}Stage {{ stage_cible }}</strong>
+</div>
     <div class="mt-card-body" style="padding:0; overflow-x:auto;">
       <table style="width:100%; border-collapse:collapse; text-align:left;">
         <thead>
