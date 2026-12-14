@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+  .mt-container { max-width: 1100px; margin: 0 auto; padding: 1.5rem; color: #e2e8f0; }
+  .mt-card { background: #111827; border: 1px solid #334155; border-radius: 10px; margin-bottom: 1.5rem; overflow: hidden; }
+  .mt-card-header { background: #1e293b; padding: 0.85rem 1.2rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+  .mt-card-body { padding: 1.2rem; }
+  .mt-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .mt-grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; align-items: end; }
+  .mt-box { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 1rem; }
+  .mt-input, .mt-select {
+    width: 100%; background: #0f172a !important; color: #f8fafc !important;
+    border: 1px solid #475569 !important; border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.95rem;
+  }
+  .mt-input::placeholder { color: #64748b !important; }
+  .mt-btn { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 0.6rem 1.2rem; font-weight: 600; cursor: pointer; }
+  .mt-btn-success { background: #16a34a; }
+  .mt-btn-outline { background: transparent; border: 1px solid #64748b; color: #cbd5e1; padding: 0.35rem 0.75rem; border-radius: 6px; cursor: pointer; }
+  .mt-badge { background: #1d4ed8; color: #fff; padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.8rem; }
+  .mt-alert-success { border-color: #16a34a; } .mt-alert-success .mt-card-header { background: #14532d; }
+  .mt-alert-warning { border-color: #d97706; } .mt-alert-warning .mt-card-header { background: #78350f; }
+  .mt-alert-info    { border-color: #0284c7; } .mt-alert-info .mt-card-header    { background: #0c4a6e; }
+  .mt-alert-danger  { border-color: #dc2626; } .mt-alert-danger .mt-card-header  { background: #7f1d1d; }
+</style>
+
+<div class="mt-container">
+  <!-- EN-TÊTE -->
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+    <div>
+      <h2 style="margin:0 0 0.3rem 0;">🔮 Mystic Trial — Assistant Tactique</h2>
+      <div>
+        Salle active aujourd'hui :
+        {% for s in salles_actives %}
+          <span class="mt-badge">{{ s.icone }} {{ s.nom }} ({{ s.jours }})</span>
+        {% endfor %}
+      </div>
+    </div>
+    <form method="get">
+      <select name="salle" class="mt-select" onchange="this.form.submit()">
+        {% for s in toutes_salles %}
+          <option value="{{ s.slug }}" {% if s.slug == salle_slug %}selected{% endif %}>
+            {{ s.icone }} {{ s.nom }} ({{ s.jours }})
+          </option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <!-- ÉTAPE 1 : FORMATION & HÉROS -->
+  <div class="mt-card">
+    <div class="mt-card-header">
+      <strong>Étape 1 — Plan de Bataille Recommandé (Essai #{{ numero_essai }})</strong>
+      <span class="mt-badge">Pilier : {{ plan_base.pilier_info.pilier }}</span>
+    </div>
+    <div class="mt-card-body">
+      <p style="margin-top:0; color:#94a3b8;">
+        📊 <strong>État de votre compte :</strong> {{ plan_base.pilier_info.resume }} — <em>{{ plan_base.salle.conseil_deblocage }}</em>
+      </p>
+      {% if plan_base.audit %}
+      <div class="mt-box" style="margin-bottom:1rem; border-left:4px solid #f59e0b;">
+        <div style="font-weight:700; margin-bottom:0.4rem;">🔍 Vérification Équipements & Réserves :</div>
+        <ul style="margin:0; padding-left:1.2rem; font-size:0.9rem;">
+          {% for alerte in plan_base.audit.alertes_gear %}
+            <li>{{ alerte }}</li>
+          {% endfor %}
+          {% if salle_slug == "radiant" and plan_base.audit.manque_inf_radiant > 0 %}
+            <li style="color:#fbbf24; margin-top:0.25rem;">
+              ⚔️ <strong>Manque {{ plan_base.audit.manque_inf_radiant }} Infanterie</strong> en caserne pour tenir 3 marches complètes (~52% Inf).
+              <em>Priorisez l'entraînement d'Infanterie en Tier-1 hors-KvK, puis Promotion + Entraînement au Jour 4 KvK.</em>
+            </li>
+          {% endif %}
+        </ul>
+      </div>
+      {% endif %}
+
+      <div class="mt-grid-3">
+        {% for esc in plan_base.escouades %}
+        <div class="mt-box">
+          <div style="font-weight:700; margin-bottom:0.3rem;">{{ esc.titre }}</div>
+          <div style="font-size:1.15rem; font-weight:700; color:#60a5fa; margin-bottom:0.4rem;">
+            {{ esc.ratio }} <small style="font-size:0.8rem; color:#94a3b8;">(Inf / Cav / Arc)</small>
+          </div>
+          <div style="font-size:0.9rem;">🦸 <strong>Héros :</strong> {{ esc.heros }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 : SAISIE DES RÉSULTATS -->
+  <div class="mt-card">
+    <div class="mt-card-header">
+      <strong>Étape 2 — Saisir le résultat de votre tentative</strong>
+      <form method="post" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="salle" value="{{ salle_slug }}">
+        <button type="submit" name="action" value="reset_essais" class="mt-btn-outline">🔄 Nouveau Stage</button>
+      </form>
+    </div>
+    <div class="mt-card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="analyser_essai">
+        <input type="hidden" name="salle" value="{{ salle_slug }}">
+
+        <div class="mt-grid-form">
+          <div>
+            <label style="display:block; margin-bottom:0.3rem; font-weight:600;">Stage testé</label>
+            <input type="text" name="stage_cible" class="mt-input" value="{{ stage_cible }}" placeholder="ex: 26-1">
+          </div>
+          <div>
+            <label style="display:block; margin-bottom:0.3rem; font-weight:600;">Ratio testé (Inf/Cav/Arc)</label>
+            <input type="text" name="ratio_utilise" class="mt-input" value="{{ ratio_propose }}">
+          </div>
+          <div>
+            <label style="display:block; margin-bottom:0.3rem; font-weight:600;">📸 Capture Rapport (OCR)</label>
+            <input type="file" name="screenshot_rapport" accept="image/*" class="mt-input">
+          </div>
+          <div>
+            <label style="display:block; margin-bottom:0.3rem;">Troupes ennemies init.</label>
+            <input type="number" name="ennemi_initial" class="mt-input" placeholder="ex: 1200000">
+          </div>
+          <div>
+            <label style="display:block; margin-bottom:0.3rem;">Survivants ennemis</label>
+            <input type="number" name="ennemi_restant" class="mt-input" placeholder="ex: 85093">
+          </div>
+        </div>
+
+        <div style="margin-top:1rem; text-align:right;">
+          <button type="submit" class="mt-btn mt-btn-success">🔍 Analyser l'essai #{{ numero_essai }} & Diagnostiquer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 3 : DIAGNOSTIC -->
+  {% if diagnostic %}
+  <div class="mt-card mt-alert-{{ diagnostic.badge }}">
+    <div class="mt-card-header">
+      <strong>Étape 3 — Diagnostic : {{ diagnostic.titre }}</strong>
+    </div>
+    <div class="mt-card-body">
+      <p>{{ diagnostic.explication }}</p>
+      <div class="mt-box" style="margin-bottom:1rem; border-left:4px solid #3b82f6;">
+        🎯 <strong>Action recommandée pour l'essai #{{ numero_essai }} :</strong> {{ diagnostic.prochaine_action }}
+      </div>
+
+      <div class="mt-grid-3">
+        {% if diagnostic.ameliorations_immediates %}
+        <div class="mt-box">
+          <h4 style="margin-top:0; color:#60a5fa;">⚡ Améliorations Immédiates</h4>
+          <ul style="padding-left:1.2rem; margin-bottom:0;">
+            {% for item in diagnostic.ameliorations_immediates %}<li>{{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if diagnostic.ameliorations_futures %}
+        <div class="mt-box">
+          <h4 style="margin-top:0; color:#4ade80;">📈 Améliorations Futures</h4>
+          <ul style="padding-left:1.2rem; margin-bottom:0;">
+            {% for item in diagnostic.ameliorations_futures %}<li>{{ item }}</li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- HISTORIQUE -->
+  {% if historique %}
+  <div class="mt-card">
+    <div class="mt-card-header"><strong>📊 Historique des essais — Stage {{ stage_cible }}</strong></div>
+    <div class="mt-card-body" style="padding:0; overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; text-align:left;">
+        <thead>
+          <tr style="border-bottom:1px solid #334155; background:#0f172a;">
+            <th style="padding:0.75rem;">Essai</th>
+            <th style="padding:0.75rem;">Ratio</th>
+            <th style="padding:0.75rem;">Survivants ennemis</th>
+            <th style="padding:0.75rem;">% Restant</th>
+            <th style="padding:0.75rem;">Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in historique %}
+          <tr style="border-bottom:1px solid #1e293b;">
+            <td style="padding:0.75rem;">#{{ h.essai }}</td>
+            <td style="padding:0.75rem;"><code>{{ h.ratio }}</code></td>
+            <td style="padding:0.75rem;">{{ h.ennemi_restant }}</td>
+            <td style="padding:0.75rem;"><strong>{{ h.pct_restant }}%</strong></td>
+            <td style="padding:0.75rem;">{{ h.statut }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

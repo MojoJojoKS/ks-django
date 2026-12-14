@@ -643,3 +643,20 @@ class RessourceBoutiqueEvenement(models.Model):
 
     def __str__(self):
         return f"{self.nom_ressource} ({self.cout_monnaie} {self.boutique.nom_monnaie})"
+
+class SuiviMysticTrial(models.Model):
+    joueur = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="suivi_mystic_trial",
+    )
+    records_salles_json = models.JSONField(default=dict, blank=True)
+    salle_bloquee = models.CharField(max_length=30, blank=True, default="")
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Suivi Mystic Trial"
+        verbose_name_plural = "Suivis Mystic Trial"
+
+    def __str__(self):
+        return f"Mystic Trial — {self.joueur}"

@@ -81,29 +81,86 @@ def construire_radar_hors_kvk_vs_kvk(user, inv_dict: dict, age_serveur: int = 10
                 "url": "/recherches/",
             })
 
-    # 3. Troupes (Entraînement T-1 Hors-KvK -> Promotion KvK J4)
-    troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in user.troupes.all())
+    # 3. Troupes (Production continue T-1 Hors-KvK + Surplus d'événement à points + Promotion KvK J4)
+    from core.troop_engine import PUISSANCE_PAR_UNITE, simuler_multimarches_bear_hunt
+
+    troupes_qs = list(user.troupes.all())
+    troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in troupes_qs)
+    effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
+    tier_cible = "T10"
+    for t in troupes_qs:
+        cl = str(t.classe or "")
+        if "inf" in cl.lower():
+            effectifs_map["Infanterie"] += int(t.effectif_total or 0)
+        elif "cav" in cl.lower():
+            effectifs_map["Cavalerie"] += int(t.effectif_total or 0)
+        elif "arc" in cl.lower():
+            effectifs_map["Archers"] += int(t.effectif_total or 0)
+        tiers_trouves = [t.tier_actuel for t in troupes_qs if t.tier_actuel in PUISSANCE_PAR_UNITE]
+        if tiers_trouves:
+            tier_cible = max(tiers_trouves, key=lambda x: int(x.replace("T", "")))
+
+
+
+    cap_marche_estimee = max(sum(effectifs_map.values()) // 3, 100_000)
+    bear_sim = simuler_multimarches_bear_hunt(
+        nb_marches=6,
+        capacite_marche=cap_marche_estimee,
+        gen_serveur=3,
+        effectifs_casernes=effectifs_map,
+    )
+    besoin_inf_radiant = int(round(cap_marche_estimee * 3 * 0.516))
+    manque_inf_radiant = max(0, besoin_inf_radiant - effectifs_map["Infanterie"])
+
     plan_trp = planifier_entrainement_kvk_j4(
-        tier_cible="T10",
+        tier_cible=tier_cible,
         bonus_vitesse_base_pct=120.0,
         ministre_education_j4=True,
-        total_acc_dispo_min=inv_dict.get("Accélérateurs Entraînement (min)", 0),
+        total_acc_dispo_min=inv_dict.get("Accélérateurs Entraînement (min)", 0) + inv_dict.get("Accélérateurs Universels (min)", 0),
         jours_avant_kvk_j4=jours_j4,
         unites_deja_a_promouvoir=troupes_prom,
+        manque_bear_unites=bear_sim["manque_arc"] + bear_sim["manque_cav"] + bear_sim["manque_inf"],
+        manque_inf_radiant=manque_inf_radiant,
+        manque_arc_bear=bear_sim["manque_arc"],
+        manque_cav_bear=bear_sim["manque_cav"],
+        gain_hebdo_acc_jours=3.5,
         olander_oration_lvl=olander_lvl,
     )
+
     actions_hors_kvk.append({
-        "module": "⚔️ Casernes",
-        "titre": f"Former des {plan_trp['tier_hors_kvk']} en continu (+{plan_trp['troupes_formees_hors_kvk']:,} projetées d'ici J4)",
+        "module": "⚔️ Casernes (Continu)",
+        "titre": f"Former des {plan_trp['tier_hors_kvk']} en continu sans speedups (+{plan_trp['troupes_formees_hors_kvk']:,} d'ici J4)",
         "url": "/troupes/",
     })
-    if plan_trp["points_kvk_promo_j4"] > 0:
-        reserves_kvk.append({
-            "jour": "KvK Jour 4",
-            "module": "⚔️ Promotion Troupes",
-            "pts": plan_trp["points_kvk_promo_j4"],
+
+    # Recommandation dédiée si un surplus de speedups est disponible pour un événement à points
+    if plan_trp["peut_depenser_ailleurs"] and plan_trp["troupes_t_moins_1_event_hors_kvk"] > 0:
+        details_classes = []
+        if plan_trp["alloc_event_inf"] > 0:
+            details_classes.append(f"{plan_trp['alloc_event_inf']:,} Inf")
+        if plan_trp["alloc_event_cav"] > 0:
+            details_classes.append(f"{plan_trp['alloc_event_cav']:,} Cav")
+        if plan_trp["alloc_event_arc"] > 0:
+            details_classes.append(f"{plan_trp['alloc_event_arc']:,} Arc")
+
+        actions_hors_kvk.append({
+            "module": "🎯 Event Entraînement",
+            "titre": (
+                f"Surplus autorisé ({plan_trp['speedups_utilisables_event_jours']} j.) : accélérer "
+                f"+{plan_trp['troupes_t_moins_1_event_hors_kvk']:,} {plan_trp['tier_hors_kvk']} "
+                f"({' · '.join(details_classes)}) pendant SG / Brawl"
+            ),
             "url": "/troupes/",
         })
+
+    if plan_trp["points_kvk_total_j4"] > 0:
+        reserves_kvk.append({
+            "jour": "KvK Jour 4",
+            "module": f"⚔️ Promotions ({plan_trp['total_a_promouvoir_j4']:,} {plan_trp['tier_cible']})",
+            "pts": plan_trp["points_kvk_total_j4"],
+            "url": "/troupes/",
+        })
+
 
     # 4. Équipements (EXP Hero Gear Hors-KvK vs Charmes/Gov Gear/Hammers KvK)
     ratios = {
@@ -450,10 +507,12 @@ def construire_matrice_synergies(
             "conseil": "Seuls les emblèmes nominatifs (Wilson, Valora, Pan...) comptent (pas les génériques).",
         },
         {
-            "categorie": "⏱️ Accélérateurs Universels",
+            "categorie": "⏱️ Accélérateurs Universels & Entraînement",
             "disponible_label": f"{speedups_min:,} min ({speedups_min // 60} h)",
             "pret": speedups_min >= 1800,
-            "actions": [f"{speedups_min // 60} heures disponibles en sac"]
+            "actions": [
+                f"{speedups_min // 60} h dispo (~{int(speedups_min // 0.41):,} T9 formables avec Ministre +50%)"
+            ]
             if speedups_min > 0
             else [],
             "pts_mob": pts_mob_speedups,
@@ -470,8 +529,12 @@ def construire_matrice_synergies(
             else "0 pt",
             "kvk": "Jours 1, 2, 4 & 5",
             "hog": "Tous les jours selon type",
-            "conseil": "Toujours utiliser les objets d'accélération (jamais de gemmes directes = 0 pt).",
+            "conseil": (
+                "Pendant un événement à points, formez uniquement des Tier-1 (T9) avec Ministre Éducation (+50%) "
+                "en priorisant Infanterie (Radiant Spire) et Archers (Bear Hunt), tout en gardant la réserve KvK J4."
+            ),
         },
+
     ]
 
     totaux_events = {

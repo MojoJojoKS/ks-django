@@ -1611,6 +1611,13 @@ def troupes_academy(request):
     except ValueError:
         jours_avant_kvk_j4 = 14
 
+    try:
+        gain_hebdo_acc_jours = max(
+            0.0, float(str(request.GET.get("gain_hebdo") or "3.5").replace(",", "."))
+        )
+    except ValueError:
+        gain_hebdo_acc_jours = 3.5
+
     heros_qs = request.user.heros.all()
     if hasattr(request.user.heros.model, "equipements"):
         heros_qs = heros_qs.prefetch_related("equipements")
@@ -1792,7 +1799,9 @@ def troupes_academy(request):
         difficulte_vikings=difficulte_vikings,
         limiter_joiners_archers=limiter_joiners_archers,
         jours_avant_kvk_j4=jours_avant_kvk_j4,
+        gain_hebdo_acc_jours=gain_hebdo_acc_jours,  # <-- À ajouter ici
     )
+
 
     porteurs_actuels = {
         p.classe: p.hero_porteur for p in request.user.hero_gear.all() if p.hero_porteur
@@ -1825,6 +1834,7 @@ def troupes_academy(request):
             "porteurs_actuels": porteurs_actuels,
             "limiter_joiners_archers": limiter_joiners_archers,
             "jours_avant_kvk_j4": jours_avant_kvk_j4,
+            "gain_hebdo_acc_jours": gain_hebdo_acc_jours,
         },
     )
 

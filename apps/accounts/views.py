@@ -31,6 +31,7 @@ MONNAIES_PERMANENTES = (
     "Jetons d'Alliance",
     "Badges Mystère",
     "Jetons Championnat / KvK",
+    "Trial Crystals (Mystic Trial)",
 )
 
 from django.contrib import messages

@@ -147,7 +147,12 @@ JOURS_SOG_7 = (
             {"num": 2, "seuil": 180_000, "recompense": "1 Éclat Mythique + 1 000 Gemmes + 8h Accél. Entraînement"},
             {"num": 3, "seuil": 380_000, "recompense": "2 Éclats Mythiques + 1 500 Gemmes + 12h Accél. Entraînement"},
         ),
-        "conseil": "Gardez vos speedups entraînement pour la promotion massive du KvK Jour 4.",
+            # Dans la configuration du Jour 3 (Train Troops) de core/sog_engine.py :
+        "conseil": (
+            "Viser le Coffre #1 ou #2 uniquement via la récolte naturelle continue de vos casernes (en Tier-1, 0 speedup). "
+            "Ne dépensez des speedups (en Tier-1 avec Ministre +50%) que s'il vous reste un excédent au-delà de la réserve requise pour les promotions du KvK Jour 4."
+        ),
+
         "items": (
             ("troops_promoted", "Troupes promues (ex: T9 ➡️ T10)", 25, None),
             ("troops_trained", "Troupes neuves formées (T10)", 40, None),
@@ -387,24 +392,99 @@ def extraire_actions_roadmaps_sog(
 
     # --- JOUR 3 : TROUPES & PROMOTIONS (Objectif 180 000 pts) ---
     if hasattr(user, "troupes"):
-        troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in user.troupes.all())
+        from core.troop_engine import PUISSANCE_PAR_UNITE, simuler_multimarches_bear_hunt
+
+        troupes_qs = list(user.troupes.all())
+        troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in troupes_qs)
+        effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
+        tier_cible = "T10"
+        for t in troupes_qs:
+            cl = str(t.classe or "")
+            if "inf" in cl.lower():
+                effectifs_map["Infanterie"] += int(t.effectif_total or 0)
+            elif "cav" in cl.lower():
+                effectifs_map["Cavalerie"] += int(t.effectif_total or 0)
+            elif "arc" in cl.lower():
+                effectifs_map["Archers"] += int(t.effectif_total or 0)
+            if t.tier_actuel in PUISSANCE_PAR_UNITE:
+                tier_cible = t.tier_actuel
+
+        cap_marche_estimee = max(sum(effectifs_map.values()) // 3, 100_000)
+        bear_sim = simuler_multimarches_bear_hunt(
+            nb_marches=6,
+            capacite_marche=cap_marche_estimee,
+            gen_serveur=3,
+            effectifs_casernes=effectifs_map,
+        )
+        besoin_inf_radiant = int(round(cap_marche_estimee * 3 * 0.516))
+        manque_inf_radiant = max(0, besoin_inf_radiant - effectifs_map["Infanterie"])
+
         plan_trp = planifier_entrainement_kvk_j4(
-            tier_cible="T10",
+            tier_cible=tier_cible,
             bonus_vitesse_base_pct=120.0,
             ministre_education_j4=True,
-            total_acc_dispo_min=inv_map.get("Accélérateurs Entraînement (min)", 0),
+            total_acc_dispo_min=(
+                inv_map.get("Accélérateurs Entraînement (min)", 0)
+                + inv_map.get("Accélérateurs Universels (min)", 0)
+            ),
             jours_avant_kvk_j4=jours_avant_kvk + 3,
             unites_deja_a_promouvoir=troupes_prom,
+            manque_bear_unites=bear_sim["manque_arc"] + bear_sim["manque_cav"] + bear_sim["manque_inf"],
+            manque_inf_radiant=manque_inf_radiant,
+            manque_arc_bear=bear_sim["manque_arc"],
+            manque_cav_bear=bear_sim["manque_cav"],
+            gain_hebdo_acc_jours=3.5,
         )
-        troupes_pour_c2 = 7_200  # 7 200 × 25 pts = 180 000 pts (Coffre 2)
-        actions_par_jour[3].append(
-            {
-                "titre": f"⚔️ Promouvoir ~{troupes_pour_c2:,} troupes T9 ➡️ T10 pour boucler le Coffre #2",
-                "detail": f"Excédent speedups libre : +{plan_trp['excedent_promo_jours']} j. (Réserve KvK J4 protégée)",
-                "pts_estimes": troupes_pour_c2 * 25,
-                "url": "/troupes/",
-                "action_directe": None,
-            }
+
+        # Barème Strongest Governor (Entraînement neuf : 30 pts/T9, 45 pts/T10)
+        pts_par_t_moins_1 = 30 if plan_trp["tier_hors_kvk"] == "T9" else 20
+        if plan_trp["peut_depenser_ailleurs"] and plan_trp["troupes_t_moins_1_event_hors_kvk"] > 0:
+            repartition = []
+            if plan_trp["alloc_event_inf"] > 0:
+                repartition.append(f"{plan_trp['alloc_event_inf']:,} Inf")
+            if plan_trp["alloc_event_cav"] > 0:
+                repartition.append(f"{plan_trp['alloc_event_cav']:,} Cav")
+            if plan_trp["alloc_event_arc"] > 0:
+                repartition.append(f"{plan_trp['alloc_event_arc']:,} Arc")
+
+            qte_event = plan_trp["troupes_t_moins_1_event_hors_kvk"]
+            actions_par_jour[3].append(
+                {
+                    "titre": (
+                        f"⚔️ Entraîner +{qte_event:,} {plan_trp['tier_hors_kvk']} "
+                        f"({' · '.join(repartition)}) avec Ministre Éducation (+50%)"
+                    ),
+                    "detail": (
+                        f"Surplus autorisé : {plan_trp['excedent_promo_jours']} j. "
+                        f"(Réserve de {plan_trp['speedups_reserves_promo_jours']} j. sanctuarisée pour les promotions {plan_trp['tier_cible']} au KvK J4)"
+                    ),
+                    "pts_estimes": qte_event * pts_par_t_moins_1,
+                    "url": "/troupes/",
+                    "action_directe": None,
+                }
+            )
+        else:
+            actions_par_jour[3].append(
+                {
+                    "titre": f"🔒 Aucun speedup excédentaire — Conserver 100% pour les promotions KvK J4 ({plan_trp['tier_hors_kvk']} ➡️ {plan_trp['tier_cible']})",
+                    "detail": (
+                        f"Stock projeté J4 : {plan_trp['stock_projete_kvk_jours']} j. | "
+                        f"Réserve requise promotions J4 : {plan_trp['speedups_reserves_promo_jours']} j."
+                    ),
+                    "pts_estimes": 0,
+                    "url": "/troupes/",
+                    "action_directe": None,
+                }
+            )
+
+        # Juste avant # --- JOUR 5 ---
+        conseil_j3_dynamique = (
+            f"Surplus autorisé ({plan_trp['excedent_promo_jours']} j.) : utilisez vos speedups pour entraîner des "
+            f"{plan_trp['tier_hors_kvk']} (avec Ministre +50%) afin de valider les coffres sans toucher à la réserve de promotion "
+            f"{plan_trp['tier_hors_kvk']}→{plan_trp['tier_cible']} du KvK J4."
+            if (plan_trp["peut_depenser_ailleurs"] and plan_trp["troupes_t_moins_1_event_hors_kvk"] > 0)
+            else f"Récoltez uniquement vos {plan_trp['tier_hors_kvk']} entraînés naturellement (0 speedup) pour prendre le Coffre #1/#2. "
+            f"Conservez 100% de vos speedups pour promouvoir vos {plan_trp['tier_hors_kvk']}→{plan_trp['tier_cible']} au KvK Jour 4."
         )
 
     # --- JOUR 5 : RECHERCHES & FAMILIERS (Objectif 140 000 pts) ---

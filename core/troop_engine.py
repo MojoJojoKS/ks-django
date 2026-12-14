@@ -540,8 +540,10 @@ def construire_tableau_bord_troupes(
     difficulte_vikings: int = 21,
     limiter_joiners_archers: bool = True,
     jours_avant_kvk_j4=14,
+    gain_hebdo_acc_jours: float = 3.5,  # <-- À ajouter ici
     olander_oration_lvl: int = 0,
 ) -> dict:
+
     """Agrège les effectifs des 3 casernes, les promotions KvK, Bear Hunt, Vikings et vitesse."""
     lignes_casernes = []
     effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
@@ -629,21 +631,10 @@ def construire_tableau_bord_troupes(
         + bear_multimarches["manque_cav"]
         + bear_multimarches["manque_inf"]
     )
-    qte_cible = (
-        qte_custom_entrainement
-        if qte_custom_entrainement is not None
-        else manque_bear_total
-    )
+    besoin_inf_radiant_3m = int(round(capacite_marche * 3 * 0.516))
+    manque_inf_radiant = max(0, besoin_inf_radiant_3m - effectifs_map.get("Infanterie", 0))
 
-    calc_entrainement = calculer_besoin_accelerateurs_entrainement(
-        unites_a_former=qte_cible,
-        tier=tier_entrainement,
-        bonus_vitesse_base_pct=bonus_vitesse_pct,
-        ministre_education=ministre_education,
-        total_acc_dispo_min=total_acc_dispo,
-        est_promotion=False,
-    )
-
+    # 1. Calculer plan_kvk_j4 EN PREMIER
     plan_kvk_j4 = planifier_entrainement_kvk_j4(
         tier_cible=tier_entrainement,
         bonus_vitesse_base_pct=bonus_vitesse_pct,
@@ -653,7 +644,28 @@ def construire_tableau_bord_troupes(
         unites_deja_a_promouvoir=total_a_promouvoir,
         nb_casernes_actives=3,
         manque_bear_unites=manque_bear_total,
+        manque_inf_radiant=manque_inf_radiant,
+        manque_arc_bear=bear_multimarches["manque_arc"],
+        manque_cav_bear=bear_multimarches["manque_cav"],
+        gain_hebdo_acc_jours=gain_hebdo_acc_jours,
         olander_oration_lvl=olander_oration_lvl,
+    )
+
+    # 2. Utiliser plan_kvk_j4 ENSUITE pour calc_entrainement
+    qte_cible = (
+        qte_custom_entrainement
+        if qte_custom_entrainement is not None
+        else plan_kvk_j4["total_a_promouvoir_j4"]
+    )
+    est_mode_promotion_auto = qte_custom_entrainement is None
+
+    calc_entrainement = calculer_besoin_accelerateurs_entrainement(
+        unites_a_former=qte_cible,
+        tier=tier_entrainement,
+        bonus_vitesse_base_pct=bonus_vitesse_pct,
+        ministre_education=ministre_education,
+        total_acc_dispo_min=int(round(plan_kvk_j4["stock_projete_kvk_jours"] * 1440)),
+        est_promotion=est_mode_promotion_auto,
     )
 
     return {
@@ -1009,14 +1021,19 @@ def planifier_entrainement_kvk_j4(
     unites_deja_a_promouvoir: int = 0,
     nb_casernes_actives: int = 3,
     manque_bear_unites: int = 0,
+    manque_inf_radiant: int = 0,
+    manque_arc_bear: int = 0,
+    manque_cav_bear: int = 0,
+    gain_hebdo_acc_jours: float = 3.5,
     olander_oration_lvl: int = 0,
 ) -> dict:
     """
-    Calcule la stratégie optimale Hors-KvK -> KvK Jour 4 :
-    - Production naturelle en Tier-1 jusqu'au Jour 4
-    - Speedups à sanctuariser pour la promotion massive au Jour 4
-    - Points KvK J4 estimés (25 pts/troupe promue × bonus Olander)
-    - Excédent de speedups dépensable dans un autre événement (ex: Strongest Governor J4/J6).
+    Calcule la capacité RÉALISTE de formation et promotion d'ici le KvK Jour 4 :
+    - Stock projeté au KvK J4 = Stock actuel + Gain hebdomadaire estimé d'ici le J4
+    - Production naturelle continue en Tier-1 (avec répartition ajustée Inf / Cav / Arc)
+    - Sanctuarisation stricte des speedups requis pour promouvoir tout le stock au KvK J4
+    - Budget excédentaire utilisable pendant un événement Hors-KvK (SG / Brawl) pour entraîner
+      des Tier-1 supplémentaires sans jamais mettre en danger le KvK J4.
     """
     t_cible = tier_cible if tier_cible in MIN_ENTRAINEMENT_PAR_UNITE else "T10"
     t_moins_1 = TIERS_PRECEDENTS.get(t_cible, "T9")
@@ -1026,56 +1043,107 @@ def planifier_entrainement_kvk_j4(
     div_j4_kvk = 1.0 + ((v_base + (50.0 if ministre_education_j4 else 0.0)) / 100.0)
 
     jours = max(0, int(jours_avant_kvk_j4))
-    minutes_naturelles_totales = jours * 1440 * max(1, int(nb_casernes_actives))
-
-    # 1. Production naturelle T-1 d'ici le Jour 4 (0 speedup dépensé)
-    min_base_t_moins_1 = MIN_ENTRAINEMENT_PAR_UNITE.get(t_moins_1, 0.90)
-    min_reelle_t_moins_1 = min_base_t_moins_1 / div_hors_kvk
-    troupes_formees_hors_kvk = int(
-        minutes_naturelles_totales // max(0.01, min_reelle_t_moins_1)
-    )
-    troupes_par_caserne_j4 = troupes_formees_hors_kvk // max(
-        1, int(nb_casernes_actives)
-    )
-
-    # 2. Volume total à promouvoir au Jour 4
-    total_a_promouvoir_j4 = int(unites_deja_a_promouvoir) + troupes_formees_hors_kvk
-
-    # 3. Coût en speedups de la promotion massive au Jour 4
     min_promo_base = MIN_PROMOTION_PAR_UNITE.get(t_cible, 0.42)
-    minutes_promo_j4 = math.ceil((total_a_promouvoir_j4 * min_promo_base) / div_j4_kvk)
+    min_promo_reelle_j4 = min_promo_base / div_j4_kvk
 
-    # 4. Points KvK J4 générés par la promotion (25 pts/troupe × bonus Olander)
+    min_base_t_moins_1 = MIN_ENTRAINEMENT_PAR_UNITE.get(t_moins_1, 0.90)
+    min_reelle_t_moins_1_hors = min_base_t_moins_1 / div_hors_kvk
+    min_reelle_t_moins_1_event = min_base_t_moins_1 / div_j4_kvk  # Avec Ministre pendant event
+
+    # 1. Projection réaliste du stock d'accélérateurs au Jour 4 KvK
+    gain_futur_min = int(round((jours / 7.0) * max(0.0, float(gain_hebdo_acc_jours)) * 1440))
+    stock_projete_kvk_min = int(total_acc_dispo_min) + gain_futur_min
+
+    # 2. Production naturelle continue en Tier-1 d'ici le Jour 4 (0 speedup dépensé)
+    minutes_naturelles_totales = jours * 1440 * max(1, int(nb_casernes_actives))
+    troupes_formees_hors_kvk = int(minutes_naturelles_totales // max(0.01, min_reelle_t_moins_1_hors))
+    troupes_par_caserne_j4 = troupes_formees_hors_kvk // max(1, int(nb_casernes_actives))
+
+    # 3. Calcul du coût en speedups pour promouvoir TOUTES les troupes Tier-1 au Jour 4 KvK
+    stock_t_moins_1_avant_event = int(unites_deja_a_promouvoir) + troupes_formees_hors_kvk
+    cout_promo_base_min = math.ceil(stock_t_moins_1_avant_event * min_promo_reelle_j4)
+
+    # 4. Budget excédentaire utilisable pendant un événement Hors-KvK (SG / Brawl)
+    # Chaque Tier-1 supplémentaire entraîné pendant un event coûte :
+    #   (temps entraînement T-1 pendant event) + (temps promotion T-1 -> T au KvK J4)
+    marge_securite_min = max(0, stock_projete_kvk_min - cout_promo_base_min)
+    cout_cycle_complet_t_moins_1_min = min_reelle_t_moins_1_event + min_promo_reelle_j4
+
+    troupes_t_moins_1_event_hors_kvk = int(
+        marge_securite_min // max(0.01, cout_cycle_complet_t_moins_1_min)
+    )
+    speedups_utilisables_event_min = int(
+        round(troupes_t_moins_1_event_hors_kvk * min_reelle_t_moins_1_event)
+    )
+
+    # 5. Volume total réaliste qui sera promu au Jour 4 KvK
+    total_a_promouvoir_j4 = stock_t_moins_1_avant_event + troupes_t_moins_1_event_hors_kvk
+    speedups_reserves_promo_min = math.ceil(total_a_promouvoir_j4 * min_promo_reelle_j4)
+
+    # S'il reste encore un reliquat après promotion, il peut former des T-cible neufs au J4
+    reliquat_post_promo_min = max(0, stock_projete_kvk_min - speedups_utilisables_event_min - speedups_reserves_promo_min)
+    min_neuf_j4 = MIN_ENTRAINEMENT_PAR_UNITE.get(t_cible, 1.25) / div_j4_kvk
+    troupes_neuves_j4 = int(reliquat_post_promo_min // max(0.01, min_neuf_j4))
+
+    # 6. Ajustement intelligent du ratio de formation entre les 3 casernes (Inf / Cav / Arc)
+    # Production naturelle : 3 casernes indépendantes en continu (1/3 Inf · 1/3 Cav · 1/3 Arc)
+    troupes_par_caserne_j4 = troupes_formees_hors_kvk // 3
+    nat_inf = troupes_par_caserne_j4
+    nat_cav = troupes_par_caserne_j4
+    nat_arc = troupes_formees_hors_kvk - nat_inf - nat_cav
+
+    # Ajustement du ratio UNIQUEMENT sur les speedups dépensés pendant un événement à points
+    besoin_inf = max(0, int(manque_inf_radiant))
+    besoin_arc = max(0, int(manque_arc_bear))
+    besoin_cav = max(0, int(manque_cav_bear))
+    somme_besoins = besoin_inf + besoin_arc + besoin_cav
+
+    if somme_besoins > 0:
+        pct_inf = round((besoin_inf / somme_besoins) * 100)
+        pct_arc = round((besoin_arc / somme_besoins) * 100)
+        pct_cav = max(0, 100 - pct_inf - pct_arc)
+    else:
+        pct_inf, pct_cav, pct_arc = 34, 33, 33
+
+    alloc_event_inf = int(round(troupes_t_moins_1_event_hors_kvk * (pct_inf / 100.0)))
+    alloc_event_arc = int(round(troupes_t_moins_1_event_hors_kvk * (pct_arc / 100.0)))
+    alloc_event_cav = max(0, troupes_t_moins_1_event_hors_kvk - alloc_event_inf - alloc_event_arc)
+
+
+    # 7. Points KvK J4 réalistes (Promotions 25 pts + Entraînement neuf 45 pts × bonus Olander)
     oration_info = OLANDER_ORATION_PALIERS.get(
         max(0, min(10, int(olander_oration_lvl))), OLANDER_ORATION_PALIERS[0]
     )
     mult_olander = 1.0 + (oration_info["bonus_pct"] / 100.0)
     points_kvk_promo_j4 = int(round(total_a_promouvoir_j4 * 25 * mult_olander))
-
-    # 5. Speedups à sanctuariser vs Budget dépensable ailleurs
-    speedups_reserves_promo_min = minutes_promo_j4
-    excedent_promo_min = int(total_acc_dispo_min) - speedups_reserves_promo_min
-
-    # Si un excédent existe, combien de troupes neuves T-cible cela représente dans un autre événement :
-    min_neuf_reelle = MIN_ENTRAINEMENT_PAR_UNITE.get(t_cible, 1.25) / div_j4_kvk
-    troupes_formables_ailleurs = (
-        int(excedent_promo_min // max(0.01, min_neuf_reelle))
-        if excedent_promo_min > 0
-        else 0
-    )
+    points_kvk_entrainement_j4 = int(round(troupes_neuves_j4 * 45 * mult_olander))
 
     return {
         "tier_cible": t_cible,
         "tier_hors_kvk": t_moins_1,
         "jours_avant_kvk_j4": jours,
+        "gain_hebdo_acc_jours": round(float(gain_hebdo_acc_jours), 1),
+        "stock_actuel_jours": round(total_acc_dispo_min / 1440, 2),
+        "gain_futur_jours": round(gain_futur_min / 1440, 2),
+        "stock_projete_kvk_jours": round(stock_projete_kvk_min / 1440, 2),
+        "manque_inf_radiant": besoin_inf,
+        "manque_arc_bear": besoin_arc,
+        "ratio_formation_ajuste": f"{pct_inf}% Inf / {pct_cav}% Cav / {pct_arc}% Arc",
+        "alloc_event_inf": alloc_event_inf,
+        "alloc_event_cav": alloc_event_cav,
+        "alloc_event_arc": alloc_event_arc,
         "troupes_formees_hors_kvk": troupes_formees_hors_kvk,
         "troupes_par_caserne": troupes_par_caserne_j4,
         "unites_deja_a_promouvoir": int(unites_deja_a_promouvoir),
+        "troupes_t_moins_1_event_hors_kvk": troupes_t_moins_1_event_hors_kvk,
+        "speedups_utilisables_event_jours": round(speedups_utilisables_event_min / 1440, 2),
+        "excedent_promo_jours": round(speedups_utilisables_event_min / 1440, 2),  # <-- Rétrocompatibilité sog_engine
+        "peut_depenser_ailleurs": troupes_t_moins_1_event_hors_kvk > 0,
         "total_a_promouvoir_j4": total_a_promouvoir_j4,
         "speedups_reserves_promo_jours": round(speedups_reserves_promo_min / 1440, 2),
-        "excedent_promo_jours": round(excedent_promo_min / 1440, 2),
-        "peut_depenser_ailleurs": excedent_promo_min > 0,
-        "troupes_formables_ailleurs": troupes_formables_ailleurs,
+        "troupes_formables_ailleurs": troupes_neuves_j4,
         "points_kvk_promo_j4": points_kvk_promo_j4,
+        "points_kvk_entrainement_j4": points_kvk_entrainement_j4,
+        "points_kvk_total_j4": points_kvk_promo_j4 + points_kvk_entrainement_j4,
         "olander_bonus_pct": oration_info["bonus_pct"],
     }

@@ -47,43 +47,90 @@
         </div>
     </div>
     {% if radar_kvk_global %}
-<section class="card" style="margin-bottom: 1.5rem; border-left: 4px solid #10b981;">
-  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;">
+<style>
+  .rk-card { background: #111827; border: 1px solid #1e3a5f; border-radius: 10px; margin-bottom: 1.5rem; overflow: hidden; }
+  .rk-header { background: #0f172a; padding: 0.9rem 1.2rem; border-bottom: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+  .rk-body { padding: 1.2rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+  .rk-col-title { font-size: 0.95rem; font-weight: 700; margin: 0 0 0.75rem 0; }
+  .rk-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .rk-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 0.65rem 0.9rem;
+    color: #e2e8f0; text-decoration: none; font-size: 0.88rem; transition: border-color 0.15s;
+  }
+  .rk-item:hover { border-color: #38bdf8; }
+  .rk-item-event { border-color: #d97706; background: rgba(217, 119, 6, 0.12); }
+  .rk-badge { padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+  .rk-b-info { background: #0284c7; color: #fff; }
+  .rk-b-gold { background: #f59e0b; color: #0f172a; }
+  .rk-b-green { background: #15803d; color: #fff; }
+  .rk-b-blue { background: #1d4ed8; color: #fff; }
+  .rk-b-gray { background: #334155; color: #e2e8f0; }
+</style>
+
+<div class="rk-card">
+  <div class="rk-header">
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+      <strong style="color:#f8fafc;">🧭 Radar Stratégique : Hors-KvK vs Réserves KvK Prep</strong>
+      <span class="rk-badge rk-b-info">KvK J1 dans {{ radar_kvk_global.jours_avant_kvk_j1 }} j.</span>
+    </div>
+    <div style="font-size:0.9rem; color:#cbd5e1;">
+      Score KvK sécurisé en sac :
+      <span class="rk-badge rk-b-gold" style="font-size:0.88rem;">🏆 ~{{ radar_kvk_global.total_pts_kvk_projetes|intcomma }} pts</span>
+    </div>
+  </div>
+
+  <div class="rk-body">
+    <!-- COLONNE GAUCHE : ACTIONS HORS-KVK & SURPLUS ÉVÉNEMENTS -->
     <div>
-      <h2 style="margin: 0;">🧭 Feuille de Route Globale : Hors-KvK vs Réserves KvK (J-{{ radar_kvk_global.jours_avant_kvk_j1 }})</h2>
-      <small style="opacity: 0.85;">Actions immédiates sans perte de points KvK vs réserves sanctuarisées pour la préparation.</small>
-    </div>
-    <span style="padding: 0.35rem 0.8rem; border-radius: 6px; background: rgba(139, 92, 246, 0.18); color: #c4b5fd; font-weight: 600; font-size: 0.88rem;">
-      🏆 Potentiel KvK sécurisé : ~{{ radar_kvk_global.total_pts_kvk_projetes|intcomma }} pts
-    </span>
-  </div>
-
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;">
-    <div style="padding: 0.8rem; border-radius: 8px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25);">
-      <h3 style="margin-top: 0; color: #34d399; font-size: 0.98rem;">✅ À faire maintenant (Hors-KvK)</h3>
-      {% for act in radar_kvk_global.actions_hors_kvk %}
-        <div style="padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem;">
-          <a href="{{ act.url }}" style="text-decoration: none; color: inherit;">
-            <strong>{{ act.module }} :</strong> {{ act.titre }} ➡️
+      <h6 class="rk-col-title" style="color:#4ade80;">✅ Actions Autorisées Hors-KvK & Surplus Événements</h6>
+      <div class="rk-list">
+        {% for act in radar_kvk_global.actions_hors_kvk %}
+          <a href="{{ act.url }}" class="rk-item {% if 'Event Entraînement' in act.module %}rk-item-event{% endif %}">
+            <div>
+              {% if "Event Entraînement" in act.module %}
+                <span class="rk-badge rk-b-gold" style="margin-right:0.35rem;">{{ act.module }}</span>
+              {% elif "Casernes" in act.module %}
+                <span class="rk-badge rk-b-blue" style="margin-right:0.35rem;">{{ act.module }}</span>
+              {% else %}
+                <span class="rk-badge rk-b-green" style="margin-right:0.35rem;">{{ act.module }}</span>
+              {% endif %}
+              <span>{{ act.titre }}</span>
+            </div>
+            <span style="color:#64748b;">➔</span>
           </a>
-        </div>
-      {% endfor %}
+        {% empty %}
+          <div class="rk-item" style="color:#94a3b8;">
+            Aucune action immédiate : continuez vos productions naturelles et économisez vos speedups.
+          </div>
+        {% endfor %}
+      </div>
     </div>
 
-    <div style="padding: 0.8rem; border-radius: 8px; background: rgba(245, 158, 11, 0.06); border: 1px solid rgba(245, 158, 11, 0.25);">
-      <h3 style="margin-top: 0; color: #fbbf24; font-size: 0.98rem;">🔒 Sanctuarisé pour le KvK Prep</h3>
-      {% for res in radar_kvk_global.reserves_kvk %}
-        <div style="padding: 0.4rem 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.85rem;">
-          <a href="{{ res.url }}" style="text-decoration: none; color: inherit;">
-            <span style="padding: 1px 6px; border-radius: 4px; background: rgba(245, 158, 11, 0.2); color: #fbbf24; font-size: 0.74rem; font-weight: 600;">{{ res.jour }}</span>
-            <strong>{{ res.module }}</strong> : <span style="color: #a78bfa;">+{{ res.pts|intcomma }} pts</span> ➡️
+    <!-- COLONNE DROITE : RÉSERVES SANCTUARISÉES POUR LE KVK -->
+    <div>
+      <h6 class="rk-col-title" style="color:#fbbf24;">🔒 Réserves Sanctuarisées (KvK Prep)</h6>
+      <div class="rk-list">
+        {% for res in radar_kvk_global.reserves_kvk %}
+          <a href="{{ res.url }}" class="rk-item">
+            <div>
+              <span class="rk-badge rk-b-gray" style="margin-right:0.35rem;">{{ res.jour }}</span>
+              <strong>{{ res.module }}</strong>
+            </div>
+            <span class="rk-badge rk-b-gold">+{{ res.pts|intcomma }} pts</span>
           </a>
-        </div>
-      {% endfor %}
+        {% empty %}
+          <div class="rk-item" style="color:#94a3b8;">
+            Accumulez vos accélérateurs, charmes et matériaux en vue du KvK.
+          </div>
+        {% endfor %}
+      </div>
     </div>
   </div>
-</section>
+</div>
 {% endif %}
+
+
 {% if widget_events %}
 <div class="p-5 rounded-xl bg-slate-900/90 border border-slate-800 shadow-lg space-y-4">
 

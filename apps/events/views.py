@@ -20,6 +20,7 @@ from core.gear_engine import (
     simuler_roadmap_gov_gear,
     simuler_roadmap_hero_gear,
 )
+
 from core.hero_engine import CATALOGUE_37_HEROS
 from core.kvk_engine import JOURS_KVK_PREP, simuler_points_kvk_joueur
 from core.mobilisation_engine import (
@@ -382,6 +383,65 @@ def _extraire_plan_avancement_joueur(user, inv_dict: dict) -> tuple[dict, dict]:
 
     return besoins, details
 
+def _calculer_plan_troupes_hors_kvk(user, inv_dict: dict) -> dict:
+    """
+    Calcule la capacité réaliste d'entraînement Tier-1 pendant un événement Hors-KvK
+    sans entamer la réserve de speedups requise pour les promotions du Jour 4 KvK.
+    """
+    from core.troop_engine import (
+        PUISSANCE_PAR_UNITE,
+        detecter_jours_avant_kvk_j4,
+        planifier_entrainement_kvk_j4,
+        simuler_multimarches_bear_hunt,
+    )
+
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    decalage_srv = int(getattr(config_srv, "decalage_cycle_jours", 0) or 0) if config_srv else 0
+    info_kvk = detecter_jours_avant_kvk_j4(age_serveur=age_srv, decalage_cycle=decalage_srv)
+
+    troupes_qs = list(user.troupes.all()) if hasattr(user, "troupes") else []
+    troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in troupes_qs)
+    effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
+    tier_cible = "T10"
+
+    for t in troupes_qs:
+        cl = str(t.classe or "")
+        if "inf" in cl.lower():
+            effectifs_map["Infanterie"] += int(t.effectif_total or 0)
+        elif "cav" in cl.lower():
+            effectifs_map["Cavalerie"] += int(t.effectif_total or 0)
+        elif "arc" in cl.lower():
+            effectifs_map["Archers"] += int(t.effectif_total or 0)
+        if t.tier_actuel in PUISSANCE_PAR_UNITE:
+            tier_cible = t.tier_actuel
+
+    cap_marche_estimee = max(sum(effectifs_map.values()) // 3, 100_000)
+    bear_sim = simuler_multimarches_bear_hunt(
+        nb_marches=6,
+        capacite_marche=cap_marche_estimee,
+        gen_serveur=3,
+        effectifs_casernes=effectifs_map,
+    )
+    besoin_inf_radiant = int(round(cap_marche_estimee * 3 * 0.516))
+    manque_inf_radiant = max(0, besoin_inf_radiant - effectifs_map["Infanterie"])
+
+    return planifier_entrainement_kvk_j4(
+        tier_cible=tier_cible,
+        bonus_vitesse_base_pct=120.0,
+        ministre_education_j4=True,
+        total_acc_dispo_min=(
+            inv_dict.get("Accélérateurs Entraînement (min)", 0)
+            + inv_dict.get("Accélérateurs Universels (min)", 0)
+        ),
+        jours_avant_kvk_j4=info_kvk["jours"],
+        unites_deja_a_promouvoir=troupes_prom,
+        manque_bear_unites=bear_sim["manque_arc"] + bear_sim["manque_cav"] + bear_sim["manque_inf"],
+        manque_inf_radiant=manque_inf_radiant,
+        manque_arc_bear=bear_sim["manque_arc"],
+        manque_cav_bear=bear_sim["manque_cav"],
+        gain_hebdo_acc_jours=3.5,
+    )
 
 def _calculer_paniers_rendement_boutiques(
     user, inv_dict: dict, achats_urgents: list[dict]
@@ -573,24 +633,24 @@ def alliance_brawl_planner(request):
         it.item: it.stock_actuel
         for it in InventaireItem.objects.filter(joueur=request.user)
     }
-
-    # Mapping par défaut des stocks joueur vers les slugs du brawl
+    plan_trp_off = _calculer_plan_troupes_hors_kvk(request.user, inv_map)
+    heures_surplus_off = int(round(plan_trp_off["excedent_promo_jours"] * 24))
+    
+    # Hors-KvK : 0 promotion (gardées pour KvK J4) + uniquement les heures d'accélérateurs en surplus
     stocks_brawl = {
-        "troops_training": inv_dict.get("Accélérateurs Entraînement (min)", 0) // 60,
-        "troop_promotion": inv_dict.get("Troupes Prêtes à Promouvoir", 0),
-        "speedup_general": inv_dict.get("Accélérateurs Universels (min)", 0) // 60,
+        "troops_t10_h": heures_surplus_off,
+        "troop_promotion": 0,  # Les promotions sont strictement réservées au KvK Jour 4
+        "speedup_general": 0,
         "troop_healing": inv_dict.get("Blessés en Infirmerie", 0),
         "rally_participation": inv_dict.get("Participations Rallyes Prévues", 0),
     }
 
     objectif_cible = 250_000
-
     if request.method == "POST":
         try:
             objectif_cible = int(request.POST.get("objectif_4_coffres", 250_000))
         except ValueError:
             objectif_cible = 250_000
-
         for k in stocks_brawl:
             val_str = request.POST.get(f"qte_{k}")
             if val_str is not None:
@@ -598,18 +658,41 @@ def alliance_brawl_planner(request):
                     stocks_brawl[k] = max(0, int(val_str))
                 except ValueError:
                     pass
-
-        messages.success(
-            request, "✅ Simulation Alliance Brawl mise à jour avec succès !"
-        )
+        messages.success(request, "✅ Simulation Alliance Brawl mise à jour avec succès !")
 
     simulation = simuler_alliance_brawl(stocks_brawl, objectif_custom=objectif_cible)
+    # Enrichit le conseil Alliance Brawl avec la répartition exacte par classe
+    if plan_trp_off["peut_depenser_ailleurs"] and plan_trp_off["troupes_t_moins_1_event_hors_kvk"] > 0:
+        rep_off = (
+            f"{plan_trp_off['alloc_event_inf']:,} Inf · "
+            f"{plan_trp_off['alloc_event_cav']:,} Cav · "
+            f"{plan_trp_off['alloc_event_arc']:,} Arc"
+        )
+        actions_par_slug["troops_t10_h"].append(
+            {
+                "titre": (
+                    f"🪖 Surplus autorisé ({plan_trp_off['excedent_promo_jours']} j.) : entraîner "
+                    f"+{plan_trp_off['troupes_t_moins_1_event_hors_kvk']:,} {plan_trp_off['tier_hors_kvk']} ({rep_off})"
+                ),
+                "cout": f"+{heures_surplus_off * 1050:,} pts (Réserve KvK J4 protégée)",
+                "url": "/troupes/",
+            }
+        )
+    else:
+        actions_par_slug["troops_t10_h"].append(
+            {
+                "titre": f"🔒 Aucun surplus — Garder 100% des speedups pour les promotions KvK J4 ({plan_trp_off['tier_hors_kvk']} ➡️ {plan_trp_off['tier_cible']})",
+                "cout": f"Réserve requise : {plan_trp_off['speedups_reserves_promo_jours']} j.",
+                "url": "/troupes/",
+            }
+        )
 
     return render(
         request,
         "events/alliance_brawl.html",
         {
             "simulation": simulation,
+            "plan_trp": plan_trp,
         },
     )
 
@@ -1303,12 +1386,21 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     "sub_actions": actions_hero_gear,
                 },
             ]
+            
         else:
-            actions_troupes = [
-                am
-                for am in toutes_ameliorations.get(4, [])
-                if "⚔️" in am["titre"] or "🪖" in am["titre"]
-            ]
+            plan_trp_hub = _calculer_plan_troupes_hors_kvk(user, inv_dict)
+            if plan_trp_hub["peut_depenser_ailleurs"] and plan_trp_hub["troupes_t_moins_1_event_hors_kvk"] > 0:
+                titre_trp_hub = (
+                    f"Entraîner +{plan_trp_hub['troupes_t_moins_1_event_hors_kvk']:,} {plan_trp_hub['tier_hors_kvk']} "
+                    f"({plan_trp_hub['alloc_event_inf']:,} Inf · {plan_trp_hub['alloc_event_cav']:,} Cav · {plan_trp_hub['alloc_event_arc']:,} Arc)"
+                )
+                desc_trp_hub = f"Surplus autorisé : {plan_trp_hub['excedent_promo_jours']} j. avec Ministre Éducation (+50%). Réserve KvK J4 protégée."
+                pts_trp_hub = f"+{int(round(plan_trp_hub['excedent_promo_jours'] * 24)) * 1050:,}"
+            else:
+                titre_trp_hub = f"🔒 Garder 100% des speedups pour les promotions KvK J4 ({plan_trp_hub['tier_hors_kvk']} ➡️ {plan_trp_hub['tier_cible']})"
+                desc_trp_hub = f"Stock projeté : {plan_trp_hub['stock_projete_kvk_jours']} j. / {plan_trp_hub['speedups_reserves_promo_jours']} j. requis pour le KvK."
+                pts_trp_hub = "Réserve KvK"
+
             actions_charmes = [
                 am for am in toutes_ameliorations.get(1, []) if "💎" in am["titre"]
             ]
@@ -1382,6 +1474,55 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                 "sub_actions": [],
             },
         ]
+    elif any("strongest" in f"{e.get('category', '')} {e.get('title', '')}".lower() for e in evs_sel):
+        sc_ev = next(
+            e for e in evs_sel
+            if "strongest" in f"{e.get('category', '')} {e.get('title', '')}".lower()
+        )
+        autres_du_jour = [e for e in evs_sel if e is not sc_ev]
+
+        current_event = {
+            "actif": True,
+            "is_future": selected_idx > 0,
+            "kicker": sc_ev["category"],
+            "title": f"{jour_sel['date_label']} · {sc_ev['title']}",
+            "points": 0,
+            "points_goal": 0,
+            "pct_fill": 100,
+            "paliers": [],
+        }
+
+        # 1. Carte principale : Strongest Governor (avec lien direct vers /events/sog/)
+        instructions = [
+            {
+                "title": sc_ev["title"],
+                "description": sc_ev["description"],
+                "synergy_class": "violet",
+                "synergy_label": sc_ev["category"],
+                "points": "Plan SoG",
+                "sub_actions": [
+                    {
+                        "titre": "👑 Ouvrir le Planificateur Strongest Governor (7 Jours) pour voir les actions du jour",
+                        "cout": "Arbitrage ROI",
+                        "faisable": True,
+                        "url": "/events/sog/",
+                    }
+                ],
+            }
+        ]
+
+        # 2. Cartes séparées pour les événements secondaires du même jour (ex: Bear Trap)
+        for ev_sec in autres_du_jour:
+            instructions.append(
+                {
+                    "title": f"{ev_sec['category']} — {ev_sec['title']}",
+                    "description": ev_sec["description"],
+                    "synergy_class": ev_sec["color_class"] if ev_sec["color_class"] in ("red", "violet") else "red",
+                    "synergy_label": ev_sec["category"],
+                    "points": ev_sec["bonus"],
+                    "sub_actions": [],
+                }
+            )
 
     else:
         ev_fallback = autre_ev_sel or (evs_sel[0] if evs_sel else None)
@@ -4145,3 +4286,78 @@ def waypost_sojourner_planner(request):
             "boutique_ui": boutique_ui,
         },
     )
+
+from django.contrib.auth.decorators import login_required
+from core.mystic_trial_engine import (
+    SALLES_MYSTIC_TRIAL,
+    get_salles_du_jour,
+    generer_plan_essai_1,
+    diagnostiquer_tentative,
+)
+
+@login_required
+def mystic_trial_hub(request):
+    user = request.user
+    salles_actives = get_salles_du_jour()
+    default_slug = salles_actives[0]["slug"]
+
+    salle_slug = request.GET.get("salle") or request.POST.get("salle") or default_slug
+    stage_cible = request.POST.get("stage_cible") or request.session.get("mt_stage", "26-1")
+
+    # Réinitialisation de la boucle d'essais si changement de stage ou bouton reset
+    if request.POST.get("action") == "reset_essais" or request.session.get("mt_stage") != stage_cible:
+        request.session["mt_stage"] = stage_cible
+        request.session["mt_historique"] = []
+
+    historique = request.session.get("mt_historique", [])
+    numero_essai = len(historique) + 1
+
+    plan_base = generer_plan_essai_1(user, salle_slug)
+    diagnostic = None
+
+    if request.method == "POST" and request.POST.get("action") == "analyser_essai":
+        ratio_utilise = request.POST.get("ratio_utilise", plan_base["salle"]["ratio_principal"])
+        ennemi_initial = int(request.POST.get("ennemi_initial") or 1000000)
+        ennemi_restant = int(request.POST.get("ennemi_restant") or 0)
+
+        # Si tu as déjà une fonction OCR dans views.py, appelle-la ici :
+        if request.FILES.get("screenshot_rapport") and "extraire_donnees_rapport_mystic" in globals():
+            ocr_data = extraire_donnees_rapport_mystic(request.FILES["screenshot_rapport"])
+            if ocr_data:
+                ennemi_initial = ocr_data.get("ennemi_initial", ennemi_initial)
+                ennemi_restant = ocr_data.get("ennemi_restant", ennemi_restant)
+
+        diagnostic = diagnostiquer_tentative(
+            salle_slug=salle_slug,
+            ratio_utilise=ratio_utilise,
+            ennemi_initial=ennemi_initial,
+            ennemi_restant=ennemi_restant,
+            numero_essai=numero_essai,
+            user=user,
+        )
+
+        pct_restant = round((ennemi_restant / max(ennemi_initial, 1)) * 100, 1)
+        historique.append({
+            "essai": numero_essai,
+            "ratio": ratio_utilise,
+            "ennemi_restant": ennemi_restant,
+            "pct_restant": pct_restant,
+            "statut": diagnostic["statut"],
+        })
+        request.session["mt_historique"] = historique
+        numero_essai = len(historique) + 1
+
+    ratio_propose = diagnostic["nouveau_ratio"] if diagnostic else plan_base["salle"]["ratio_principal"]
+
+    context = {
+        "toutes_salles": SALLES_MYSTIC_TRIAL,
+        "salles_actives": salles_actives,
+        "salle_slug": salle_slug,
+        "stage_cible": stage_cible,
+        "plan_base": plan_base,
+        "diagnostic": diagnostic,
+        "historique": historique,
+        "numero_essai": numero_essai,
+        "ratio_propose": ratio_propose,
+    }
+    return render(request, "events/mystic_trial.html", context)

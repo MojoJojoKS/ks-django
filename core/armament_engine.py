@@ -60,8 +60,9 @@ def simuler_competition_armement(
     speedups_min = (
         int(inventaire_dict.get("Accélérateurs Universels (min)", 0))
         if utiliser_tout_le_stock
-        else 0
+        else int(besoins.get("speedups_libres_min", 0))
     )
+
 
     sources = []
     if version == "hero_gear":

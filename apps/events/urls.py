@@ -43,4 +43,5 @@ urlpatterns = [
     path("waypost/", views.waypost_sojourner_planner, name="waypost_sojourner"),
     path("officer-project/", views.officer_project_planner, name="officer_project"),
     path("brawl/", views.alliance_brawl_planner, name="alliance_brawl"),
+    path("mystic-trial/", views.mystic_trial_hub, name="mystic_trial"),
 ]
