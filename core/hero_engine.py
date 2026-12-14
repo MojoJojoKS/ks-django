@@ -1351,3 +1351,75 @@ def classer_equipement_depuis_fiches(
         "Joiner": joiners,
         "xp_reforge_dispo": xp_reforge_dispo,
     }
+
+def analyser_hero_drill_camp(heros_qs, tc_niveau: int = 30) -> dict:
+    """
+    Identifie les 5 Instructeurs du Hero Drill Camp (top 5 niveaux manuels),
+    calcule le niveau synchronisé gratuit (= min des 5 instructeurs) et détecte
+    les héros en Drill Slot qui gaspillent de l'EXP manuelle (éligibles à Level Reset).
+    """
+    tous = list(heros_qs)
+    if not tous:
+        return {
+            "instructeurs": [],
+            "niveau_drill_sync": 1,
+            "slots_debloques": 5,
+            "heros_a_reset": [],
+            "conseil": "Ajoutez vos héros pour activer l'analyse du Hero Drill Camp.",
+        }
+
+    # Trie par niveau décroissant puis par étoiles/génération pour identifier les 5 instructeurs
+    tries = sorted(
+        tous,
+        key=lambda h: (int(h.niveau or 1), float(h.etoiles or 0.0), int(h.generation or 1)),
+        reverse=True,
+    )
+    instructeurs = tries[:5]
+    autres = tries[5:]
+    niveau_sync = min(int(h.niveau or 1) for h in instructeurs) if instructeurs else 1
+
+    # Slots débloqués selon le niveau du Centre-Ville (5 au départ jusqu'à 20+ à TC 30)
+    tc = max(1, int(tc_niveau or 1))
+    slots_debloques = 5 if tc < 10 else min(25, 5 + ((tc - 8) // 2) * 2)
+
+    # Tout héros hors Top 5 ayant un niveau manuel > 1 peut être réinitialisé (Level Reset)
+    # pour récupérer 100% de son EXP et la concentrer sur les 5 Instructeurs
+    heros_a_reset = [
+        {"id": h.id, "nom": h.nom, "niveau": int(h.niveau or 1)}
+        for h in autres
+        if int(h.niveau or 1) > 1 and int(h.niveau or 1) < niveau_sync
+    ]
+
+    if heros_a_reset:
+        noms_r = ", ".join(f"{h['nom']} (Niv.{h['niveau']})" for h in heros_a_reset[:4])
+        conseil = (
+            f"♻️ Optimisation EXP : Utilisez 'Level Resets' sur {noms_r} pour récupérer 100% "
+            f"de leur EXP, puis placez-les en Drill Slot (ils passeront automatiquement Niv. {niveau_sync}) !"
+        )
+    elif niveau_sync >= 80:
+        conseil = (
+            f"🏆 Vos 5 Instructeurs sont Niv. {niveau_sync} Max : tous les héros placés dans vos "
+            f"{slots_debloques} Drill Slots sont gratuitement Niv. {niveau_sync} !"
+        )
+    else:
+        conseil = (
+            f"🎯 Concentrez 100% de votre EXP Héros uniquement sur vos 5 Instructeurs "
+            f"({', '.join(h.nom for h in instructeurs)}) pour monter tous vos Drill Slots au Niv. {niveau_sync}+."
+        )
+
+    return {
+        "instructeurs": [
+            {
+                "id": h.id,
+                "nom": h.nom,
+                "classe": h.classe,
+                "niveau": int(h.niveau or 1),
+                "etoiles": float(h.etoiles or 0.0),
+            }
+            for h in instructeurs
+        ],
+        "niveau_drill_sync": niveau_sync,
+        "slots_debloques": slots_debloques,
+        "heros_a_reset": heros_a_reset,
+        "conseil": conseil,
+    }

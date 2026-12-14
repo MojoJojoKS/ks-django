@@ -310,13 +310,35 @@ def wizard_suivi(request, mode="maj-hebdo", etape=None):
                 ile.prosperite_jeu = max(0, int(request.POST.get("prosperite_jeu") or 0))
                 ile.save()
 
-                for t in user.troupes.all():
+                tiers_valides = set(TIERS_TROUPES)
+                for t in list(user.troupes.all()):
+                    if request.POST.get(f"trp_del_{t.id}") == "1":
+                        t.delete()
+                        continue
                     if f"trp_eff_{t.id}" in request.POST:
                         tier_v = request.POST.get(f"trp_tier_{t.id}", t.tier_actuel)
-                        if tier_v in TIERS_TROUPES:
+                        if tier_v in tiers_valides:
                             t.tier_actuel = tier_v
                         t.effectif_total = max(0, int(request.POST.get(f"trp_eff_{t.id}") or 0))
                         t.save(update_fields=["tier_actuel", "effectif_total"])
+
+                for cl, tr, ef in zip(
+                    request.POST.getlist("new_trp_classe[]"),
+                    request.POST.getlist("new_trp_tier[]"),
+                    request.POST.getlist("new_trp_eff[]"),
+                ):
+                    eff_int = max(0, int(ef or 0))
+                    if cl in ("Infanterie", "Cavalerie", "Archers") and tr in tiers_valides and eff_int > 0:
+                        obj_t, created_t = TroupeJoueur.objects.get_or_create(
+                            joueur=user,
+                            classe=cl,
+                            tier_actuel=tr,
+                            defaults={"effectif_total": eff_int},
+                        )
+                        if not created_t:
+                            obj_t.effectif_total += eff_int
+                            obj_t.save(update_fields=["effectif_total"])
+
 
             # SAUVEGARDE DES RESSOURCES ATTITRÉES DE L'ÉTAPE (InventaireItem)
             for nom_item, cat in etape_cfg["items"]:
@@ -388,6 +410,9 @@ def wizard_suivi(request, mode="maj-hebdo", etape=None):
         "experts_list": user.experts.all().order_by("-debloque", "-niveau_affinite", "nom") if etape == "masters" else [],
         "ile_obj": getattr(user, "etat_ile", None) if etape == "research-ile" else None,
         "troupes_list": user.troupes.all() if etape == "research-ile" else [],
+        "tiers_choices": TIERS_TROUPES,
+        "troupes_list": user.troupes.all() if etape == "research-ile" else [],
+        "classes_troupes": ["Infanterie", "Cavalerie", "Archers"],
         "tiers_choices": TIERS_TROUPES,
     })
 

@@ -635,39 +635,78 @@
             </div>
 
             <!-- Troupes & Tiers -->
-            <div class="lg:col-span-6 card-surface rounded-2xl p-6 space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-bold text-white">⚔️ Effectifs & Tiers de Troupes</h2>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
-                        💾 Sauvegarder Base
-                    </button>
-                </div>
+            <div style="background:rgba(9,13,22,0.7); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:14px; margin-bottom:14px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+    <strong style="color:#fff; font-size:0.95rem;">⚔️ Effectifs des Troupes</strong>
+    <span style="font-size:0.75rem; color:#94a3b8;">Cliquez sur + pour ajouter un autre Tier</span>
+  </div>
 
-                <div class="space-y-2.5 text-xs">
-                    {% for t in troupes %}
-                    <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="font-bold text-white text-sm">{{ t.classe }}</span>
-                            <select name="trp_tier_{{ t.id }}">
-                                {% for tier in tiers_choices %}
-                                <option value="{{ tier }}" {% if t.tier_actuel == tier %}selected{% endif %}>{{ tier }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <span class="block text-[10px] text-slate-400 mb-1">Effectif total</span>
-                                <input type="number" name="trp_eff_{{ t.id }}" min="0" value="{{ t.effectif_total }}" class="w-full">
-                            </div>
-                            <div>
-                                <span class="block text-[10px] text-slate-400 mb-1">À promouvoir</span>
-                                <input type="number" name="trp_prom_{{ t.id }}" min="0" value="{{ t.qte_a_promouvoir }}" class="w-full">
-                            </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-            </div>
+    {% for classe_nom in classes_troupes %}
+  <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <span style="font-weight:700; color:#e2e8f0; font-size:0.88rem;">{{ classe_nom }}</span>
+      <button type="button" onclick="ajouterLigneTroupe('{{ classe_nom }}')"
+              style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.45); border-radius:6px; width:26px; height:26px; font-weight:800; cursor:pointer; line-height:1;"
+              title="Ajouter un palier pour {{ classe_nom }}">+</button>
+    </div>
+
+    <div id="zone-troupes-{{ classe_nom }}" style="display:flex; flex-direction:column; gap:6px;">
+      {% for t in troupes %}
+        {% if t.classe == classe_nom %}
+        <div class="ligne-troupe" style="display:grid; grid-template-columns: 92px 1fr 28px; gap:6px; align-items:center;">
+          <select name="trp_tier_{{ t.id }}" style="background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px; font-weight:700;">
+            {% for tr in tiers_choices %}
+            <option value="{{ tr }}" {% if t.tier_actuel == tr %}selected{% endif %}>{{ tr }}</option>
+            {% endfor %}
+          </select>
+          <input type="number" name="trp_eff_{{ t.id }}" value="{{ t.effectif_total }}" min="0"
+                 style="background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px; font-weight:700; width:100%; box-sizing:border-box;">
+          <input type="hidden" name="trp_del_{{ t.id }}" value="0" class="flag-del">
+          <button type="button" onclick="supprimerLigneExistante(this)"
+                  style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; height:30px; cursor:pointer; font-weight:700;"
+                  title="Supprimer cette ligne">×</button>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+
+<script>
+function ajouterLigneTroupe(classeNom) {
+  const zone = document.getElementById("zone-troupes-" + classeNom);
+  if (!zone) return;
+  const row = document.createElement("div");
+  row.style.cssText = "display:grid; grid-template-columns: 92px 1fr 28px; gap:6px; align-items:center;";
+  row.innerHTML = `
+    <input type="hidden" name="new_trp_classe[]" value="${classeNom}">
+    <select name="new_trp_tier[]" style="background:#090d16; border:1px solid rgba(245,158,11,0.45); color:#fbbf24; border-radius:6px; padding:6px; font-weight:700;">
+      <option value="T6">T6</option>
+      <option value="T7">T7</option>
+      <option value="T8" selected>T8</option>
+      <option value="T9">T9</option>
+      <option value="T10">T10</option>
+      <option value="T11">T11</option>
+    </select>
+    <input type="number" name="new_trp_eff[]" placeholder="Effectif..." min="0"
+           style="background:#090d16; border:1px solid rgba(245,158,11,0.45); color:#fff; border-radius:6px; padding:6px 8px; font-weight:700; width:100%; box-sizing:border-box;">
+    <button type="button" onclick="this.parentElement.remove()"
+            style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; height:30px; cursor:pointer; font-weight:700;">×</button>
+  `;
+  zone.appendChild(row);
+}
+
+function supprimerLigneExistante(btn) {
+  const row = btn.closest(".ligne-troupe");
+  if (!row) return;
+  const flag = row.querySelector(".flag-del");
+  if (flag) flag.value = "1";
+  row.style.display = "none";
+}
+</script>
+
         </form>
 
         <!-- Recherches Prioritaires & Configuration Académie -->

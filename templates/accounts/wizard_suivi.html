@@ -275,22 +275,74 @@
                 </div>
               {% endif %}
 
-              <div style="padding: 0.65rem; border-radius: 8px; background: rgba(7, 17, 31, 0.7); border: 1px solid rgba(255,255,255,0.08);">
-                <div style="font-weight: 700; font-size: 0.84rem; margin-bottom: 0.45rem; color: #f8fafc;">⚔️ Effectifs des Troupes</div>
-                <div style="display: grid; gap: 0.45rem;">
-                  {% for t in troupes_list %}
-                    <div style="display: grid; grid-template-columns: 1fr 0.8fr 1.2fr; gap: 0.4rem; align-items: center;">
-                      <strong style="font-size: 0.8rem;">{{ t.classe }}</strong>
-                      <select name="trp_tier_{{ t.id }}" style="padding: 0.28rem; font-size: 0.78rem;">
-                        {% for tr in tiers_choices %}
-                          <option value="{{ tr }}" {% if t.tier_actuel == tr %}selected{% endif %}>{{ tr }}</option>
-                        {% endfor %}
-                      </select>
-                      <input type="number" name="trp_eff_{{ t.id }}" value="{{ t.effectif_total }}" min="0" placeholder="Effectif" style="width: 100%; padding: 0.28rem;">
-                    </div>
-                  {% endfor %}
+              <div style="margin-top:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                  <strong style="color:#fff; font-size:0.95rem;">⚔ Effectifs des Troupes</strong>
+                  <span style="font-size:0.75rem; color:#94a3b8;">+ pour ajouter un autre Tier</span>
                 </div>
+
+                {% for classe_nom in classes_troupes %}
+                <div style="margin-bottom:10px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span style="font-weight:700; color:#e2e8f0; font-size:0.88rem;">{{ classe_nom }}</span>
+                    <button type="button" onclick="ajouterLigneTroupeWizard('{{ classe_nom }}')"
+                            style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.45); border-radius:6px; width:26px; height:26px; font-weight:800; cursor:pointer; line-height:1;"
+                            title="Ajouter un palier pour {{ classe_nom }}">+</button>
+                  </div>
+
+                  <div id="wiz-troupes-{{ classe_nom }}" style="display:flex; flex-direction:column; gap:6px;">
+                    {% for t in troupes_list %}
+                      {% if t.classe == classe_nom %}
+                      <div class="wiz-ligne-troupe" style="display:grid; grid-template-columns: 92px 1fr 28px; gap:6px; align-items:center;">
+                        <select name="trp_tier_{{ t.id }}" style="background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px; font-weight:700;">
+                          {% for tr in tiers_choices %}
+                          <option value="{{ tr }}" {% if t.tier_actuel == tr %}selected{% endif %}>{{ tr }}</option>
+                          {% endfor %}
+                        </select>
+                        <input type="number" name="trp_eff_{{ t.id }}" value="{{ t.effectif_total }}" min="0"
+                              style="background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px; font-weight:700; width:100%; box-sizing:border-box;">
+                        <input type="hidden" name="trp_del_{{ t.id }}" value="0" class="flag-del">
+                        <button type="button" onclick="supprimerLigneTroupeWizard(this)"
+                                style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; height:30px; cursor:pointer; font-weight:700;"
+                                title="Supprimer cette ligne">×</button>
+                      </div>
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                </div>
+                {% endfor %}
               </div>
+
+              <script>
+              function ajouterLigneTroupeWizard(classeNom) {
+                const zone = document.getElementById("wiz-troupes-" + classeNom);
+                if (!zone) return;
+                const row = document.createElement("div");
+                row.style.cssText = "display:grid; grid-template-columns: 92px 1fr 28px; gap:6px; align-items:center;";
+                row.innerHTML = `
+                  <input type="hidden" name="new_trp_classe[]" value="${classeNom}">
+                  <select name="new_trp_tier[]" style="background:#090d16; border:1px solid rgba(245,158,11,0.45); color:#fbbf24; border-radius:6px; padding:6px; font-weight:700;">
+                    {% for tr in tiers_choices %}
+                    <option value="{{ tr }}" {% if tr == 'T8' %}selected{% endif %}>{{ tr }}</option>
+                    {% endfor %}
+                  </select>
+                  <input type="number" name="new_trp_eff[]" placeholder="Effectif..." min="0"
+                        style="background:#090d16; border:1px solid rgba(245,158,11,0.45); color:#fff; border-radius:6px; padding:6px 8px; font-weight:700; width:100%; box-sizing:border-box;">
+                  <button type="button" onclick="this.parentElement.remove()"
+                          style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; height:30px; cursor:pointer; font-weight:700;">×</button>
+                `;
+                zone.appendChild(row);
+              }
+
+              function supprimerLigneTroupeWizard(btn) {
+                const row = btn.closest(".wiz-ligne-troupe");
+                if (!row) return;
+                const flag = row.querySelector(".flag-del");
+                if (flag) flag.value = "1";
+                row.style.display = "none";
+              }
+              </script>
+
 
               <a href="/recherches/" target="_blank" class="kt-wiz-btn kt-wiz-btn-primary" style="text-align: center;">
                 🔬 Ajuster l'arbre de recherches ↗

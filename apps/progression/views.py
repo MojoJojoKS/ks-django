@@ -20,6 +20,7 @@ from core.governor_duel_engine import generer_composition_governor_duel
 from core.hero_engine import (
     CATALOGUE_37_HEROS,
     STRATEGIES_HEROS,
+    analyser_hero_drill_camp,
     calculer_cout_objectif_hero,
     calculer_formations_tactiques,
     classer_equipement_depuis_fiches,
@@ -467,6 +468,7 @@ def dashboard_progression(request):
             "bilan": bilan,
             "batiments": request.user.batiments.all(),
             "troupes": request.user.troupes.all(),
+            "classes_troupes": ["Infanterie", "Cavalerie", "Archers"],
             "tiers_choices": ["T6", "T7", "T8", "T9", "T10", "T11"],
             "cfg_tech": cfg_tech,
             "niv_academie": niv_academie,
@@ -506,12 +508,39 @@ def sauvegarder_puissance_base(request):
             b.niveau_truegold = max(0, int(request.POST.get(f"bat_tg_{b.id}") or 0))
             b.save(update_fields=["niveau_actuel", "niveau_truegold"])
 
-    for t in request.user.troupes.all():
+        tiers_valides = {"T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"}
+
+    # 1. Mise à jour des lignes existantes
+    for t in list(request.user.troupes.all()):
+        if request.POST.get(f"trp_del_{t.id}") == "1":
+            t.delete()
+            continue
         if f"trp_tier_{t.id}" in request.POST:
-            t.tier_actuel = request.POST.get(f"trp_tier_{t.id}", t.tier_actuel)
-            t.effectif_total = max(0, int(request.POST.get(f"trp_eff_{t.id}") or 0))
-            t.qte_a_promouvoir = max(0, int(request.POST.get(f"trp_prom_{t.id}") or 0))
-            t.save(update_fields=["tier_actuel", "effectif_total", "qte_a_promouvoir"])
+            tier_val = request.POST.get(f"trp_tier_{t.id}", t.tier_actuel)
+            eff_val = max(0, int(request.POST.get(f"trp_eff_{t.id}") or 0))
+            if tier_val in tiers_valides:
+                t.tier_actuel = tier_val
+            t.effectif_total = eff_val
+            t.save(update_fields=["tier_actuel", "effectif_total"])
+
+    # 2. Ajout des nouvelles lignes créées avec le bouton "+"
+    new_classes = request.POST.getlist("new_trp_classe[]")
+    new_tiers = request.POST.getlist("new_trp_tier[]")
+    new_effs = request.POST.getlist("new_trp_eff[]")
+
+    for cl, tr, ef in zip(new_classes, new_tiers, new_effs):
+        eff_int = max(0, int(ef or 0))
+        if cl in ("Infanterie", "Cavalerie", "Archers") and tr in tiers_valides and eff_int > 0:
+            obj, created = TroupeJoueur.objects.get_or_create(
+                joueur=request.user,
+                classe=cl,
+                tier_actuel=tr,
+                defaults={"effectif_total": eff_int},
+            )
+            if not created:
+                obj.effectif_total += eff_int
+                obj.save(update_fields=["effectif_total"])
+
 
     messages.success(
         request, "✅ Bâtiments, niveaux Truegold et effectifs de troupes enregistrés."
@@ -1509,6 +1538,24 @@ def heros_academy(request):
             )
             return redirect(request.path)
 
+        elif action == "sync_drill_camp":
+            tc_obj = request.user.batiments.filter(nom__icontains="Centre-Ville").first()
+            tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+            drill = analyser_hero_drill_camp(request.user.heros.all(), tc_niveau=tc_niv)
+            niv_sync = drill["niveau_drill_sync"]
+            ids_inst = {i["id"] for i in drill["instructeurs"]}
+            nb_maj = (
+                request.user.heros.filter(actif=True)
+                .exclude(id__in=ids_inst)
+                .update(niveau=niv_sync)
+            )
+            messages.success(
+                request,
+                f"🎖 Hero Drill Camp : {nb_maj} héros synchronisés gratuitement au Niv. {niv_sync} !",
+            )
+            return redirect(request.path)
+
+
             return redirect(f"{request.path}?sel={hid}")
 
     # 3. Lecture du serveur, des stocks et des filtres GET
@@ -1608,6 +1655,10 @@ def heros_academy(request):
         bilan["fiches"], pieces_list=pieces_joueur, mode_combat=mode_combat
     )
 
+    tc_obj = request.user.batiments.filter(nom__icontains="Centre-Ville").first()
+    tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+    drill_camp = analyser_hero_drill_camp(request.user.heros.all(), tc_niveau=tc_niv)
+
     return render(
         request,
         "progression/heros.html",
@@ -1625,6 +1676,7 @@ def heros_academy(request):
             "repartition_garnison": repartition_garnison,
             "repartition_equipement": repartition_equipement,
             "mode_combat": mode_combat,
+            "drill_camp": drill_camp,
         },
     )
 

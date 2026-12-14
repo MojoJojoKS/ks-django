@@ -29,7 +29,7 @@ class TroupeJoueur(models.Model):
     qte_a_promouvoir = models.PositiveIntegerField(default=0)
 
     class Meta:
-        unique_together = ("joueur", "classe")
+        unique_together = ("joueur", "classe", "tier_actuel")
 
 
 class OrientationRechercheJoueur(models.Model):
