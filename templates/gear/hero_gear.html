@@ -63,10 +63,29 @@
         KvK J4 Mithril : {{ pts_j4_mithril|intcomma }} pts · KvK J5 Hammers : {{ pts_j5_hammers|intcomma }} pts
       </span>
     </div>
+    <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+  {% if not mode_equilibre and xp_reforge_dispo > 0 %}
+  <div style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:12px 16px; margin-bottom:16px; font-size:0.86rem; color:#e2e8f0;">
+    ♻️ <strong>Banque d'EXP détectée (Rangs #7 à #12) :</strong> Récupérez <strong>{{ xp_reforge_dispo|intcomma }} EXP</strong> à 100 % via <em>Enhancement Reforge</em> gratuit pour booster vos pièces #1 et #2.
+    <button type="button"
+        onclick="const m = document.getElementById('modal-reforge-gear'); if (m) m.style.display = 'flex';"
+            style="background:rgba(56,189,248,0.18); color:#38bdf8; border:1px solid rgba(56,189,248,0.45); border-radius:6px; padding:4px 10px; font-weight:700; cursor:pointer; margin-left:8px; font-size:0.82rem;">
+      ♻️ Reforger mes pièces #7 à #12 ➔
+    </button>
+  </div>
+  {% endif %}
+</div>
+
     <div class="kt-grid-3">
       <div class="kt-box kt-box-green">
         <div style="font-weight:700; color:#34d399; margin-bottom:6px;">✅ Autorisé Hors-KvK (0 pt)</div>
         <div style="font-size:0.85rem; color:#cbd5e1;">Dépensez votre <strong>EXP d'Équipement</strong> dès maintenant sur vos pièces prioritaires (Rangs #1 à #6).</div>
+        <div style="margin-top:8px;">
+          <a href="javascript:void(0)" onclick="document.getElementById('modal-exp-gear').style.display='flex'"
+            style="color:#34d399; font-size:0.82rem; font-weight:700; text-decoration:underline;">
+            ➕ Ajouter mes Plaques d'EXP &amp; Équipements (Gris, Vert, Bleu, Violet)
+          </a>
+        </div>
       </div>
       <div class="kt-box kt-box-blue">
         <div style="font-weight:700; color:#38bdf8; margin-bottom:6px;">✨ Double Gain Hors-KvK</div>
@@ -78,8 +97,7 @@
       </div>
     </div>
   </div>
-
-  {% if xp_reforge_dispo > 0 %}
+  {% if not mode_equilibre and bilan.banque_exp > 0 %}
   <div class="kt-card kt-box-blue" style="margin-bottom:20px;">
     <strong style="color:#38bdf8;">♻ Banque d'EXP détectée (Rangs #7 à #12) :</strong>
     Récupérez <strong>{{ xp_reforge_dispo|intcomma }} EXP</strong> à 100 % via <em>Enhancement Reforge</em> gratuit pour booster vos pièces #1 et #2.
@@ -175,34 +193,111 @@
         {% endif %}
       </div>
 
-      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
-        <span class="kt-badge">EXP : <strong>{{ stocks.xp_gear|intcomma }}</strong></span>
-        <span class="kt-badge">Hammers : <strong>{{ stocks.hammers|intcomma }}</strong></span>
-        <span class="kt-badge">Mythic : <strong>{{ stocks.mythic_gear }}</strong></span>
-        <span class="kt-badge">Mithril : <strong>{{ stocks.mithril }}</strong></span>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <a href="?filtre=TOUT" style="padding:6px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; text-decoration:none; {% if filtre_res == 'TOUT' %}background:#f59e0b; color:#090d16;{% else %}background:#1e293b; color:#cbd5e1;{% endif %}">
+            📋 Tout
+          </a>
+          <a href="?filtre=EXP" style="padding:6px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; text-decoration:none; {% if filtre_res == 'EXP' %}background:#10b981; color:#fff;{% else %}background:#1e293b; color:#34d399;{% endif %}">
+            ⚡ EXP ({{ stocks.xp_gear|intcomma }})
+          </a>
+          <a href="?filtre=HAMMERS" style="padding:6px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; text-decoration:none; {% if filtre_res == 'HAMMERS' %}background:#3b82f6; color:#fff;{% else %}background:#1e293b; color:#60a5fa;{% endif %}">
+            🔨 Hammers ({{ stocks.hammers|intcomma }})
+          </a>
+          <a href="?filtre=MYTHIC" style="padding:6px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; text-decoration:none; {% if filtre_res == 'MYTHIC' %}background:#f59e0b; color:#090d16;{% else %}background:#1e293b; color:#fbbf24;{% endif %}">
+            👑 Mythic ({{ stocks.mythic_gear|intcomma }})
+          </a>
+          <a href="?filtre=MITHRIL" style="padding:6px 12px; border-radius:999px; font-size:0.8rem; font-weight:700; text-decoration:none; {% if filtre_res == 'MITHRIL' %}background:#ef4444; color:#fff;{% else %}background:#1e293b; color:#f87171;{% endif %}">
+            💎 Mithril ({{ stocks.mithril|intcomma }})
+          </a>
+        </div>
+
+        <div>
+          {% if mode_equilibre %}
+            <a href="?equilibre=0&filtre={{ filtre_res }}" style="display:inline-flex; align-items:center; gap:6px; background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.45); border-radius:999px; padding:6px 12px; font-size:0.8rem; font-weight:700; text-decoration:none;">
+              ⚖️ Mode Équilibré (12 pièces) · <span style="text-decoration:underline;">Focus 6</span>
+            </a>
+          {% else %}
+            <a href="?equilibre=1&filtre={{ filtre_res }}" style="display:inline-flex; align-items:center; gap:6px; background:#1e293b; color:#cbd5e1; border:1px solid rgba(255,255,255,0.12); border-radius:999px; padding:6px 12px; font-size:0.8rem; font-weight:700; text-decoration:none;">
+              🎯 Focus 6 pièces · <span style="color:#38bdf8; text-decoration:underline;">Mode Équilibré (12)</span>
+            </a>
+          {% endif %}
+        </div>
       </div>
 
-            {% for r in hero_faisables %}
-      <div class="kt-step">
-        <div style="font-weight:700; color:#fff; font-size:0.9rem;">{{ forloop.counter }}. {{ r.action }}</div>
-        <div style="font-size:0.8rem; color:#94a3b8; margin-top:3px;">{{ r.gain_stat }} • {{ r.cout_str }}</div>
+
+     {% for r in hero_faisables %}
+<form method="post" action="{% url 'gear:appliquer_hero' %}" style="margin:0 0 8px 0;">
+  {% csrf_token %}
+  <input type="hidden" name="action" value="valider_etape_hero_gear">
+  <input type="hidden" name="classe" value="{{ r.classe }}">
+  <input type="hidden" name="piece" value="{{ r.piece }}">
+  <input type="hidden" name="next_rar" value="{{ r.next_rar }}">
+  <input type="hidden" name="next_am" value="{{ r.next_am }}">
+  <input type="hidden" name="next_fg" value="{{ r.next_fg }}">
+  <input type="hidden" name="xp_req" value="{{ r.xp_req }}">
+  <input type="hidden" name="hammers_req" value="{{ r.hammers_req }}">
+  <input type="hidden" name="mythic_req" value="{{ r.mythic_req }}">
+  <input type="hidden" name="mithril_req" value="{{ r.mithril_req }}">
+
+  <button type="submit"
+          style="width:100%; text-align:left; background:rgba(9,13,22,0.75); border:1px solid rgba(52,211,153,0.22); border-radius:10px; padding:10px 14px; color:#e2e8f0; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:10px; transition:0.15s;"
+          onmouseover="this.style.borderColor='#10b981'; this.style.background='rgba(16,185,129,0.08)';"
+          onmouseout="this.style.borderColor='rgba(52,211,153,0.22)'; this.style.background='rgba(9,13,22,0.75)';"
+          title="Cliquer pour valider cette étape et déduire le coût">
+    <div>
+      <div style="font-weight:700; color:#fff; font-size:0.9rem;">
+        {{ forloop.counter }}. {{ r.action }}
       </div>
-      {% empty %}
-      <p style="color:#94a3b8; font-size:0.88rem;">Aucune amélioration Hero Gear faisable avec votre stock actuel.</p>
-      {% endfor %}
+      <div style="font-size:0.8rem; color:#94a3b8; margin-top:3px;">
+        <span style="color:#34d399; font-weight:600;">{{ r.gain_stat }}</span> · {{ r.cout_str }}
+      </div>
+    </div>
+    <span style="background:rgba(16,185,129,0.16); color:#34d399; border:1px solid rgba(16,185,129,0.4); border-radius:6px; padding:4px 10px; font-size:0.78rem; font-weight:700; white-space:nowrap;">
+      ✅ Valider
+    </span>
+  </button>
+</form>
+{% endfor %}
+
 
       {% if hero_a_venir %}
       <h3 style="font-size:0.95rem; font-weight:700; color:#fbbf24; margin:20px 0 12px;">🎯 Prochaines cibles prioritaires (à préparer)</h3>
       {% for r in hero_a_venir %}
       <div class="kt-step kt-step-wait">
-        <div style="font-weight:700; color:#e2e8f0; font-size:0.88rem;">{{ r.action }}</div>
+        <div style="font-weight:700; color:#e2e8f0; font-size:0.88rem;">
+          {{ r.action }}
+        {% if step.faisable %}
+  <form method="post" style="margin:0; display:inline;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="valider_etape_hero_gear">
+    <input type="hidden" name="classe" value="{{ step.classe }}">
+    <input type="hidden" name="piece" value="{{ step.piece }}">
+    <input type="hidden" name="next_rar" value="{{ step.next_rar }}">
+    <input type="hidden" name="next_am" value="{{ step.next_am }}">
+    <input type="hidden" name="next_fg" value="{{ step.next_fg }}">
+    <input type="hidden" name="xp_req" value="{{ step.xp_req }}">
+    <input type="hidden" name="hammers_req" value="{{ step.hammers_req }}">
+    <input type="hidden" name="mythic_req" value="{{ step.mythic_req }}">
+    <input type="hidden" name="mithril_req" value="{{ step.mithril_req }}">
+    <button type="submit"
+            style="background:linear-gradient(135deg, #10b981, #059669); color:#fff; border:none; border-radius:6px; padding:5px 11px; font-size:0.78rem; font-weight:700; cursor:pointer;">
+      ✅ Valider
+    </button>
+  </form>
+{% else %}
+  <span style="color:#f87171; font-size:0.78rem;">⏳ Manque : {{ step.manque_str }}</span>
+{% endif %}
+
+        </div>
         <div style="font-size:0.78rem; color:#94a3b8; margin-top:2px;">{{ r.gain_stat }} · Coût : {{ r.cout_str }}</div>
         <div style="font-size:0.78rem; color:#f59e0b; margin-top:2px;">Manque : {{ r.manque_str }}</div>
       </div>
-      {% endfor %}
-      {% endif %}
+{% endfor %}
+{% endif %}
 
-      {% if besoins_futurs %}
+{% if besoins_futurs %}
+
       <div class="kt-box kt-box-gold" style="margin-top:16px; font-size:0.83rem;">
         📦 <strong>Déficit net (10 étapes) :</strong>
         EXP : <strong>{{ besoins_futurs.manque_a_farmer.xp_gear|intcomma }}</strong> ·
@@ -214,4 +309,144 @@
     </div>
   </div>
 </div>
+
+<div id="modal-exp-gear" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#111827; border:1px solid rgba(52,211,153,0.4); border-radius:14px; max-width:520px; width:100%; padding:20px; color:#e2e8f0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <strong style="font-size:1.05rem; color:#fff;">⚡ Convertisseur Plaques d'EXP &amp; Équipements</strong>
+      <button type="button" onclick="document.getElementById('modal-exp-gear').style.display='none'"
+              style="background:transparent; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer;">✕</button>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="crediter_exp_hero_gear">
+
+      <div style="font-size:0.78rem; font-weight:700; color:#fbbf24; text-transform:uppercase; margin-bottom:6px;">📜 Plaques d'EXP (Enhancement XP)</div>
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:3px;">Plaque 10 XP</label>
+          <input type="number" name="plaque_10" data-pts="10" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:3px;">Plaque 100 XP</label>
+          <input type="number" name="plaque_100" data-pts="100" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#94a3b8; margin-bottom:3px;">Plaque 1 000 XP</label>
+          <input type="number" name="plaque_1000" data-pts="1000" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+      </div>
+
+      <div style="font-size:0.78rem; font-weight:700; color:#38bdf8; text-transform:uppercase; margin-bottom:6px;">🛡️ Équipements à recycler (Fodder)</div>
+      <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-bottom:16px;">
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#9ca3af; margin-bottom:3px;">⬜ Gris (Commun · 10 pts)</label>
+          <input type="number" name="gear_gris" data-pts="10" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(156,163,175,0.4); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#4ade80; margin-bottom:3px;">🟩 Vert (Peu commun · 30 pts)</label>
+          <input type="number" name="gear_vert" data-pts="30" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(74,222,128,0.4); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#60a5fa; margin-bottom:3px;">🟦 Bleu (Rare · 60 pts)</label>
+          <input type="number" name="gear_bleu" data-pts="60" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(96,165,250,0.4); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+        <div>
+          <label style="display:block; font-size:0.75rem; color:#c084fc; margin-bottom:3px;">🟪 Violet (Épique · 150 pts)</label>
+          <input type="number" name="gear_violet" data-pts="150" value="0" min="0" oninput="majTotalExpGear()"
+                 style="width:100%; box-sizing:border-box; background:#090d16; border:1px solid rgba(192,132,252,0.4); color:#fff; border-radius:6px; padding:6px 8px;">
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(9,13,22,0.8); padding:10px 12px; border-radius:8px; margin-bottom:14px;">
+        <span style="font-size:0.85rem; color:#cbd5e1;">Total calculé :</span>
+        <strong id="total-exp-gear-preview" style="font-size:1.05rem; color:#34d399;">+0 pts</strong>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" onclick="document.getElementById('modal-exp-gear').style.display='none'"
+                style="background:#1e293b; color:#cbd5e1; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer;">Annuler</button>
+        <button type="submit"
+                style="background:linear-gradient(135deg, #10b981, #059669); color:#fff; border:none; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer;">⚡ Créditer au stock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function majTotalExpGear() {
+  let total = 0;
+  document.querySelectorAll('#modal-exp-gear input[data-pts]').forEach(inp => {
+    const qte = Math.max(0, parseInt(inp.value || '0', 10));
+    const pts = parseInt(inp.getAttribute('data-pts') || '0', 10);
+    total += qte * pts;
+  });
+  document.getElementById('total-exp-gear-preview').textContent = '+' + total.toLocaleString('fr-FR') + ' pts';
+}
+</script>
+<div id="modal-reforge-gear" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div style="background:#111827; border:1px solid rgba(56,189,248,0.45); border-radius:14px; max-width:560px; width:100%; padding:20px; color:#e2e8f0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.08);">
+      <strong style="font-size:1.05rem; color:#fff;">♻️ Enhancement Reforge (Récupération 100 % EXP)</strong>
+      <button type="button" onclick="document.getElementById('modal-reforge-gear').style.display='none'"
+              style="background:transparent; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer;">✕</button>
+    </div>
+
+    <div style="font-size:0.84rem; color:#cbd5e1; margin-bottom:14px;">
+      <strong>Enhancement Reforge</strong> rembourse <strong>100 % de l'EXP d'amélioration</strong> sans perte (les niveaux de Forgehammers sont conservés). Sélectionnez une pièce secondaire (#7 à #12) pour la remettre au Niv. 0 :
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:8px; max-height:340px; overflow-y:auto; margin-bottom:14px;">
+      {% for p in pieces_hero_data %}
+        {% if p.rang >= 7 and p.rarete != 'Rouge' and p.niveau_amelioration > 0 %}
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px 12px;">
+          <div>
+            <div style="font-weight:700; color:#fff; font-size:0.9rem;">
+              <span style="color:#94a3b8; margin-right:6px;">#{{ p.rang }}</span>
+              {{ p.classe }} — {{ p.piece }} ({{ p.rarete }})
+            </div>
+            <div style="font-size:0.78rem; color:#38bdf8;">
+              Niveau actuel : <strong>Niv. {{ p.niveau_amelioration }}</strong> · Remboursement 100 % EXP
+            </div>
+          </div>
+          <form method="post" action="{% url 'gear:appliquer_hero' %}" style="margin:0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="reforger_piece_hero_gear">
+            <input type="hidden" name="piece_id" value="{{ p.id }}">
+            <button type="submit"
+                    style="background:linear-gradient(135deg, #0284c7, #0369a1); color:#fff; border:none; border-radius:6px; padding:6px 12px; font-size:0.8rem; font-weight:700; cursor:pointer; white-space:nowrap;">
+              ♻️ Reforger ➔ 0
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:12px;">
+      <form method="post" action="{% url 'gear:appliquer_hero' %}" style="margin:0;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reforger_tout_hero_gear">
+        <button type="submit"
+                style="background:linear-gradient(135deg, #10b981, #059669); color:#fff; border:none; border-radius:8px; padding:8px 16px; font-weight:700; cursor:pointer; font-size:0.85rem;">
+          ♻️ Tout reforger (+{{ xp_reforge_dispo|intcomma }} EXP)
+        </button>
+      </form>
+
+      <button type="button" onclick="document.getElementById('modal-reforge-gear').style.display='none'"
+              style="background:#1e293b; color:#cbd5e1; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:8px 14px; font-weight:700; cursor:pointer;">
+        Fermer
+      </button>
+    </div>
+
+  </div>
+</div>
+
 {% endblock %}

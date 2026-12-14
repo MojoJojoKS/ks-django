@@ -148,6 +148,14 @@ def hero_gear_academy(request):
     ctx = _contexte_commun_gear(request.user)
     inv, ratios = ctx["inv"], ctx["ratios"]
 
+    if "equilibre" in request.GET:
+        request.session["hero_gear_mode_equilibre"] = request.GET.get("equilibre") == "1"
+    mode_equilibre = bool(request.session.get("hero_gear_mode_equilibre", False))
+
+    filtre_res = request.GET.get("filtre", "TOUT").upper()
+    if filtre_res not in ("TOUT", "EXP", "HAMMERS", "MYTHIC", "MITHRIL"):
+        filtre_res = "TOUT"
+
     hero_gear_qs = request.user.hero_gear.all()
     pieces_hero_data = []
     for g in hero_gear_qs:
@@ -191,6 +199,7 @@ def hero_gear_academy(request):
         pas_xp=5,
         tc_niveau=ctx["tc_niv"],
         age_serveur=ctx["age_srv"],
+        mode_equilibre=mode_equilibre,
     )
 
     besoins_futurs = synthetiser_besoins_futurs(
@@ -209,7 +218,19 @@ def hero_gear_academy(request):
         age_serveur=ctx["age_srv"],
     )
 
-    faisables = [r for r in roadmap_hero if r["faisable"]]
+    # Filtrage par ressource si l'utilisateur a cliqué sur un badge
+    if filtre_res == "EXP":
+        roadmap_affichee = [r for r in roadmap_hero if r.get("xp_req", 0) > 0]
+    elif filtre_res == "HAMMERS":
+        roadmap_affichee = [r for r in roadmap_hero if r.get("hammers_req", 0) > 0]
+    elif filtre_res == "MYTHIC":
+        roadmap_affichee = [r for r in roadmap_hero if r.get("mythic_req", 0) > 0]
+    elif filtre_res == "MITHRIL":
+        roadmap_affichee = [r for r in roadmap_hero if r.get("mithril_req", 0) > 0]
+    else:
+        roadmap_affichee = roadmap_hero
+
+    faisables = [r for r in roadmap_affichee if r["faisable"]]
     pts_j4_mithril = sum(r.get("mithril_req", 0) * 40_000 for r in faisables)
     pts_j5_hammers = sum(r.get("hammers_req", 0) * 4_000 for r in faisables)
 
@@ -244,7 +265,6 @@ def hero_gear_academy(request):
             }
         )
 
-
     return render(
         request,
         "gear/hero_gear.html",
@@ -254,7 +274,7 @@ def hero_gear_academy(request):
             "xp_reforge_dispo": xp_reforge_dispo,
             "imbuement_rouge_ouvert": (ctx["tc_niv"] >= 30 and ctx["age_srv"] >= 40),
             "hero_faisables": faisables,
-            "hero_a_venir": [r for r in roadmap_hero if not r["faisable"]][:6],
+            "hero_a_venir": [r for r in roadmap_affichee if not r["faisable"]][:6],
             "besoins_futurs": besoins_futurs,
             "stocks": {
                 **stocks_hero,
@@ -267,6 +287,8 @@ def hero_gear_academy(request):
             "pts_j4_mithril": pts_j4_mithril,
             "pts_j5_hammers": pts_j5_hammers,
             "sets_hero_groupes": sets_hero_groupes,
+            "mode_equilibre": mode_equilibre,
+            "filtre_res": filtre_res,
         },
     )
 
@@ -609,15 +631,18 @@ def sauvegarder_hero_gear(request):
         rar = request.POST.get(f"hg_rar_{hg.id}")
         niv = request.POST.get(f"hg_niv_{hg.id}")
         fg = request.POST.get(f"hg_fg_{hg.id}")
-        port = request.POST.get(f"hg_port_{hg.id}")
+        port_set = request.POST.get(f"set_porteur_{hg.classe}")
         if rar in ("Épique", "Mythique", "Rouge"):
             hg.rarete = rar
         if niv is not None:
-            hg.niveau_amelioration = max(0, min(200, int(niv or 0)))
+            val_niv = max(0, min(200, int(niv or 0)))
+            if hg.rarete == "Rouge" and val_niv < 100:
+                val_niv = 100
+            hg.niveau_amelioration = val_niv
         if fg is not None:
             hg.niveau_forge = max(0, min(20, int(fg or 0)))
-        if port is not None:
-            hg.hero_porteur = port.strip()
+        if port_set is not None:
+            hg.hero_porteur = port_set.strip()
         hg.save()
     messages.success(request, "✅ Sets d'Équipement Héros enregistrés.")
     return redirect("gear:hero_gear")
@@ -626,11 +651,113 @@ def sauvegarder_hero_gear(request):
 @login_required
 @require_POST
 def appliquer_etape_hero_gear(request):
+    action = request.POST.get("action", "")
+
+    # 1. Crédit rapide Plaques d'EXP & Équipements à recycler
+    if action == "crediter_exp_hero_gear":
+        bareme_exp = {
+            "plaque_10": 10,
+            "plaque_100": 100,
+            "plaque_1000": 1_000,
+            "gear_gris": 10,
+            "gear_vert": 30,
+            "gear_bleu": 60,
+            "gear_violet": 150,
+        }
+        gain_total = sum(
+            max(0, int(request.POST.get(champ) or 0)) * pts
+            for champ, pts in bareme_exp.items()
+        )
+        if gain_total > 0:
+            inv_exp, _ = InventaireItem.objects.get_or_create(
+                joueur=request.user,
+                item="EXP d'Équipement Héros (Points)",
+                defaults={"categorie": "Équipement", "stock_actuel": 0},
+            )
+            inv_exp.stock_actuel += gain_total
+            inv_exp.save(update_fields=["stock_actuel"])
+            messages.success(
+                request,
+                f"⚡ +{gain_total:,} pts d'EXP d'Équipement Héros ajoutés à votre stock !",
+            )
+        else:
+            messages.warning(request, "Indiquez au moins une plaque d'EXP ou une pièce d'équipement.")
+        return redirect("gear:hero_gear")
+
+    # 2. Reforgeage gratuit d'une pièce secondaire (#7 à #12)
+    if action == "reforger_tout_hero_gear":
+        from core.gear_engine import PRIORITE_PIECES_HERO_GEAR, cout_xp_hero_gear
+
+        exp_totale = 0
+        nb_pieces = 0
+        for p in request.user.hero_gear.all():
+            rang = PRIORITE_PIECES_HERO_GEAR.get((p.classe, p.piece), {"rang": 99})["rang"]
+            if rang >= 7 and p.rarete != "Rouge" and p.niveau_amelioration > 0:
+                exp_totale += cout_xp_hero_gear(0, p.niveau_amelioration)
+                p.niveau_amelioration = 0
+                p.save(update_fields=["niveau_amelioration"])
+                nb_pieces += 1
+
+        if exp_totale > 0:
+            inv_exp, _ = InventaireItem.objects.get_or_create(
+                joueur=request.user,
+                item="EXP d'Équipement Héros (Points)",
+                defaults={"categorie": "Équipement", "stock_actuel": 0},
+            )
+            inv_exp.stock_actuel += exp_totale
+            inv_exp.save(update_fields=["stock_actuel"])
+            messages.success(
+                request,
+                f"♻️ Reforgeage global terminé ({nb_pieces} pièces #7 à #12 remises au Niv. 0) : +{exp_totale:,} pts d'EXP récupérés à 100 % !",
+            )
+        else:
+            messages.info(request, "Toutes vos pièces secondaires sont déjà au Niv. 0.")
+        return redirect("gear:hero_gear")
+
+    # 3. Validation en 1 clic d'une ligne précise de la roadmap
     inv, ratios = _get_stocks_et_ratios(request.user)
+    if action == "valider_etape_hero_gear":
+        cl = request.POST.get("classe", "")
+        pc = request.POST.get("piece", "")
+        next_rar = request.POST.get("next_rar", "")
+        next_am = int(request.POST.get("next_am") or 0)
+        next_fg = int(request.POST.get("next_fg") or 0)
+        xp_req = max(0, int(request.POST.get("xp_req") or 0))
+        hammers_req = max(0, int(request.POST.get("hammers_req") or 0))
+        mythic_req = max(0, int(request.POST.get("mythic_req") or 0))
+        mithril_req = max(0, int(request.POST.get("mithril_req") or 0))
+
+        piece_obj = PieceHeroGear.objects.filter(
+            joueur=request.user, classe=cl, piece=pc
+        ).first()
+        if piece_obj:
+            for nom_it, qte_ded in (
+                ("EXP d'Équipement Héros (Points)", xp_req),
+                ("Forgehammer (Marteau de Forge)", hammers_req),
+                ("Coffres Équipement Mythique Héros", mythic_req),
+                ("Mithril (Ascension Red Gear)", mithril_req),
+            ):
+                if qte_ded > 0:
+                    InventaireItem.objects.filter(joueur=request.user, item=nom_it).update(
+                        stock_actuel=max(0, inv.get(nom_it, 0) - qte_ded)
+                    )
+            if next_rar in ("Épique", "Mythique", "Rouge"):
+                piece_obj.rarete = next_rar
+            piece_obj.niveau_amelioration = next_am
+            piece_obj.niveau_forge = next_fg
+            piece_obj.save(update_fields=["rarete", "niveau_amelioration", "niveau_forge"])
+            messages.success(
+                request,
+                f"🔨 Étape validée : {cl} — {pc} ({piece_obj.rarete} Niv. {next_am} · Mastery +{next_fg}) !",
+            )
+        return redirect(request.META.get("HTTP_REFERER") or "gear:hero_gear")
+
+    # 4. Fallback : applique la 1ère étape faisable
     config_srv = ConfigurationServeur.objects.first()
     age_srv = config_srv.age_serveur_jours if config_srv else 1
     tc_obj = request.user.batiments.filter(nom__icontains="Centre-Ville").first()
     tc_niv = tc_obj.niveau_actuel if tc_obj else 30
+    mode_equilibre = bool(request.session.get("hero_gear_mode_equilibre", False))
 
     roadmap = simuler_roadmap_hero_gear(
         list(request.user.hero_gear.values()),
@@ -645,6 +772,7 @@ def appliquer_etape_hero_gear(request):
         pas_xp=5,
         tc_niveau=tc_niv,
         age_serveur=age_srv,
+        mode_equilibre=mode_equilibre,
     )
     faisables = [r for r in roadmap if r["faisable"]]
     if faisables:
@@ -658,38 +786,16 @@ def appliquer_etape_hero_gear(request):
             niveau_amelioration=prem["next_am"],
             niveau_forge=prem["next_fg"],
         )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="EXP d'Équipement Héros (Points)",
-                ).update(
-            stock_actuel=max(
-                0, inv.get("EXP d'Équipement Héros (Points)", 0) - prem["xp_req"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Forgehammer (Marteau de Forge)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Forgehammer (Marteau de Forge)", 0) - prem["hammers_req"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Coffres Équipement Mythique Héros",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Coffres Équipement Mythique Héros", 0) - prem["mythic_req"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Mithril (Ascension Red Gear)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Mithril (Ascension Red Gear)", 0) - prem["mithril_req"]
-            )
-        )
+        for nom_it, qte_ded in (
+            ("EXP d'Équipement Héros (Points)", prem["xp_req"]),
+            ("Forgehammer (Marteau de Forge)", prem["hammers_req"]),
+            ("Coffres Équipement Mythique Héros", prem["mythic_req"]),
+            ("Mithril (Ascension Red Gear)", prem["mithril_req"]),
+        ):
+            if qte_ded > 0:
+                InventaireItem.objects.filter(joueur=request.user, item=nom_it).update(
+                    stock_actuel=max(0, inv.get(nom_it, 0) - qte_ded)
+                )
         messages.success(request, f"🔨 Équipement Héros amélioré : {prem['action']}")
     return redirect("gear:hero_gear")
 
@@ -730,11 +836,9 @@ def acheter_offre_boutique(request):
             )
             return redirect(request.META.get("HTTP_REFERER") or "gear:hero_gear")
 
-        # 1. Déduit la monnaie dépensée
         monnaie_obj.stock_actuel -= cout_total
         monnaie_obj.save(update_fields=["stock_actuel"])
 
-        # 2. Crédite l'objet acheté dans l'inventaire
         nom_item_inv, cat_item_inv = cible_inv
         objet_obj, _ = InventaireItem.objects.select_for_update().get_or_create(
             joueur=request.user,
@@ -750,317 +854,3 @@ def acheter_offre_boutique(request):
     )
     return redirect(request.META.get("HTTP_REFERER") or "gear:hero_gear")
 
-
-
-@login_required
-@require_POST
-def sauvegarder_monnaies_boutiques(request):
-    correspondances = (
-        ("Jetons d'Arène", "monnaie_arene"),
-        ("Jetons d'Alliance", "monnaie_alliance"),
-        ("Badges Mystère", "monnaie_mystere"),
-        ("Jetons Championnat / KvK", "monnaie_kvk"),
-    )
-    for nom_item, champ_post in correspondances:
-        val = max(0, int(request.POST.get(champ_post) or 0))
-        InventaireItem.objects.update_or_create(
-            joueur=request.user,
-            item=nom_item,
-            defaults={"categorie": "Monnaies Boutiques", "stock_actuel": val},
-        )
-    messages.success(request, "✅ Soldes des monnaies de boutiques mis à jour !")
-    return redirect(request.META.get("HTTP_REFERER") or "gear:hero_gear")
-
-
-@login_required
-@require_POST
-def sauvegarder_gov_gear_et_quotas(request):
-    for g in request.user.gov_gear.all():
-        val = request.POST.get(f"gov_palier_{g.id}")
-        if val in LABELS_PALIERS:
-            g.palier_actuel = val
-            g.save(update_fields=["palier_actuel"])
-
-    q = request.user.quotas_gov_gear
-    q.q100_sat_vis = max(0, min(20, int(request.POST.get("q100_sat_vis") or 0)))
-    q.q100_fil_vis = max(0, min(20, int(request.POST.get("q100_fil_vis") or 0)))
-    q.q100_sat_fil = max(0, min(20, int(request.POST.get("q100_sat_fil") or 0)))
-    q.q50_sat_vis = max(0, min(20, int(request.POST.get("q50_sat_vis") or 0)))
-    q.q50_fil_vis = max(0, min(20, int(request.POST.get("q50_fil_vis") or 0)))
-    q.q50_sat_fil = max(0, min(20, int(request.POST.get("q50_sat_fil") or 0)))
-    q.autoriser_echange_100 = request.POST.get("autoriser_echange_100") == "on"
-    q.autoriser_urgence_50 = request.POST.get("autoriser_urgence_50") == "on"
-    q.save()
-
-    messages.success(
-        request, "✅ Équipement Gouverneur et quotas hebdomadaires enregistrés."
-    )
-    return redirect("gear:gov_gear")
-
-
-@login_required
-@require_POST
-def appliquer_etape_gov_gear(request):
-    quotas_obj = request.user.quotas_gov_gear
-    inv, ratios = _get_stocks_et_ratios(request.user)
-    roadmap = simuler_roadmap_gov_gear(
-        list(request.user.gov_gear.values("piece", "classe", "palier_actuel")),
-        {
-            "satin": inv.get("Satin (Matériau Équipement)", 0),
-            "threads": inv.get("Fils Dorés (Gilded Threads)", 0),
-            "vision": inv.get("Visions d'Artisan (Artisan's Vision)", 0),
-        },
-        {
-            "q100_sat_vis": quotas_obj.q100_sat_vis,
-            "q100_fil_vis": quotas_obj.q100_fil_vis,
-            "q100_sat_fil": quotas_obj.q100_sat_fil,
-            "q50_sat_vis": quotas_obj.q50_sat_vis,
-            "q50_fil_vis": quotas_obj.q50_fil_vis,
-            "q50_sat_fil": quotas_obj.q50_sat_fil,
-        },
-        ratios,
-        quotas_obj.autoriser_echange_100,
-        quotas_obj.autoriser_urgence_50,
-    )
-    faisables = [r for r in roadmap if r["faisable"]]
-    if faisables:
-        prem = faisables[0]
-        PieceGovGear.objects.filter(joueur=request.user, piece=prem["piece"]).update(
-            palier_actuel=prem["vers_label"]
-        )
-
-        st_ap = prem["stock_apres"]
-        InventaireItem.objects.filter(
-            joueur=request.user, item="Satin (Matériau Équipement)"
-        ).update(stock_actuel=st_ap["satin"])
-        InventaireItem.objects.filter(
-            joueur=request.user, item="Fils Dorés (Gilded Threads)"
-        ).update(stock_actuel=st_ap["threads"])
-        InventaireItem.objects.filter(
-            joueur=request.user, item="Visions d'Artisan (Artisan's Vision)"
-        ).update(stock_actuel=st_ap["vision"])
-
-        q_ap = prem["quotas_apres"]
-        for champ in [
-            "q100_sat_vis",
-            "q100_fil_vis",
-            "q100_sat_fil",
-            "q50_sat_vis",
-            "q50_fil_vis",
-            "q50_sat_fil",
-        ]:
-            setattr(quotas_obj, champ, q_ap[champ])
-        quotas_obj.save()
-        messages.success(request, f"🛡️ Étape validée : {prem['action']}")
-    return redirect("gear:gov_gear")
-
-
-@login_required
-@require_POST
-def sauvegarder_charmes(request):
-    for c in request.user.charmes.all():
-        val = request.POST.get(f"charme_niv_{c.id}")
-        if val is not None:
-            c.niveau = max(0, min(16, int(val or 0)))
-            c.save(update_fields=["niveau"])
-    messages.success(request, "✅ Niveaux des 18 charmes enregistrés.")
-    return redirect("gear:charmes")
-
-
-@login_required
-@require_POST
-def appliquer_etape_charme(request):
-    inv, ratios = _get_stocks_et_ratios(request.user)
-    roadmap = simuler_roadmap_charmes(
-        list(request.user.charmes.values("piece", "classe", "slot_num", "niveau")),
-        {
-            "guides": inv.get("Charm Guide (Guide de Charme)", 0),
-            "designs": inv.get("Charm Design (Plan de Charme)", 0),
-            "secrets": inv.get("Charm Secret (Joyau de Charme)", 0),
-        },
-        ratios,
-    )
-    faisables = [r for r in roadmap if r["faisable"]]
-    if faisables:
-        prem = faisables[0]
-        CharmeGovGear.objects.filter(
-            joueur=request.user,
-            piece=prem["piece"],
-            slot_num=prem["slot_num"],
-        ).update(niveau=prem["vers_lvl"])
-
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Charm Guide (Guide de Charme)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Charm Guide (Guide de Charme)", 0) - prem["guides"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Charm Design (Plan de Charme)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Charm Design (Plan de Charme)", 0) - prem["designs"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Charm Secret (Joyau de Charme)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Charm Secret (Joyau de Charme)", 0) - prem["secrets"]
-            )
-        )
-        messages.success(request, f"💎 Charme amélioré : {prem['action']}")
-    return redirect("gear:charmes")
-
-
-@login_required
-@require_POST
-def sauvegarder_hero_gear(request):
-    for hg in request.user.hero_gear.all():
-        rar = request.POST.get(f"hg_rar_{hg.id}")
-        niv = request.POST.get(f"hg_niv_{hg.id}")
-        fg = request.POST.get(f"hg_fg_{hg.id}")
-        port_set = request.POST.get(f"set_porteur_{hg.classe}")
-        if rar in ("Épique", "Mythique", "Rouge"):
-            hg.rarete = rar
-        if niv is not None:
-            hg.niveau_amelioration = max(0, min(200, int(niv or 0)))
-        if fg is not None:
-            hg.niveau_forge = max(0, min(20, int(fg or 0)))
-        if port_set is not None:
-            hg.hero_porteur = port_set.strip()
-        hg.save()
-    messages.success(request, "✅ Sets d'Équipement Héros enregistrés.")
-    return redirect("gear:hero_gear")
-
-
-@login_required
-@require_POST
-def appliquer_etape_hero_gear(request):
-    inv, ratios = _get_stocks_et_ratios(request.user)
-    config_srv = ConfigurationServeur.objects.first()
-    age_srv = config_srv.age_serveur_jours if config_srv else 1
-    tc_obj = request.user.batiments.filter(nom__icontains="Centre-Ville").first()
-    tc_niv = tc_obj.niveau_actuel if tc_obj else 30
-
-    roadmap = simuler_roadmap_hero_gear(
-        list(request.user.hero_gear.values()),
-        {
-            "xp_gear": inv.get("EXP d'Équipement Héros (Points)", 0),
-            "hammers": inv.get("Forgehammer (Marteau de Forge)", 0),
-            "mythic_gear": inv.get("Coffres Équipement Mythique Héros", 0),
-            "mithril": inv.get("Mithril (Ascension Red Gear)", 0),
-        },
-        ratios,
-        {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
-        pas_xp=5,
-        tc_niveau=tc_niv,
-        age_serveur=age_srv,
-    )
-    faisables = [r for r in roadmap if r["faisable"]]
-    if faisables:
-        prem = faisables[0]
-        PieceHeroGear.objects.filter(
-            joueur=request.user,
-            classe=prem["classe"],
-            piece=prem["piece"],
-        ).update(
-            rarete=prem["next_rar"],
-            niveau_amelioration=prem["next_am"],
-            niveau_forge=prem["next_fg"],
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="EXP d'Équipement Héros (Points)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("EXP d'Équipement Héros (Points)", 0) - prem["xp_req"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Forgehammer (Marteau de Forge)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Forgehammer (Marteau de Forge)", 0) - prem["hammers_req"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Coffres Équipement Mythique Héros",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Coffres Équipement Mythique Héros", 0) - prem["mythic_req"]
-            )
-        )
-        InventaireItem.objects.filter(
-            joueur=request.user,
-            item="Mithril (Ascension Red Gear)",
-        ).update(
-            stock_actuel=max(
-                0, inv.get("Mithril (Ascension Red Gear)", 0) - prem["mithril_req"]
-            )
-        )
-        messages.success(request, f"🔨 Équipement Héros amélioré : {prem['action']}")
-    return redirect("gear:hero_gear")
-
-
-@login_required
-@require_POST
-def acheter_offre_boutique(request):
-    item_nom = request.POST.get("item_nom", "").strip()
-    quantite_achat = max(1, int(request.POST.get("quantite") or 1))
-
-    offre = next((o for o in CATALOGUE_BOUTIQUES if o["item"] == item_nom), None)
-    if not offre:
-        messages.error(request, "Offre de boutique introuvable.")
-        return redirect(request.META.get("HTTP_REFERER") or "gear:hero_gear")
-
-    cle_def = offre["cle_deficit"]
-    cible_inv = MAPPING_ACHAT_INVENTAIRE.get(cle_def)
-    if not cible_inv:
-        messages.error(
-            request, "Correspondance d'inventaire non configurée pour cet article."
-        )
-        return redirect(request.META.get("HTTP_REFERER") or "gear:hero_gear")
-
-    cout_total = int(offre["prix_unitaire"]) * quantite_achat
-    gain_unitaire = QUANTITE_PAR_ACHAT.get(cle_def, 1)
-    gain_total = gain_unitaire * quantite_achat
-
-    with transaction.atomic():
-        monnaie_obj, _ = InventaireItem.objects.select_for_update().get_or_create(
-            joueur=request.user,
-            item=offre["monnaie"],
-            defaults={"categorie": "Monnaies Boutiques", "stock_actuel": 0},
-        )
-        if monnaie_obj.stock_actuel < cout_total:
-            messages.error(
-                request,
-                f"⚠️ Solde insuffisant en {offre['monnaie']} ({monnaie_obj.stock_actuel:,} dispo / {cout_total:,} requis).",
-            )
-            return redirect(request.META.get("HTTP_REFERER") or "gear:dashboard")
-
-        # 1. Déduit la monnaie dépensée
-        monnaie_obj.stock_actuel -= cout_total
-        monnaie_obj.save(update_fields=["stock_actuel"])
-
-        # 2. Crédite l'objet acheté dans l'inventaire
-        nom_item_inv, cat_item_inv = cible_inv
-        objet_obj, _ = InventaireItem.objects.select_for_update().get_or_create(
-            joueur=request.user,
-            item=nom_item_inv,
-            defaults={"categorie": cat_item_inv, "stock_actuel": 0},
-        )
-        objet_obj.stock_actuel += gain_total
-        objet_obj.save(update_fields=["stock_actuel"])
-
-    messages.success(
-        request,
-        f"🛒 Achat validé : +{gain_total:,} {nom_item_inv} (-{cout_total:,} {offre['monnaie']}).",
-    )
-    return redirect(request.META.get("HTTP_REFERER") or "gear:dashboard")

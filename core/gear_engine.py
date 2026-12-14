@@ -187,7 +187,9 @@ def simuler_roadmap_hero_gear(
     pas_xp=5,
     tc_niveau=30,
     age_serveur=100,
+    mode_equilibre=False,
 ):
+
     sim_list = [dict(piece) for piece in pieces_list]
     dispo = dict(stocks)
     roadmap = []
@@ -200,6 +202,13 @@ def simuler_roadmap_hero_gear(
             cl, pc, st_t, rar = g["classe"], g["piece"], g["stat_type"], g["rarete"]
             niv_am, niv_fg = int(g["niveau_amelioration"]), int(g["niveau_forge"])
             meta_p = PRIORITE_PIECES_HERO_GEAR.get((cl, pc), {"rang": 99, "poids": 0.5})
+            poids_piece = 1.0 if (mode_equilibre and meta_p["rang"] >= 7) else meta_p["poids"]
+            mult = (
+                poids_piece
+                * (ratios_classes.get(cl, 33.3) / 33.3)
+                * poids_stats.get(st_t, 1.0)
+            )
+
             mult = (
                 meta_p["poids"]
                 * (ratios_classes.get(cl, 33.3) / 33.3)
