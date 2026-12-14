@@ -4,241 +4,177 @@ from core.troop_engine import MIN_ENTRAINEMENT_PAR_UNITE, MIN_PROMOTION_PAR_UNIT
 JOURS_SOG_7 = (
     {
         "jour": 1,
-        "nom": "Jour 1 · City Construction",
-        "theme": "Bâtiments, Truegold & Speedups Construction",
-        "coffres_standards": (40_000, 120_000, 260_000),
-        "recompense_coffre_3": "2 Éclats Mythiques + 1 500 Gemmes + 15 TG",
-        "conseil": "Visez uniquement le 3e coffre journalier (260k pts) puis stoppez jusqu'au KvK.",
-        "items": (
-            ("truegold", "Truegold (Or Pur) dépensé", 2_000, "Truegold (Or Pur)"),
-            ("tempered_tg", "Tempered Truegold (TTG) dépensé", 30_000, "Tempered Truegold (TTG)"),
-            ("accel_const", "Accélérateurs Construction (min)", 30, "Accélérateurs Construction (min)"),
-        ),
-    },
-    {
-        "jour": 2,
-        "nom": "Jour 2 · Hero Development",
-        "theme": "Roulette Héros, Éclats & Widgets",
-        "coffres_standards": (50_000, 150_000, 320_000),
-        "recompense_coffre_3": "3 Éclats Mythiques + 2 000 Gemmes + Coffre Widget",
-        "conseil": "Utilisez vos éclats nominatifs (0 impact KvK) et ne faites que les tirages Roulette gratuits/quotidiens à -50%.",
-        "items": (
-            ("hero_shards_mythic", "Éclats Héros Mythique (Or)", 3_040, "Éclats Héros Mythique (Or)"),
-            ("hero_shards_epic", "Éclats Héros Épique (Violet)", 1_220, "Éclats Héros Épique (Violet)"),
-            ("roulette_spins", "Tirages Roulette Héros (1 500 gemmes/spin)", 8_000, "Gemmes (Hero Roulette - 1500/tirage)"),
-            ("exclusive_widget", "Widgets d'Arme Exclusive", 8_000, "Coffres Widgets Arme Exclusive"),
-        ),
-    },
-    {
-        "jour": 3,
-        "nom": "Jour 3 · Train Troops",
-        "theme": "Entraînement & Promotion de Troupes",
-        "coffres_standards": (60_000, 180_000, 380_000),
-        "recompense_coffre_3": "2 Éclats Mythiques + 1 500 Gemmes + 12h Speedups Entraînement",
-        "conseil": "Utilisez en priorité l'excédent de speedups au-dessus de votre réserve KvK Jour 4.",
-        "items": (
-            ("troops_promoted", "Troupes promues (ex: T9 ➡️ T10)", 25, None),
-            ("troops_trained", "Troupes neuves formées (T10)", 40, None),
-            ("accel_train", "Accélérateurs Entraînement (min)", 20, "Accélérateurs Entraînement (min)"),
-        ),
-    },
-    {
-        "jour": 4,
-        "nom": "Jour 4 · Gathering & Power",
-        "theme": "Récolte de Ressources & Montée de Puissance",
-        "coffres_standards": (35_000, 100_000, 220_000),
-        "recompense_coffre_3": "2 Éclats Mythiques + 1 200 Gemmes + Ressources",
-        "conseil": "Journée 100% gratuite : envoyez vos marches récolter 12h avant le reset UTC du Jour 4.",
-        "items": (
-            ("gather_food_wood", "Pain / Bois récolté (par tranche de 100k)", 150, None),
-            ("gather_stone", "Pierre récoltée (par tranche de 20k)", 150, None),
-            ("gather_iron", "Fer récolté (par tranche de 5k)", 150, None),
-        ),
-    },
-    {
-        "jour": 5,
-        "nom": "Jour 5 · Tech & Pet Power",
-        "theme": "Recherches Académie & Familiers",
-        "coffres_standards": (45_000, 140_000, 300_000),
-        "recompense_coffre_3": "2 Éclats Mythiques + 1 500 Gemmes + 5 Advanced Marks",
-        "conseil": "Dépensez votre Pet Food (0 pt KvK) et utilisez l'excédent de speedups recherche pour boucler le 3e coffre.",
-        "items": (
-            ("accel_tech", "Accélérateurs Recherche (min)", 30, "Accélérateurs Recherche (min)"),
-            ("pet_adv_marks", "Advanced Taming Marks", 15_000, "Marques de Dressage Avancées (Advanced Marks)"),
-            ("pet_manuals", "Manuels de Croissance (Growth Manuals)", 4_000, "Manuels de Croissance (Growth Manuals)"),
-            ("pet_medallions", "Médaillons de Promotion", 50_000, "Médaillons de Promotion (Promotion Medallions)"),
-        ),
-    },
-    {
-        "jour": 6,
-        "nom": "Jour 6 · Gear & Charms",
-        "theme": "Équipements Gouverneur, Charmes & Hero Gear",
-        "coffres_standards": (50_000, 160_000, 340_000),
-        "recompense_coffre_3": "3 Éclats Mythiques + 1 800 Gemmes + 10 Forgehammers",
-        "conseil": "Dépensez tout votre EXP Hero Gear (0 pt KvK) et complétez si besoin avec votre budget libre.",
-        "items": (
-            ("forgehammer", "Forgehammers utilisés", 4_000, "Forgehammer (Marteau de Forge)"),
-            ("mithril", "Mithril (Imbuement Rouge)", 140_000, "Mithril (Ascension Red Gear)"),
-            ("charm_design", "Plans / Guides de Charme (points score)", 70, "Charm Design (Plan de Charme)"),
-            ("gov_vision", "Visions d'Artisan (Gov Gear)", 18_000, "Visions d'Artisan (Artisan's Vision)"),
-        ),
-    },
-    {
-        "jour": 7,
-        "nom": "Jour 7 · Final Sprint",
-        "theme": "Sprint Final (Construction, Recherche & Troupes)",
-        "coffres_standards": (70_000, 210_000, 450_000),
-        "recompense_coffre_3": "4 Éclats Mythiques + 2 500 Gemmes + Coffre Sélection",
-        "conseil": "Ne dépensez que si vous êtes très proche d'un palier de coffre avec un emprunt reconstituable avant le KvK.",
-        "items": (
-            ("sprint_accel_all", "Tous Accélérateurs utilisés (min)", 30, "Accélérateurs Universels (min)"),
-            ("sprint_tg", "Truegold dépensé", 2_000, "Truegold (Or Pur)"),
-            ("sprint_troops", "Troupes formées / promues", 25, None),
-        ),
-    },
-)
-
-JOURS_SOG_7 = (
-    {
-        "jour": 1,
-        "nom": "Jour 1 · City Construction",
-        "theme": "Bâtiments, Truegold & Speedups Construction",
+        "nom": "Jour 1 · City Construction & Charms",
+        "theme": "Truegold, Speedups (30 pts/m) & Governor Charms (70 pts/pt)",
         "palier_cible_recommande": 3,
-        "raison_cible": "Viser le Coffre 3 (260k pts) uniquement si vous avez un excédent de TG/Accél., sinon s'arrêter au Coffre 2 (120k pts).",
+        "raison_cible": "Le Palier 3 (186 000 pts) débloque 4 000 Gemmes + 1 Médaille Challenge. Le Palier 4 (333 000 pts) offre 15 Truegold si vous avez du budget libre.",
         "paliers": (
-            {"num": 1, "seuil": 40_000, "recompense": "500 Gemmes + 5 Truegold + 3h Accél. Const."},
-            {"num": 2, "seuil": 120_000, "recompense": "1 Éclat Mythique + 1 000 Gemmes + 10 Truegold"},
-            {"num": 3, "seuil": 260_000, "recompense": "2 Éclats Mythiques + 1 500 Gemmes + 15 Truegold"},
+            {"num": 1, "seuil": 6_700, "recompense": "470k Pain/Bois + 90k Pierre + 20k Fer"},
+            {"num": 2, "seuil": 80_000, "recompense": "65k EXP VIP + 6h15 Accél. (Const/Rech/Train)"},
+            {"num": 3, "seuil": 186_000, "recompense": "4 000 Gemmes + 1 Médaille Challenge + 2.25M Pain/Bois"},
+            {"num": 4, "seuil": 333_000, "recompense": "15 Truegold + 1 Médaille Challenge + 450k Pierre + 110k Fer"},
         ),
-        "conseil": "Visez le Coffre 2 ou 3 avec votre Budget Libre puis stoppez jusqu'au KvK.",
+        "conseil": (
+            "Garde-fou KvK : ne dépensez que votre budget libre (Truegold 2 000 pts/u, Speedups 30 pts/m, Charmes 70 pts/pt). "
+            "Gardez vos Éclats Héros / Forgehammers / Widgets pour demain Mardi (Double Gain SoG J2 + Officer Project)."
+        ),
         "items": (
             ("truegold", "Truegold (Or Pur) dépensé", 2_000, "Truegold (Or Pur)"),
-            ("tempered_tg", "Tempered Truegold (TTG) dépensé", 30_000, "Tempered Truegold (TTG)"),
             ("accel_const", "Accélérateurs Construction (min)", 30, "Accélérateurs Construction (min)"),
+            ("accel_tech", "Accélérateurs Recherche (min)", 30, "Accélérateurs Recherche (min)"),
+            ("accel_train", "Accélérateurs Entraînement (min)", 30, "Accélérateurs Entraînement (min)"),
+            ("charm_design", "Score Charmes Gouverneur (70 pts/pt)", 70, "Charm Design (Plan de Charme)"),
         ),
     },
     {
         "jour": 2,
         "nom": "Jour 2 · Hero Development",
-        "theme": "Roulette Héros, Éclats & Widgets",
+        "theme": "Héros, Roulette, Forgehammers, Widgets & Masters",
         "palier_cible_recommande": 3,
-        "raison_cible": "Très rentable : les éclats nominatifs ne rapportent pas plus en KvK et le Coffre 3 offre 3 Éclats Or + 1 Coffre Widget.",
+        "raison_cible": "Double Gain avec Officer Project Type 2 (Mardi) : vos Éclats Héros, Forgehammers et Widgets scorent dans les 2 événements.",
         "paliers": (
             {"num": 1, "seuil": 50_000, "recompense": "600 Gemmes + 1 Éclat Mythique + 50k XP Héros"},
             {"num": 2, "seuil": 150_000, "recompense": "2 Éclats Mythiques + 1 200 Gemmes + 2 Coffres Widgets"},
             {"num": 3, "seuil": 320_000, "recompense": "3 Éclats Mythiques + 2 000 Gemmes + 3 Coffres Widgets"},
         ),
-        "conseil": "Utilisez vos éclats nominatifs et vos tirages Roulette gratuits / quotidiens à -50%.",
+        "conseil": (
+            "🔥 Double Gain avec Officer Project Type 2 : priorisez vos Éclats Héros (3 040/1 220/350 pts), "
+            "Forgehammers (4 000 pts) et Widgets (8 000 pts), plus les tirages Roulette gratuits / à -50%."
+        ),
         "items": (
             ("hero_shards_mythic", "Éclats Héros Mythique (Or)", 3_040, "Éclats Héros Mythique (Or)"),
             ("hero_shards_epic", "Éclats Héros Épique (Violet)", 1_220, "Éclats Héros Épique (Violet)"),
-            ("roulette_spins", "Tirages Roulette Héros (1 500 gemmes/spin)", 8_000, "Gemmes (Hero Roulette - 1500/tirage)"),
-            ("exclusive_widget", "Widgets d'Arme Exclusive", 8_000, "Coffres Widgets Arme Exclusive"),
+            ("roulette_spins", "Tirages Roulette Héros (8 000 pts/spin)", 8_000, "Gemmes (Hero Roulette - 1500/tirage)"),
+            ("forgehammer", "Forgehammers utilisés (4 000 pts/u)", 4_000, "Forgehammer (Marteau de Forge)"),
+            ("exclusive_widget", "Widgets d'Arme Exclusive (8 000 pts/u)", 8_000, "Coffres Widgets Arme Exclusive"),
+            ("master_emblem", "Master Emblem Expert (6 000 pts/u)", 6_000, "Emblèmes d'Affinité Expert"),
+            ("master_manuscript", "Master's Manuscript (60 pts/u)", 60, "Manuscrits d'Expert (Manuscripts)"),
+            ("mithril", "Mithril (40 000 pts/u)", 40_000, "Mithril (Ascension Red Gear)"),
         ),
     },
     {
         "jour": 3,
-        "nom": "Jour 3 · Train Troops",
-        "theme": "Entraînement & Promotion de Troupes",
+        "nom": "Jour 3 · Basic Skills Up (Pets & Charmes)",
+        "theme": "Familiers (50 pts/pt), Charmes (70 pts/pt), Masters & Roulette",
         "palier_cible_recommande": 2,
-        "raison_cible": "Viser le Coffre 2 (180k pts) via les promotions naturelles T9→T10. Ne montez au Coffre 3 que si vous avez un excédent de speedups.",
-        "paliers": (
-            {"num": 1, "seuil": 60_000, "recompense": "500 Gemmes + 4h Accél. Entraînement + Ressources"},
-            {"num": 2, "seuil": 180_000, "recompense": "1 Éclat Mythique + 1 000 Gemmes + 8h Accél. Entraînement"},
-            {"num": 3, "seuil": 380_000, "recompense": "2 Éclats Mythiques + 1 500 Gemmes + 12h Accél. Entraînement"},
-        ),
-            # Dans la configuration du Jour 3 (Train Troops) de core/sog_engine.py :
-        "conseil": (
-            "Viser le Coffre #1 ou #2 uniquement via la récolte naturelle continue de vos casernes (en Tier-1, 0 speedup). "
-            "Ne dépensez des speedups (en Tier-1 avec Ministre +50%) que s'il vous reste un excédent au-delà de la réserve requise pour les promotions du KvK Jour 4."
-        ),
-
-        "items": (
-            ("troops_promoted", "Troupes promues (ex: T9 ➡️ T10)", 25, None),
-            ("troops_trained", "Troupes neuves formées (T10)", 40, None),
-            ("accel_train", "Accélérateurs Entraînement (min)", 20, "Accélérateurs Entraînement (min)"),
-        ),
-    },
-    {
-        "jour": 4,
-        "nom": "Jour 4 · Gathering & Power",
-        "theme": "Récolte de Ressources & Montée de Puissance",
-        "palier_cible_recommande": 3,
-        "raison_cible": "Objectif 100% gratuit : le Coffre 3 (220k pts) s'obtient sans dépenser aucune ressource rare.",
-        "paliers": (
-            {"num": 1, "seuil": 35_000, "recompense": "400 Gemmes + 3h Accél. Universels + Ressources"},
-            {"num": 2, "seuil": 100_000, "recompense": "1 Éclat Mythique + 800 Gemmes + 6h Accél. Universels"},
-            {"num": 3, "seuil": 220_000, "recompense": "2 Éclats Mythiques + 1 200 Gemmes + 10h Accél. Universels"},
-        ),
-        "conseil": "Envoyez vos marches récolter 12h avant le reset UTC du Jour 4.",
-        "items": (
-            ("gather_food_wood", "Pain / Bois récolté (par tranche de 100k)", 150, None),
-            ("gather_stone", "Pierre récoltée (par tranche de 20k)", 150, None),
-            ("gather_iron", "Fer récolté (par tranche de 5k)", 150, None),
-        ),
-    },
-    {
-        "jour": 5,
-        "nom": "Jour 5 · Tech & Pet Power",
-        "theme": "Recherches Académie & Familiers",
-        "palier_cible_recommande": 2,
-        "raison_cible": "Viser le Coffre 2 (140k pts). Gardez vos Advanced Marks pour le KvK Jour 3 (sauf excédent).",
+        "raison_cible": "Visez le Coffre 2 (140k pts) via Pet Food gratuit (50 pts/pt) + surplus libre. Gardez vos Advanced Marks pour le KvK J3.",
         "paliers": (
             {"num": 1, "seuil": 45_000, "recompense": "500 Gemmes + 5 Manuels Croissance + 3h Accél. Rech."},
             {"num": 2, "seuil": 140_000, "recompense": "1 Éclat Mythique + 1 000 Gemmes + 2 Advanced Marks"},
             {"num": 3, "seuil": 300_000, "recompense": "2 Éclats Mythiques + 1 500 Gemmes + 5 Advanced Marks"},
         ),
-        "conseil": "Dépensez votre Pet Food (0 pt KvK) et utilisez uniquement votre excédent de speedups recherche.",
+        "conseil": (
+            "Dépensez votre Pet Food (0 pt KvK, 50 pts/pt de score familier ici) et vos Manuscrits/Emblèmes libres. "
+            "Sanctuarisez vos Advanced Taming Marks et Charm Designs pour le KvK Prep."
+        ),
         "items": (
-            ("accel_tech", "Accélérateurs Recherche (min)", 30, "Accélérateurs Recherche (min)"),
-            ("pet_adv_marks", "Advanced Taming Marks", 15_000, "Marques de Dressage Avancées (Advanced Marks)"),
-            ("pet_manuals", "Manuels de Croissance (Growth Manuals)", 4_000, "Manuels de Croissance (Growth Manuals)"),
-            ("pet_medallions", "Médaillons de Promotion", 50_000, "Médaillons de Promotion (Promotion Medallions)"),
+            ("pet_adv_marks", "Advanced Taming Marks (15 000 pts/u)", 15_000, "Marques de Dressage Avancées (Advanced Marks)"),
+            ("pet_common_marks", "Common Taming Marks (1 150 pts/u)", 1_150, "Marques de Dressage Communes (Common Marks)"),
+            ("charm_design", "Score Charmes Gouverneur (70 pts/pt)", 70, "Charm Design (Plan de Charme)"),
+            ("master_emblem", "Master Emblem Expert (6 000 pts/u)", 6_000, "Emblèmes d'Affinité Expert"),
+            ("master_manuscript", "Master's Manuscript (60 pts/u)", 60, "Manuscrits d'Expert (Manuscripts)"),
+            ("roulette_spins", "Tirages Roulette Héros (8 000 pts/spin)", 8_000, "Gemmes (Hero Roulette - 1500/tirage)"),
         ),
     },
     {
-        "jour": 6,
-        "nom": "Jour 6 · Gear & Charms",
-        "theme": "Équipements Gouverneur, Charmes & Hero Gear",
+        "jour": 4,
+        "nom": "Jour 4 · Combat Training",
+        "theme": "Troupes (T8=23, T9=30, T10=39), Charmes & Hero Gear",
         "palier_cible_recommande": 2,
-        "raison_cible": "Viser le Coffre 2 (160k pts) via l'EXP Hero Gear (gratuit) et un léger emprunt reconstituable.",
+        "raison_cible": "Visez le Coffre 1 ou 2 via la récolte naturelle en Tier-1. Conservez vos promotions et speedups réservés pour le KvK J4.",
+        "paliers": (
+            {"num": 1, "seuil": 60_000, "recompense": "500 Gemmes + 4h Accél. Entraînement + Ressources"},
+            {"num": 2, "seuil": 180_000, "recompense": "1 Éclat Mythique + 1 000 Gemmes + 8h Accél. Entraînement"},
+            {"num": 3, "seuil": 380_000, "recompense": "2 Éclats Mythiques + 1 500 Gemmes + 12h Accél. Entraînement"},
+        ),
+        "conseil": (
+            "Viser le Coffre #1 ou #2 uniquement via la récolte naturelle continue de vos casernes (en Tier-1, 0 speedup). "
+            "Ne dépensez des speedups (en Tier-1 avec Ministre +50%) que s'il vous reste un excédent au-delà de la réserve requise pour les promotions du KvK Jour 4."
+        ),
+        "items": (
+            ("troops_trained", "Troupes entraînées (T8=23, T9=30, T10=39 pts)", 30, None),
+            ("charm_design", "Score Charmes Gouverneur (70 pts/pt)", 70, "Charm Design (Plan de Charme)"),
+            ("forgehammer", "Forgehammers utilisés (4 000 pts/u)", 4_000, "Forgehammer (Marteau de Forge)"),
+            ("exclusive_widget", "Widgets d'Arme Exclusive (8 000 pts/u)", 8_000, "Coffres Widgets Arme Exclusive"),
+            ("mithril", "Mithril (40 000 pts/u)", 40_000, "Mithril (Ascension Red Gear)"),
+        ),
+    },
+    {
+        "jour": 5,
+        "nom": "Jour 5 · Basic Skills Up (Gear, Truegold & Speedups)",
+        "theme": "Forgehammers, Widgets, Truegold & Tous Speedups (30 pts/m)",
+        "palier_cible_recommande": 2,
+        "raison_cible": "Journée polyvalente : complétez le Coffre 2 (160k pts) uniquement avec votre excédent libre de speedups recherche/construction.",
         "paliers": (
             {"num": 1, "seuil": 50_000, "recompense": "600 Gemmes + 3 Forgehammers + 10 Plans Charme"},
             {"num": 2, "seuil": 160_000, "recompense": "2 Éclats Mythiques + 1 200 Gemmes + 6 Forgehammers"},
             {"num": 3, "seuil": 340_000, "recompense": "3 Éclats Mythiques + 1 800 Gemmes + 10 Forgehammers"},
         ),
-        "conseil": "Dépensez tout votre EXP Hero Gear (0 pt KvK) et gardez votre Mithril pour le KvK Jour 4.",
+        "conseil": (
+            "Utilisez votre excédent de speedups Recherche/Construction (30 pts/min) et l'EXP Hero Gear gratuit (0 pt KvK). "
+            "Gardez votre Mithril et vos réserves Truegold pour le KvK."
+        ),
         "items": (
-            ("forgehammer", "Forgehammers utilisés", 4_000, "Forgehammer (Marteau de Forge)"),
-            ("mithril", "Mithril (Imbuement Rouge)", 140_000, "Mithril (Ascension Red Gear)"),
-            ("charm_design", "Plans / Guides de Charme (points score)", 70, "Charm Design (Plan de Charme)"),
-            ("gov_vision", "Visions d'Artisan (Gov Gear)", 18_000, "Visions d'Artisan (Artisan's Vision)"),
+            ("accel_tech", "Accélérateurs Recherche (min) — 30 pts/m", 30, "Accélérateurs Recherche (min)"),
+            ("accel_const", "Accélérateurs Construction (min) — 30 pts/m", 30, "Accélérateurs Construction (min)"),
+            ("forgehammer", "Forgehammers utilisés (4 000 pts/u)", 4_000, "Forgehammer (Marteau de Forge)"),
+            ("exclusive_widget", "Widgets d'Arme Exclusive (8 000 pts/u)", 8_000, "Coffres Widgets Arme Exclusive"),
+            ("truegold", "Truegold (Or Pur) dépensé (2 000 pts/u)", 2_000, "Truegold (Or Pur)"),
+            ("mithril", "Mithril (40 000 pts/u)", 40_000, "Mithril (Ascension Red Gear)"),
+        ),
+    },
+    {
+        "jour": 6,
+        "nom": "Jour 6 · Combat Training & Gov Gear",
+        "theme": "Governor Gear (36 pts/pt) & Entraînement Troupes (T9=30, T10=39)",
+        "palier_cible_recommande": 2,
+        "raison_cible": "Récoltez vos Tier-1 naturels et n'utilisez du Governor Gear que sur votre surplus libre (KvK J5 rapporte 70 pts/pt vs 36 pts/pt ici).",
+        "paliers": (
+            {"num": 1, "seuil": 35_000, "recompense": "400 Gemmes + 3h Accél. Universels + Ressources"},
+            {"num": 2, "seuil": 100_000, "recompense": "1 Éclat Mythique + 800 Gemmes + 6h Accél. Universels"},
+            {"num": 3, "seuil": 220_000, "recompense": "2 Éclats Mythiques + 1 200 Gemmes + 10h Accél. Universels"},
+        ),
+        "conseil": (
+            "⚠️ Attention au taux : le Governor Gear ne vaut que 36 pts/pt ici (contre 70 pts/pt en KvK J5 et Officer Type 2). "
+            "Privilegiez la récolte de vos Tier-1 naturels."
+        ),
+        "items": (
+            ("gov_gear_score", "Score Governor Gear (36 pts/pt)", 36, "Visions d'Artisan (Artisan's Vision)"),
+            ("troops_trained", "Troupes entraînées (T8=23, T9=30, T10=39 pts)", 30, None),
         ),
     },
     {
         "jour": 7,
-        "nom": "Jour 7 · Final Sprint",
-        "theme": "Sprint Final (Construction, Recherche & Troupes)",
-        "palier_cible_recommande": 1,
-        "raison_cible": "Journée piège avant le KvK : contentez-vous du Coffre 1 (70k pts) ou 2 (210k pts) uniquement avec du Budget Libre.",
+        "nom": "Jour 7 · Final Sprint (Hero Dev, Récolte & All-Round)",
+        "theme": "Récolte, Héros, Pets, Truegold, Speedups & Gov Gear",
+        "palier_cible_recommande": 2,
+                "raison_cible": "Lancez vos marches de récolte 12h avant le reset UTC du Dimanche (gratuit) et complétez le Coffre 2 uniquement avec du Budget Libre.",
         "paliers": (
             {"num": 1, "seuil": 70_000, "recompense": "800 Gemmes + 1 Éclat Mythique + 6h Accél. Universels"},
             {"num": 2, "seuil": 210_000, "recompense": "2 Éclats Mythiques + 1 500 Gemmes + 12h Accél. Universels"},
             {"num": 3, "seuil": 450_000, "recompense": "4 Éclats Mythiques + 2 500 Gemmes + Coffre Sélection"},
         ),
-        "conseil": "Ne videz jamais vos réserves KvK le Jour 7 pour une course au classement.",
+        "conseil": (
+            "Journée très complète : récoltez vos tuiles (2 500 Pain/Bois, 500 Pierre ou 100 Fer = 3 pts) dès 00h00 UTC, "
+            "mais ne videz jamais vos réserves KvK avant la semaine de guerre."
+        ),
         "items": (
-            ("sprint_accel_all", "Tous Accélérateurs utilisés (min)", 30, "Accélérateurs Universels (min)"),
-            ("sprint_tg", "Truegold dépensé", 2_000, "Truegold (Or Pur)"),
-            ("sprint_troops", "Troupes formées / promues", 25, None),
+            ("gather_res", "Récolte (2.5k Pain/Bois · 500 Pierre · 100 Fer = 3 pts)", 3, None),
+            ("hero_shards_mythic", "Éclats Héros Mythique (Or — 3 040 pts/u)", 3_040, "Éclats Héros Mythique (Or)"),
+            ("hero_shards_epic", "Éclats Héros Épique (Violet — 1 220 pts/u)", 1_220, "Éclats Héros Épique (Violet)"),
+            ("pet_adv_marks", "Advanced Taming Marks (15 000 pts/u)", 15_000, "Marques de Dressage Avancées (Advanced Marks)"),
+            ("truegold", "Truegold (Or Pur) dépensé (2 000 pts/u)", 2_000, "Truegold (Or Pur)"),
+            ("sprint_accel_all", "Tous Speedups (Const/Rech/Train/Master) — 30 pts/m", 30, "Accélérateurs Universels (min)"),
+            ("gov_gear_score", "Score Governor Gear (36 pts/pt)", 36, "Visions d'Artisan (Artisan's Vision)"),
         ),
     },
 )
 
 GAINS_CHIFFRES_SOG = {
-    (1, 1): {"gemmes": 500, "tg": 5, "accel_h": 3},
-    (1, 2): {"gemmes": 1000, "tg": 10, "eclats_or": 1},
-    (1, 3): {"gemmes": 1500, "tg": 15, "eclats_or": 2},
+    (1, 1): {"gemmes": 0},
+    (1, 2): {"accel_h": 6},
+    (1, 3): {"gemmes": 4000, "medailles": 1},
+    (1, 4): {"tg": 15, "medailles": 1},
     (2, 1): {"gemmes": 600, "eclats_or": 1},
     (2, 2): {"gemmes": 1200, "eclats_or": 2, "widgets": 2},
     (2, 3): {"gemmes": 2000, "eclats_or": 3, "widgets": 3},
@@ -266,23 +202,23 @@ def extraire_actions_roadmaps_sog(
     """
     Sélectionne pour chaque jour du SoG la séquence exacte d'améliorations réelles
     issues des roadmaps (Bâtiments, Héros, Widgets, Troupes, Recherches, Pets, Équipements)
-    permettant d'atteindre le palier cible du jour sans gaspillage.
+    alignée sur le barème officiel des 7 stages.
     """
     from apps.alliance.models import ConfigurationServeur
     from core.building_engine import construire_tableau_bord_batiments
-    from core.gear_engine import (
-        PTS_KVK_CHARME_PAR_NIVEAU,
-        simuler_roadmap_charmes,
-        simuler_roadmap_hero_gear,
-    )
+    from core.gear_engine import simuler_roadmap_hero_gear
     from core.hero_engine import (
         STRATEGIES_HEROS,
         construire_tableau_bord_heros,
         evaluer_generation_serveur,
     )
-    from core.pet_engine import CATALOGUE_14_PETS, STRATEGIES_PETS, construire_tableau_bord_pets
+    from core.pet_engine import STRATEGIES_PETS, construire_tableau_bord_pets
     from core.tech_engine import construire_optimiseur_academie
-    from core.troop_engine import planifier_entrainement_kvk_j4
+    from core.troop_engine import (
+        PUISSANCE_PAR_UNITE,
+        planifier_entrainement_kvk_j4,
+        simuler_multimarches_bear_hunt,
+    )
 
     actions_par_jour: dict[int, list[dict]] = {i: [] for i in range(1, 8)}
 
@@ -291,7 +227,7 @@ def extraire_actions_roadmaps_sog(
     kid_srv = config_srv.kingdom_id if config_srv else 2236
     radar_gen = evaluer_generation_serveur(age_srv, kid_srv)
 
-    # --- JOUR 1 : BÂTIMENTS & TRUEGOLD (Objectif 260 000 pts) ---
+    # --- JOUR 1 : BÂTIMENTS & TRUEGOLD (2 000 pts/TG, 30 pts/min) ---
     if hasattr(user, "batiments"):
         bilan_bat = construire_tableau_bord_batiments(
             batiments_qs=user.batiments.all(),
@@ -333,7 +269,7 @@ def extraire_actions_roadmaps_sog(
             if cumul_j1 >= 260_000 or len(actions_par_jour[1]) >= 4:
                 break
 
-    # --- JOUR 2 : HÉROS & WIDGETS (Objectif 320 000 pts) ---
+    # --- JOUR 2 : HÉROS, WIDGETS (8 000 pts) & FORGEHAMMERS (4 000 pts) ---
     if hasattr(user, "heros") and user.heros.exists():
         bilan_heros = construire_tableau_bord_heros(
             heros_qs=user.heros.all(),
@@ -390,10 +326,35 @@ def extraire_actions_roadmaps_sog(
                 if cumul_j2 >= 320_000 or len(actions_par_jour[2]) >= 5:
                     break
 
-    # --- JOUR 3 : TROUPES & PROMOTIONS (Objectif 180 000 pts) ---
-    if hasattr(user, "troupes"):
-        from core.troop_engine import PUISSANCE_PAR_UNITE, simuler_multimarches_bear_hunt
+    # --- JOUR 3 : BASIC SKILLS UP (FAMILIERS 50 pts/pt & CHARMES) ---
+    if hasattr(user, "pets") and user.pets.exists():
+        bilan_pets = construire_tableau_bord_pets(
+            pets_qs=user.pets.all(),
+            stocks={
+                "food": inv_map.get("Nourriture de Familier (Pet Food)", 0),
+                "manuals": inv_map.get("Manuels de Croissance (Growth Manuals)", 0),
+                "potions": inv_map.get("Potions Nutritives (Nutrient Potions)", 0),
+                "medallions": inv_map.get("Médaillons de Promotion (Promotion Medallions)", 0),
+                "adv_marks": inv_map.get("Marques de Dressage Avancées (Advanced Marks)", 0),
+            },
+            age_serveur=age_srv,
+            strategie=STRATEGIES_PETS[0],
+        )
+        for c_pet in bilan_pets.get("cartes", []):
+            if c_pet.get("debloque") and c_pet.get("niveau", 1) < c_pet.get("niv_max", 100):
+                actions_par_jour[3].append(
+                    {
+                        "titre": f"🐺 Familier {c_pet['nom_fr']} : monter avec Pet Food (50 pts/pt · 0 pt KvK)",
+                        "detail": f"Niveau actuel : {c_pet['niveau']} / {c_pet['niv_max']}",
+                        "pts_estimes": 25_000,
+                                                "url": f"/pets/?sel={c_pet['id']}",
+                        "action_directe": None,
+                    }
+                )
+                break
 
+    # --- JOUR 4 : COMBAT TRAINING (T8=23, T9=30, T10=39 pts) ---
+    if hasattr(user, "troupes"):
         troupes_qs = list(user.troupes.all())
         troupes_prom = sum(int(t.qte_a_promouvoir or 0) for t in troupes_qs)
         effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
@@ -436,8 +397,10 @@ def extraire_actions_roadmaps_sog(
             gain_hebdo_acc_jours=3.5,
         )
 
-        # Barème Strongest Governor (Entraînement neuf : 30 pts/T9, 45 pts/T10)
-        pts_par_t_moins_1 = 30 if plan_trp["tier_hors_kvk"] == "T9" else 20
+        # Barème officiel relevé : T8=23, T9=30, T10=39 pts
+        bareme_tier = {"T8": 23, "T9": 30, "T10": 39}
+        pts_par_t_moins_1 = bareme_tier.get(plan_trp["tier_hors_kvk"], 30)
+
         if plan_trp["peut_depenser_ailleurs"] and plan_trp["troupes_t_moins_1_event_hors_kvk"] > 0:
             repartition = []
             if plan_trp["alloc_event_inf"] > 0:
@@ -448,7 +411,7 @@ def extraire_actions_roadmaps_sog(
                 repartition.append(f"{plan_trp['alloc_event_arc']:,} Arc")
 
             qte_event = plan_trp["troupes_t_moins_1_event_hors_kvk"]
-            actions_par_jour[3].append(
+            actions_par_jour[4].append(
                 {
                     "titre": (
                         f"⚔️ Entraîner +{qte_event:,} {plan_trp['tier_hors_kvk']} "
@@ -464,7 +427,7 @@ def extraire_actions_roadmaps_sog(
                 }
             )
         else:
-            actions_par_jour[3].append(
+            actions_par_jour[4].append(
                 {
                     "titre": f"🔒 Aucun speedup excédentaire — Conserver 100% pour les promotions KvK J4 ({plan_trp['tier_hors_kvk']} ➡️ {plan_trp['tier_cible']})",
                     "detail": (
@@ -477,17 +440,7 @@ def extraire_actions_roadmaps_sog(
                 }
             )
 
-        # Juste avant # --- JOUR 5 ---
-        conseil_j3_dynamique = (
-            f"Surplus autorisé ({plan_trp['excedent_promo_jours']} j.) : utilisez vos speedups pour entraîner des "
-            f"{plan_trp['tier_hors_kvk']} (avec Ministre +50%) afin de valider les coffres sans toucher à la réserve de promotion "
-            f"{plan_trp['tier_hors_kvk']}→{plan_trp['tier_cible']} du KvK J4."
-            if (plan_trp["peut_depenser_ailleurs"] and plan_trp["troupes_t_moins_1_event_hors_kvk"] > 0)
-            else f"Récoltez uniquement vos {plan_trp['tier_hors_kvk']} entraînés naturellement (0 speedup) pour prendre le Coffre #1/#2. "
-            f"Conservez 100% de vos speedups pour promouvoir vos {plan_trp['tier_hors_kvk']}→{plan_trp['tier_cible']} au KvK Jour 4."
-        )
-
-    # --- JOUR 5 : RECHERCHES & FAMILIERS (Objectif 140 000 pts) ---
+    # --- JOUR 5 : BASIC SKILLS UP (RECHERCHES 30 pts/m & HERO GEAR 4 000 pts/Hammer) ---
     etat_acad = getattr(user, "etat_academie", None)
     if etat_acad:
         bilan_tech = construire_optimiseur_academie(
@@ -512,33 +465,6 @@ def extraire_actions_roadmaps_sog(
                 }
             )
 
-    if hasattr(user, "pets") and user.pets.exists():
-        bilan_pets = construire_tableau_bord_pets(
-            pets_qs=user.pets.all(),
-            stocks={
-                "food": inv_map.get("Nourriture de Familier (Pet Food)", 0),
-                "manuals": inv_map.get("Manuels de Croissance (Growth Manuals)", 0),
-                "potions": inv_map.get("Potions Nutritives (Nutrient Potions)", 0),
-                "medallions": inv_map.get("Médaillons de Promotion (Promotion Medallions)", 0),
-                "adv_marks": inv_map.get("Marques de Dressage Avancées (Advanced Marks)", 0),
-            },
-            age_serveur=age_srv,
-            strategie=STRATEGIES_PETS[0],
-        )
-        for c_pet in bilan_pets.get("cartes", []):
-            if c_pet.get("debloque") and c_pet.get("niveau", 1) < c_pet.get("niv_max", 100):
-                actions_par_jour[5].append(
-                    {
-                        "titre": f"🐺 Familier {c_pet['nom_fr']} : monter avec Pet Food (0 pt KvK)",
-                        "detail": f"Niveau actuel : {c_pet['niveau']} / {c_pet['niv_max']}",
-                        "pts_estimes": 0,
-                        "url": f"/pets/?sel={c_pet['id']}",
-                        "action_directe": None,
-                    }
-                )
-                break
-
-    # --- JOUR 6 : ÉQUIPEMENTS & CHARMES (Objectif 160 000 pts) ---
     if hasattr(user, "hero_gear"):
         ratios = {
             "Infanterie": getattr(user, "ratio_infanterie", 50),
@@ -553,15 +479,15 @@ def extraire_actions_roadmaps_sog(
                 "mythic_gear": inv_map.get("Coffres Équipement Mythique Héros", 0),
                 "mithril": inv_map.get("Mithril (Ascension Red Gear)", 0),
             },
-        ratios,
-        {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
+            ratios,
+            {"Défense": 1.3, "Attaque": 1.3, "PV (Santé)": 1.2, "Létalité": 1.2},
         )
-        for step in [r for r in rm_hero if r.get("faisable")][:3]:
+        for step in [r for r in rm_hero if r.get("faisable")][:2]:
             pts_g = (
                 step.get("hammers_req", 0) * 4_000
-                + step.get("mithril_req", 0) * 140_000
+                + step.get("mithril_req", 0) * 40_000
             )
-            actions_par_jour[6].append(
+            actions_par_jour[5].append(
                 {
                     "titre": f"🔨 {step['action']}",
                     "detail": f"{step['gain_stat']} · Coût : {step['cout_str']}",
@@ -570,7 +496,20 @@ def extraire_actions_roadmaps_sog(
                     "action_directe": None,
                 }
             )
+
+    # --- JOUR 7 : FINAL SPRINT (RÉCOLTE GRATUITE 3 pts / 2.5k Pain-Bois, 500 Pierre, 100 Fer) ---
+    actions_par_jour[7].append(
+        {
+            "titre": "🌾 Lancer 4 marches de récolte 12h avant le reset UTC du Dimanche",
+            "detail": "Récolte gratuite : 2 500 Pain/Bois, 500 Pierre ou 100 Fer = 3 pts",
+            "pts_estimes": 25_000,
+            "url": "/troupes/",
+            "action_directe": None,
+        }
+    )
+
     return actions_par_jour
+
 
 def simuler_plan_sog_7_jours(
     stocks: dict[str, int],
@@ -601,27 +540,14 @@ def simuler_plan_sog_7_jours(
         "total_coffres_debloques": 0,
     }
 
-    for j_meta in JOURS_SOG_7:
+        for j_meta in JOURS_SOG_7:
         num_j = j_meta["jour"]
         paliers_meta = j_meta["paliers"]
-        c1, c2, c3 = (p["seuil"] for p in paliers_meta)
-        num_cible = j_meta["palier_cible_recommande"]
+        c_max = paliers_meta[-1]["seuil"]
+        num_cible = min(j_meta["palier_cible_recommande"], len(paliers_meta))
         seuil_cible_reco = paliers_meta[num_cible - 1]["seuil"]
 
         actions_jour = list(roadmaps.get(num_j, []))
-
-        # Jour 4 (Récolte) : 100% gratuit via marches de récolte
-        if num_j == 4 and not actions_jour:
-            actions_jour = [
-                {
-                    "titre": "🌾 Lancer 4 marches de récolte 12h avant le reset UTC (Pain / Bois / Pierre / Fer)",
-                    "detail": "Récolte gratuite : +15 000 pts de base + bonus de montée de puissance",
-                    "pts_estimes": 15_000,
-                    "url": "/troupes/",
-                }
-            ]
-
-        # Calcul du score apporté par les améliorations concrètes retenues pour ce jour
         pts_jour = sum(int(a.get("pts_estimes", 0)) for a in actions_jour)
 
         paliers_detailles = []
@@ -646,7 +572,7 @@ def simuler_plan_sog_7_jours(
                 }
             )
 
-        if coffres_valides == 3:
+        if coffres_valides == len(paliers_meta):
             coffres_3_debloques += 1
         score_total_sog += pts_jour
 
@@ -669,7 +595,7 @@ def simuler_plan_sog_7_jours(
                 "actions_roadmap": actions_jour,
                 "pts_jour": pts_jour,
                 "coffres_valides": coffres_valides,
-                "pct_coffre_3": min(100, round((pts_jour / c3) * 100)),
+                "pct_coffre_3": min(100, round((pts_jour / max(1, c_max)) * 100)),
                 "niveau_risque": niveau_risque,
             }
         )
@@ -682,4 +608,3 @@ def simuler_plan_sog_7_jours(
         "coffres_3_debloques": coffres_3_debloques,
         "totaux_recompenses": totaux_recompenses,
     }
-

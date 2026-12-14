@@ -1044,6 +1044,18 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         ),
         None,
     )
+    sog_ev_sel = next(
+        (
+            e
+            for e in evs_sel
+            if any(
+                m in f"{e['title']} {e['category']}".lower()
+                for m in ("strongest governor", "strongest gov", "gouverneur", "sog")
+            )
+        ),
+        None,
+    )
+    num_j_sog = jour_sel["date"].weekday() + 1  # 1 = Lundi ... 7 = Dimanche
     autre_ev_sel = next((e for e in evs_sel if e["type"] == "autre"), None)
 
     stocks_kvk = {
@@ -1181,9 +1193,7 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
             off_type = 2 if jour_sel["date"].weekday() in (6, 0, 1) else 1
             toutes_ameliorations = _generer_ameliorations_kvk_par_jour(user, inv_dict)
 
-            # Intersection stricte : on n'affiche les améliorations que le jour KvK qui partage l'objectif
             if num_j == 2 and off_type == 2:
-                # Mardi : KvK J2 (Héros) + Officer Project Type 2 (Héros) = DOUBLE GAIN
                 instructions.insert(
                     0,
                     {
@@ -1209,7 +1219,6 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                 )
 
                 if finit_ce_soir:
-                    # Finit ce soir : ne sera plus là demain -> afficher les améliorations Héros / Gov Gear disponibles aujourd'hui
                     instructions.append(
                         {
                             "title": "⏰ Dernier jour Officer Project Type 2 (finit ce soir 00:00 UTC) · Héros & Gov Gear",
@@ -1228,7 +1237,6 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                         }
                     )
                 else:
-                    # Continue demain -> attendre demain (KvK J2) pour le double gain
                     instructions.append(
                         {
                             "title": "⏳ Officer Project Type 2 actif : gardez vos Éclats de Héros pour demain (KvK J2)",
@@ -1241,7 +1249,6 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     )
 
             elif num_j == 1 and off_type == 1:
-                # KvK J1 (Charmes) + Officer Project Type 1 (Charmes) = DOUBLE GAIN
                 instructions.insert(
                     0,
                     {
@@ -1258,7 +1265,6 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     },
                 )
             elif num_j == 4 and off_type == 1:
-                # Jeudi : KvK J4 (Troupes & Mithril) + Officer Project Type 1 = DOUBLE GAIN
                 instructions.insert(
                     0,
                     {
@@ -1275,7 +1281,6 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     },
                 )
             elif num_j == 5:
-                # Vendredi : KvK J5 (Hero Gear / Gov Gear) + Officer Project = DOUBLE GAIN
                 mots_j5 = ("🗡️", "🛡️") if off_type == 2 else ("🗡️",)
                 instructions.insert(
                     0,
@@ -1293,147 +1298,264 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
                     },
                 )
 
-    elif officer_ev_sel is not None:
-        off_type = 2 if jour_sel["date"].weekday() in (6, 0) else 1
+    elif officer_ev_sel is not None or sog_ev_sel is not None:
+        off_type = 2 if jour_sel["date"].weekday() in (6, 0, 1) else 1
         toutes_ameliorations = _generer_ameliorations_kvk_par_jour(user, inv_dict)
 
-        sim_off = simuler_officer_project(
-            {
-                "mithril": stocks_kvk["mithril"],
-                "widget": inv_dict.get("Coffres Équipement Mythique Héros", 0),
-                "forgehammer": stocks_kvk["forgehammer"],
-                "charm_score": stocks_kvk["charm_design"] + stocks_kvk["charm_guide"],
-                "troops_t10_h": stocks_kvk["speedup_training_1h"],
-                "mythic_shard": stocks_kvk["mythic_hero_shard"],
-                "epic_shard": stocks_kvk["epic_hero_shard"],
-                "gov_gear_score": stocks_kvk["artisan_vision"]
-                + (stocks_kvk["gilded_threads"] // 10),
-            },
-            type_event=off_type,
+        sim_off = (
+            simuler_officer_project(
+                {
+                    "mithril": stocks_kvk["mithril"],
+                    "widget": inv_dict.get("Coffres Équipement Mythique Héros", 0),
+                    "forgehammer": stocks_kvk["forgehammer"],
+                    "charm_score": stocks_kvk["charm_design"] + stocks_kvk["charm_guide"],
+                    "troops_t10_h": stocks_kvk["speedup_training_1h"],
+                    "mythic_shard": stocks_kvk["mythic_hero_shard"],
+                    "epic_shard": stocks_kvk["epic_hero_shard"],
+                    "gov_gear_score": stocks_kvk["artisan_vision"]
+                    + (stocks_kvk["gilded_threads"] // 10),
+                },
+                type_event=off_type,
+            )
+            if officer_ev_sel is not None
+            else None
         )
 
-        pts_actuels = sim_off["total_points"]
-        pts_goal = sim_off["objectif_4_coffres"]
+        # Titre et barre de progression combinés
+        if sog_ev_sel and sim_off:
+            titre_combine = f"{jour_sel['date_label']} · Strongest Governor (J{num_j_sog}) + {sim_off['nom']}"
+            kicker_txt = "Synergie Multi-Événements"
+            pts_actuels = sim_off["total_points"]
+            pts_goal = sim_off["objectif_4_coffres"]
+            pct_fill = sim_off["pct_barre"]
+        elif sog_ev_sel:
+            from core.sog_engine import JOURS_SOG_7
+            meta_sog = JOURS_SOG_7[num_j_sog - 1]
+            titre_combine = f"{jour_sel['date_label']} · Strongest Governor — {meta_sog['nom']}"
+            kicker_txt = "Strongest Governor (7 Jours)"
+            pts_actuels = 0
+            pts_goal = meta_sog["paliers"][1]["seuil"]
+            pct_fill = 0
+        else:
+            titre_combine = f"{jour_sel['date_label']} · {sim_off['nom']}"
+            kicker_txt = "Événement en cours"
+            pts_actuels = sim_off["total_points"]
+            pts_goal = sim_off["objectif_4_coffres"]
+            pct_fill = sim_off["pct_barre"]
 
         current_event = {
             "actif": True,
             "is_future": selected_idx > 0,
-            "kicker": "Récapitulatif de la journée sélectionnée"
-            if selected_idx > 0
-            else "Événement en cours",
-            "title": f"{jour_sel['date_label']} · {sim_off['nom']}",
+            "kicker": kicker_txt,
+            "title": titre_combine,
             "points": pts_actuels,
             "points_goal": pts_goal,
-            "pct_fill": sim_off["pct_barre"],
+            "pct_fill": pct_fill,
             "paliers": [
-                {
-                    "pct_pos": 20,
-                    "label": "Coffre 1",
-                    "reached": pts_actuels >= int(pts_goal * 0.2),
-                },
-                {
-                    "pct_pos": 45,
-                    "label": "Coffre 2",
-                    "reached": pts_actuels >= int(pts_goal * 0.45),
-                },
-                {
-                    "pct_pos": 75,
-                    "label": "Coffre 3",
-                    "reached": pts_actuels >= int(pts_goal * 0.75),
-                },
-                {
-                    "pct_pos": 100,
-                    "label": f"{pts_goal // 1000} k",
-                    "reached": pts_actuels >= pts_goal,
-                },
+                {"pct_pos": 20, "label": "Coffre 1", "reached": pts_actuels >= int(pts_goal * 0.2)},
+                {"pct_pos": 45, "label": "Coffre 2", "reached": pts_actuels >= int(pts_goal * 0.45)},
+                {"pct_pos": 75, "label": "Coffre 3", "reached": pts_actuels >= int(pts_goal * 0.75)},
+                {"pct_pos": 100, "label": f"{pts_goal // 1000} k", "reached": pts_actuels >= pts_goal},
             ],
         }
 
-        if off_type == 2:
-            actions_heros = [
-                am for am in toutes_ameliorations.get(2, []) if "👑" in am["titre"]
-            ]
-            actions_gov = [
-                am for am in toutes_ameliorations.get(5, []) if "🛡️" in am["titre"]
-            ]
-            actions_hero_gear = [
-                am for am in toutes_ameliorations.get(5, []) if "🗡️" in am["titre"]
-            ]
+        instructions = []
+        tot_speedups_min = (
+            inv_dict.get("Accélérateurs Construction (min)", 0)
+            + inv_dict.get("Accélérateurs Recherche (min)", 0)
+            + inv_dict.get("Accélérateurs Entraînement (min)", 0)
+            + inv_dict.get("Accélérateurs Universels (min)", 0)
+        )
 
-            instructions = [
+        # =====================================================================
+        # A. OBJECTIFS STRONGEST GOVERNOR SELON LE JOUR (1 À 7)
+        # =====================================================================
+        if sog_ev_sel and num_j_sog == 1:
+            instructions.extend([
                 {
-                    "title": "Ascension de Héros (Éclats Mythiques 3 040 pts · Épiques 1 220 pts)",
-                    "description": "Priorisez vos héros actifs sous 4⭐ (barème identique au KvK Jour 2).",
+                    "title": "🏰 Strongest Governor J1 · Truegold (2 000 pts/u) & Speedups (30 pts/min)",
+                    "description": "Truegold & Speedups Construction / Recherche / Troupes / Master Skills (30 pts/min). Garde-fou : utilisez uniquement votre budget libre avant KvK.",
+                    "synergy_class": "blue",
+                    "synergy_label": "Strongest Governor · Stage 1",
+                    "points": f"+{(stocks_kvk['truegold'] * 2000) + (tot_speedups_min * 30):,}",
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(1, [])
+                        if any(ic in am["titre"] for ic in ("🏰", "⚡"))
+                    ],
+                },
+                {
+                    "title": "💎 Strongest Governor J1 · Governor Charms (70 pts par point de score)",
+                    "description": "Même barème que KvK J1 (70 pts/pt). Ne dépensez que l'excédent au-dessus de votre réserve KvK.",
                     "synergy_class": "violet",
-                    "synergy_label": "Objectif Héros (Type J2)",
-                    "points": f"+{(stocks_kvk['mythic_hero_shard'] * 3040) + (stocks_kvk['epic_hero_shard'] * 1220):,}",
-                    "sub_actions": actions_heros,
-                },
-                {
-                    "title": "Améliorer le Governor Gear (70 pts par point de score)",
-                    "description": "Type 2 est l'un des rares événements hors KvK J5 qui récompense le Governor Gear.",
-                    "synergy_class": "violet",
-                    "synergy_label": "Spécial Type 2",
-                    "points": f"+{(stocks_kvk['artisan_vision'] + (stocks_kvk['gilded_threads'] // 10)) * 4900:,}",
-                    "sub_actions": actions_gov,
-                },
-                {
-                    "title": "Forger le Hero Gear (6 000 pts / Forgehammer · 12 000 pts / Widget)",
-                    "description": "Montez les paliers de Maîtrise de vos pièces principales (Gants / Ceinture / Lunettes).",
-                    "synergy_class": "red",
-                    "synergy_label": "Équipement Héros",
-                    "points": f"+{stocks_kvk['forgehammer'] * 6000:,}",
-                    "sub_actions": actions_hero_gear,
-                },
-            ]
-            
-        else:
-            plan_trp_hub = _calculer_plan_troupes_hors_kvk(user, inv_dict)
-            if plan_trp_hub["peut_depenser_ailleurs"] and plan_trp_hub["troupes_t_moins_1_event_hors_kvk"] > 0:
-                titre_trp_hub = (
-                    f"Entraîner +{plan_trp_hub['troupes_t_moins_1_event_hors_kvk']:,} {plan_trp_hub['tier_hors_kvk']} "
-                    f"({plan_trp_hub['alloc_event_inf']:,} Inf · {plan_trp_hub['alloc_event_cav']:,} Cav · {plan_trp_hub['alloc_event_arc']:,} Arc)"
-                )
-                desc_trp_hub = f"Surplus autorisé : {plan_trp_hub['excedent_promo_jours']} j. avec Ministre Éducation (+50%). Réserve KvK J4 protégée."
-                pts_trp_hub = f"+{int(round(plan_trp_hub['excedent_promo_jours'] * 24)) * 1050:,}"
-            else:
-                titre_trp_hub = f"🔒 Garder 100% des speedups pour les promotions KvK J4 ({plan_trp_hub['tier_hors_kvk']} ➡️ {plan_trp_hub['tier_cible']})"
-                desc_trp_hub = f"Stock projeté : {plan_trp_hub['stock_projete_kvk_jours']} j. / {plan_trp_hub['speedups_reserves_promo_jours']} j. requis pour le KvK."
-                pts_trp_hub = "Réserve KvK"
-
-            actions_charmes = [
-                am for am in toutes_ameliorations.get(1, []) if "💎" in am["titre"]
-            ]
-            actions_hero_gear = [
-                am for am in toutes_ameliorations.get(5, []) if "🗡️" in am["titre"]
-            ]
-
-            instructions = [
-                {
-                    "title": "Promouvoir & Entraîner des Troupes (T10 = 30 pts · T11 = 37 pts)",
-                    "description": "Activez le titre Ministre de l'Éducation (+50%) avant de consommer vos speedups.",
-                    "synergy_class": "red",
-                    "synergy_label": "Objectif Troupes (Type J4)",
-                    "points": f"+{stocks_kvk['speedup_training_1h'] * 1050:,}",
-                    "sub_actions": actions_troupes,
-                },
-                {
-                    "title": "Améliorer les Governor Charms (70 pts par point de score)",
-                    "description": "Montez vos charmes d'Infanterie / Archers / Cavalerie pour débloquer les Forgehammers.",
-                    "synergy_class": "violet",
-                    "synergy_label": "Charmes",
+                    "synergy_label": "Strongest Governor · Stage 1",
                     "points": f"+{(stocks_kvk['charm_design'] + stocks_kvk['charm_guide']) * 4900:,}",
-                    "sub_actions": actions_charmes,
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(1, []) if "💎" in am["titre"]
+                    ],
+                },
+            ])
+
+
+        elif sog_ev_sel and num_j_sog == 2:
+            double_off2 = officer_ev_sel is not None and off_type == 2
+            instructions.extend([
+                {
+                    "title": "👑 Stage 2 · Ascension de Héros (3 040 pts Mythique · 1 220 pts Épique · 350 pts Rare)",
+                    "description": (
+                        "🔥 DOUBLE GAIN avec Officer Project Type 2 : vos éclats scorent dans les 2 événements en même temps !"
+                        if double_off2 else "Priorisez vos héros titulaires sous 4⭐ et vos tirages Hero Roulette (8 000 pts/tirage)."
+                    ),
+                    "synergy_class": "gold" if double_off2 else "violet",
+                    "synergy_label": "✨ DOUBLE GAIN (SoG J2 + Officer T2)" if double_off2 else "Strongest Governor · Stage 2",
+                    "points": f"+{(stocks_kvk['mythic_hero_shard'] * 3040) + (stocks_kvk['epic_hero_shard'] * 1220):,}",
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(2, []) if "👑" in am["titre"]
+                    ],
                 },
                 {
-                    "title": "Forger le Hero Gear & Mithril (6 000 pts / Hammer · 60 000 pts / Mithril)",
-                    "description": "Rentabilité maximale en Type 1 pour récupérer des Forgehammers en récompense.",
-                    "synergy_class": "red",
-                    "synergy_label": "Équipement Héros",
-                    "points": f"+{(stocks_kvk['forgehammer'] * 6000) + (stocks_kvk['mithril'] * 60000):,}",
-                    "sub_actions": actions_hero_gear,
+                    "title": "🗡️ Stage 2 · Hero Gear (4 000 pts/Hammer · 8 000 pts/Widget · 40 000 pts/Mithril)",
+                    "description": (
+                        "🔥 DOUBLE GAIN avec Officer Project Type 2 (qui ajoute +6 000 pts/Hammer et +12 000 pts/Widget) !"
+                        if double_off2 else "Montez la maîtrise de vos pièces principales (Gants/Ceinture Inf, Lunettes/Bottes Arc)."
+                    ),
+                    "synergy_class": "gold" if double_off2 else "red",
+                    "synergy_label": "✨ DOUBLE GAIN (SoG J2 + Officer T2)" if double_off2 else "Strongest Governor · Stage 2",
+                    "points": f"+{stocks_kvk['forgehammer'] * 4000:,}",
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(5, []) if "🗡️" in am["titre"]
+                    ],
                 },
-            ]
+            ])
+
+        elif sog_ev_sel and num_j_sog == 3:
+            instructions.extend([
+                {
+                    "title": "🐺 Stage 3 · Familiers (50 pts/pt · 15 000 pts/Adv Mark · 1 150 pts/Common Mark)",
+                    "description": "Dépensez votre Pet Food (0 pt KvK) et vos Common Marks. Gardez vos Advanced Marks pour KvK J3.",
+                    "synergy_class": "violet",
+                    "synergy_label": "Strongest Governor · Stage 3",
+                    "points": f"+{(inv_dict.get('Marques de Dressage Avancées (Advanced Marks)', 0) * 15000):,}",
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(3, []) if "🐺" in am["titre"]
+                    ],
+                },
+                {
+                    "title": "💎 Stage 3 · Governor Charms (70 pts/pt) & Master Skills (6 000 pts Emblem · 60 pts Manuscript)",
+                    "description": "Complétez vos paliers de coffres uniquement avec vos ressources libres.",
+                    "synergy_class": "gold",
+                    "synergy_label": "Strongest Governor · Stage 3",
+                    "points": f"+{(stocks_kvk['charm_design'] + stocks_kvk['charm_guide']) * 4900:,}",
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(1, []) if "💎" in am["titre"]
+                    ],
+                },
+            ])
+
+        elif sog_ev_sel and num_j_sog == 4:
+            double_off1 = officer_ev_sel is not None and off_type == 1
+            instructions.append({
+                "title": "⚔️ Stage 4 · Combat Training (T8 = 23 pts · T9 = 30 pts · T10 = 39 pts)",
+                "description": (
+                    "🔥 DOUBLE GAIN avec Officer Project Type 1 : entraînez/promouvez vos troupes avec le Ministre Éducation (+50%)."
+                    if double_off1 else "Récoltez vos Tier-1 naturels (0 speedup). Sanctuarisez vos speedups pour les promotions KvK J4."
+                ),
+                "synergy_class": "gold" if double_off1 else "red",
+                "synergy_label": "✨ DOUBLE GAIN (SoG J4 + Officer T1)" if double_off1 else "Strongest Governor · Stage 4",
+                "points": f"+{stocks_kvk['speedup_training_1h'] * 1800:,}",
+                "sub_actions": [
+                    am for am in toutes_ameliorations.get(4, []) if "⚔️" in am["titre"]
+                ],
+            })
+
+        elif sog_ev_sel and num_j_sog == 5:
+            instructions.append({
+                "title": "🔬 Stage 5 · Recherches & Construction (30 pts/min) + Hero Gear (4 000 pts/Hammer)",
+                "description": "Tous les speedups (Recherche, Construction, Entraînement, Master Skills) rapportent 30 pts/min + Truegold (2 000 pts/u).",
+                "synergy_class": "violet",
+                "synergy_label": "Strongest Governor · Stage 5",
+                "points": f"+{tot_speedups_min * 30:,}",
+                "sub_actions": [
+                    am for am in toutes_ameliorations.get(1, []) if "⚡" in am["titre"]
+                ][:2],
+            })
+
+        elif sog_ev_sel and num_j_sog == 6:
+            instructions.append({
+                "title": "⚔️ Stage 6 · Combat Training (T9 = 30 pts · T10 = 39 pts) & Gov Gear (36 pts/pt)",
+                "description": "⚠️ Le Governor Gear ne vaut que 36 pts/pt ici (vs 70 pts/pt en KvK J5). Privilégiez l'entraînement de troupes.",
+                "synergy_class": "red",
+                "synergy_label": "Strongest Governor · Stage 6",
+                "points": f"+{stocks_kvk['speedup_training_1h'] * 1800:,}",
+                "sub_actions": [
+                    am for am in toutes_ameliorations.get(4, []) if "⚔️" in am["titre"]
+                ],
+            })
+
+        elif sog_ev_sel and num_j_sog == 7:
+            instructions.append({
+                "title": "🌾 Stage 7 · Sprint Final (Récolte gratuite, Pets, Héros, Speedups & Truegold)",
+                "description": "Lancez vos marches de récolte 12h avant le reset UTC (2 500 Pain/Bois, 500 Pierre ou 100 Fer = 3 pts). Complétez uniquement avec du budget libre.",
+                "synergy_class": "gold",
+                "synergy_label": "Strongest Governor · Stage 7",
+                "points": f"+{(stocks_kvk['mythic_hero_shard'] * 3040) + (stocks_kvk['truegold'] * 2000):,}",
+                "sub_actions": [
+                    am for am in toutes_ameliorations.get(2, []) if "👑" in am["titre"]
+                ][:2],
+            })
+
+        # =====================================================================
+        # B. OBJECTIFS OFFICER PROJECT COMPLÉMENTAIRES (SI ACTIF EN PARALLÈLE)
+        # =====================================================================
+        if officer_ev_sel is not None:
+            if off_type == 2:
+                if num_j_sog != 2:
+                    instructions.extend([
+                        {
+                            "title": "👑 Officer Project T2 · Ascension de Héros (3 040 pts Mythique · 1 220 pts Épique)",
+                            "description": "💡 Conseil : si Strongest Governor J2 démarre demain Mardi, attendez demain pour scorer en Double Gain !",
+                            "synergy_class": "violet",
+                            "synergy_label": "Officer Project · Type 2",
+                            "points": f"+{(stocks_kvk['mythic_hero_shard'] * 3040) + (stocks_kvk['epic_hero_shard'] * 1220):,}",
+                            "sub_actions": [
+                                am for am in toutes_ameliorations.get(2, []) if "👑" in am["titre"]
+                            ],
+                        },
+                        {
+                            "title": "🗡️ Officer Project T2 · Hero Gear (6 000 pts / Forgehammer · 12 000 pts / Widget)",
+                            "description": "💡 Conseil : si Strongest Governor J2 démarre demain Mardi, attendez demain pour scorer en Double Gain !",
+                            "synergy_class": "red",
+                            "synergy_label": "Officer Project · Type 2",
+                            "points": f"+{stocks_kvk['forgehammer'] * 6000:,}",
+                            "sub_actions": [
+                                am for am in toutes_ameliorations.get(5, []) if "🗡️" in am["titre"]
+                            ],
+                        },
+                    ])
+                instructions.append({
+                    "title": "🛡️ Officer Project T2 · Governor Gear (70 pts par point de score)",
+                    "description": "Meilleur taux hors-KvK (70 pts/pt, absent de Strongest Governor J1 et J2) : idéal à faire pendant Officer Type 2.",
+                    "synergy_class": "violet",
+                    "synergy_label": "Officer Project · Type 2 (Exclusif)",
+                    "points": f"+{(stocks_kvk['artisan_vision'] + (stocks_kvk['gilded_threads'] // 10)) * 4900:,}",
+                    "sub_actions": [
+                        am for am in toutes_ameliorations.get(5, []) if "🛡️" in am["titre"]
+                    ],
+                })
+            else:
+                if num_j_sog != 4:
+                    instructions.append({
+                        "title": "💎 Officer Project T1 · Charmes Gouverneur (70 pts/pt) & Entraînement T10",
+                        "description": "Synchronisez vos Charmes et vos entraînements avec les stages correspondants de Strongest Governor.",
+                        "synergy_class": "violet",
+                        "synergy_label": "Officer Project · Type 1",
+                        "points": f"+{(stocks_kvk['charm_design'] + stocks_kvk['charm_guide']) * 4900:,}",
+                        "sub_actions": [
+                            am for am in toutes_ameliorations.get(1, []) if "💎" in am["titre"]
+                        ],
+                    })
+
+   
+
 
     elif autre_ev_sel is not None and autre_ev_sel.get("type") == "supercycle":
         sc = autre_ev_sel["sc_info"]
@@ -1597,39 +1719,17 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
             ]
 
 
-    if len(evs_sel) >= 2:
-        themes_autres = " ".join(
-            f"{e.get('title', '')} {e.get('category', '')} {e.get('description', '')}".lower()
-            for e in evs_sel
-        )
-        mots_synergie = {
-            "héros": ("héros", "éclat", "roulette", "hero", "j2"),
-            "troupe": ("troupe", "promouvoir", "entraîner", "brawl", "train", "j4"),
-            "gear": ("gear", "charme", "forgehammer", "mithril", "armement", "j1", "j5"),
-            "construction": ("construction", "truegold", "bâtiment", "gouverneur", "sog", "j1"),
-            "recherche": ("recherche", "académie", "tech", "gouverneur", "sog", "j2"),
-            "familier": ("familier", "pet", "mark", "gouverneur", "sog", "j3"),
-        }
-        for inst in instructions:
-            txt_inst = f"{inst.get('title', '')} {inst.get('synergy_label', '')}".lower()
-            est_double = (
-                "double gain" in txt_inst
-                or "synergie" in inst.get("synergy_label", "").lower()
-            )
-            if not est_double:
-                for cles in mots_synergie.values():
-                    if any(k in txt_inst for k in cles) and any(
-                        k in themes_autres for k in cles
-                    ):
-                        est_double = True
-                        break
-            if est_double:
-                inst["is_multi_event"] = True
-                inst["synergy_class"] = "gold"
-                if "✨" not in inst.get("synergy_label", ""):
-                    inst["synergy_label"] = (
-                        f"✨ Multi-Événements · {inst.get('synergy_label', '')}"
-                    )
+        # Détection stricte : passe en doré UNIQUEMENT si l'action score réellement
+    # dans les 2 événements en même temps (ex: SoG J2 + Officer T2, ou SoG J4 + Officer T1)
+    for inst in instructions:
+        txt_inst = f"{inst.get('title', '')} {inst.get('synergy_label', '')}".lower()
+        if "double gain" in txt_inst:
+            inst["is_multi_event"] = True
+            inst["synergy_class"] = "gold"
+            if "✨" not in inst.get("synergy_label", ""):
+                inst["synergy_label"] = f"✨ Double Gain · {inst.get('synergy_label', '')}"
+        else:
+            inst["is_multi_event"] = False
 
     # 3. Ressources à prioriser (colonne latérale)
     acc_const_h = inv_dict.get("Accélérateurs Construction (min)", 0) // 60
@@ -1644,52 +1744,8 @@ def _construire_donnees_hub_events(user, inv_dict: dict, selected_idx: int = 0) 
         else "À conserver pour KvK J1/J5."
     )
 
-        # Détection automatique des objectifs valables sur plusieurs événements le même jour
-    if len(evs_sel) >= 2:
-        themes_autres = " ".join(
-            f"{e.get('title', '')} {e.get('category', '')} {e.get('description', '')}".lower()
-            for e in evs_sel[1:]
-        )
-           # Détection des synergies multi-événements (Agenda R4 + Cycle automatique du jour)
-    contexte_jour_complet = " ".join(
-        [
-            *(f"{e.get('title', '')} {e.get('category', '')} {e.get('description', '')}" for e in evs_sel),
-            str(current_event.get("title", "")),
-            str(current_event.get("kicker", "")),
-        ]
-    ).lower()
-
-    mots_synergie = {
-        "héros": ("héros", "éclat", "roulette", "hero"),
-        "troupe": ("troupe", "promouvoir", "entraîner", "brawl", "train"),
-        "gear": ("gear", "charme", "forgehammer", "mithril", "armement", "équipement"),
-        "construction": ("construction", "truegold", "bâtiment", "gouverneur", "sog"),
-        "recherche": ("recherche", "académie", "tech"),
-        "familier": ("familier", "pet", "mark"),
-    }
-
-    for inst in instructions:
-        txt_inst = f"{inst.get('title', '')} {inst.get('synergy_label', '')}".lower()
-        nb_themes_matches = 0
-        for cles in mots_synergie.values():
-            if any(k in txt_inst for k in cles) and any(k in contexte_jour_complet for k in cles):
-                nb_themes_matches += 1
-
-        # Passe en doré si >= 2 événements sont actifs ET que l'action score sur plusieurs fronts
-        est_double = (
-            "double gain" in txt_inst
-            or "synergie" in inst.get("synergy_label", "").lower()
-            or (len(evs_sel) >= 2 and nb_themes_matches >= 1)
-            or nb_themes_matches >= 2
-        )
-
-        if est_double:
-            inst["is_multi_event"] = True
-            inst["synergy_class"] = "gold"
-            if "✨" not in inst.get("synergy_label", ""):
-                inst["synergy_label"] = f"✨ Multi-Événements · {inst.get('synergy_label', '')}"
-
     priority_resources = [
+
         {
             "code": "TG",
             "icon_cls": "",
@@ -4377,7 +4433,7 @@ def mystic_trial_hub(request):
                 "init": init_c,
                 "restant": rest_c,
             })
-            
+
         fichiers_ocr = request.FILES.getlist("screenshot_rapport")
         if fichiers_ocr:
             rapports_ocr = extraire_donnees_rapports_mystic(fichiers_ocr)
