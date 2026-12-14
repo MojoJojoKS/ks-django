@@ -547,10 +547,13 @@ def construire_tableau_bord_troupes(
     """Agrège les effectifs des 3 casernes, les promotions KvK, Bear Hunt, Vikings et vitesse."""
     lignes_casernes = []
     effectifs_map = {"Infanterie": 0, "Cavalerie": 0, "Archers": 0}
+    casernes_par_classe = {"Infanterie": [], "Cavalerie": [], "Archers": []}
     total_unites = 0
     total_a_promouvoir = 0
     puissance_troupes_estimee = 0
     minutes_promo_totales = 0
+
+    ordre_tiers = {"T1": 1, "T2": 2, "T3": 3, "T4": 4, "T5": 5, "T6": 6, "T7": 7, "T8": 8, "T9": 9, "T10": 10, "T11": 11}
 
     for t in troupes_qs:
         classe = str(getattr(t, "classe", "Infanterie"))
@@ -558,24 +561,43 @@ def construire_tableau_bord_troupes(
         eff = int(getattr(t, "effectif_total", 0) or 0)
         a_prom = int(getattr(t, "qte_a_promouvoir", 0) or 0)
 
-        effectifs_map[classe] = eff
+        effectifs_map[classe] = effectifs_map.get(classe, 0) + eff
         total_unites += eff
         total_a_promouvoir += a_prom
         puissance_troupes_estimee += eff * PUISSANCE_PAR_UNITE.get(tier, 48)
         min_req = math.ceil(a_prom * MIN_PROMOTION_PAR_UNITE.get(tier, 0.30))
         minutes_promo_totales += min_req
 
-        lignes_casernes.append(
-            {
-                "id": t.id,
-                "classe": classe,
-                "tier": tier,
-                "effectif": eff,
-                "a_promouvoir": a_prom,
-                "min_promo": min_req,
-                "jours_promo": round(min_req / 1440, 1),
-            }
-        )
+        item_c = {
+            "id": t.id,
+            "classe": classe,
+            "tier": tier,
+            "rang_tier": ordre_tiers.get(tier, 0),
+            "effectif": eff,
+            "a_promouvoir": a_prom,
+            "min_promo": min_req,
+            "jours_promo": round(min_req / 1440, 1),
+        }
+        lignes_casernes.append(item_c)
+        if classe in casernes_par_classe:
+            casernes_par_classe[classe].append(item_c)
+
+    # Identifie le Tier maximal et les troupes de tiers inférieurs à promouvoir par classe
+    resume_classes = []
+    for cl_nom in ("Infanterie", "Cavalerie", "Archers"):
+        lignes_cl = sorted(casernes_par_classe[cl_nom], key=lambda x: x["rang_tier"], reverse=True)
+        tier_max = lignes_cl[0]["tier"] if lignes_cl else "T9"
+        rang_max = lignes_cl[0]["rang_tier"] if lignes_cl else 9
+        eff_max = sum(x["effectif"] for x in lignes_cl if x["rang_tier"] == rang_max)
+        eff_inf = sum(x["effectif"] for x in lignes_cl if x["rang_tier"] < rang_max)
+        resume_classes.append({
+            "classe": cl_nom,
+            "tier_max": tier_max,
+            "effectif_total": effectifs_map[cl_nom],
+            "effectif_tier_max": eff_max,
+            "effectif_a_promouvoir_auto": eff_inf,
+            "lignes": lignes_cl,
+        })
 
     catalogue_formations = []
     for p in FORMATIONS_OFFICIELLES:
@@ -685,6 +707,7 @@ def construire_tableau_bord_troupes(
         "vikings_plan": vikings_plan,
         "calc_entrainement": calc_entrainement,
         "plan_kvk_j4": plan_kvk_j4,
+        "resume_classes": resume_classes,
     }
 
 

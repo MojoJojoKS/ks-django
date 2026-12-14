@@ -16,7 +16,6 @@ from core.building_engine import (
     construire_tableau_bord_batiments,
     evaluer_timeline_truegold,
 )
-from core.governor_duel_engine import generer_composition_governor_duel
 from core.hero_engine import (
     CATALOGUE_37_HEROS,
     STRATEGIES_HEROS,
@@ -1687,6 +1686,10 @@ def troupes_academy(request):
     from apps.accounts.models import InventaireItem
     from apps.alliance.models import ConfigurationServeur
 
+    onglet_troupes = request.GET.get("tab") or request.POST.get("tab") or "casernes"
+    if onglet_troupes not in ("casernes", "bear", "vikings", "entrainement"):
+        onglet_troupes = "casernes"
+
     try:
         jours_avant_kvk_j4 = max(0, min(60, int(request.GET.get("jours_kvk", 14))))
     except ValueError:
@@ -1711,18 +1714,37 @@ def troupes_academy(request):
         action = request.POST.get("action")
 
         if action == "save_casernes":
-            for t in request.user.troupes.all():
+            tiers_valides = {"T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11"}
+            for t in list(request.user.troupes.all()):
+                if request.POST.get(f"del_{t.id}") == "1":
+                    t.delete()
+                    continue
                 tier_val = request.POST.get(f"tier_{t.id}", t.tier_actuel)
-                if tier_val in TIERS_TROUPES:
+                if tier_val in tiers_valides:
                     t.tier_actuel = tier_val
                 t.effectif_total = max(0, int(request.POST.get(f"eff_{t.id}") or 0))
                 t.qte_a_promouvoir = max(0, int(request.POST.get(f"prom_{t.id}") or 0))
                 t.save()
-            messages.success(
-                request,
-                "✅ Effectifs des 3 casernes et files de promotion enregistrés !",
-            )
-            return redirect(request.path)
+
+            for cl, tr, ef in zip(
+                request.POST.getlist("new_classe[]"),
+                request.POST.getlist("new_tier[]"),
+                request.POST.getlist("new_eff[]"),
+            ):
+                eff_int = max(0, int(ef or 0))
+                if cl in ("Infanterie", "Cavalerie", "Archers") and tr in tiers_valides and eff_int > 0:
+                    obj_t, created_t = TroupeJoueur.objects.get_or_create(
+                        joueur=request.user,
+                        classe=cl,
+                        tier_actuel=tr,
+                        defaults={"effectif_total": eff_int},
+                    )
+                    if not created_t:
+                        obj_t.effectif_total += eff_int
+                        obj_t.save(update_fields=["effectif_total"])
+
+            messages.success(request, "✅ Effectifs multi-tiers des 3 casernes enregistrés !")
+            return redirect(f"{request.path}?tab=casernes")
 
         elif action == "save_stocks":
             for nom_it, champ in (
@@ -1917,6 +1939,8 @@ def troupes_academy(request):
             "limiter_joiners_archers": limiter_joiners_archers,
             "jours_avant_kvk_j4": jours_avant_kvk_j4,
             "gain_hebdo_acc_jours": gain_hebdo_acc_jours,
+            "onglet_troupes": onglet_troupes,
+            "tiers_all":["T6", "T7", "T8", "T9", "T10", "T11"],
         },
     )
 
@@ -2607,68 +2631,6 @@ def recherches_academy(request):
             "acc_jours": acc_jours,
             "acc_heures": acc_heures,
             "stocks_ressources": stocks_ressources,
-        },
-    )
-
-
-@login_required
-def governor_duel(request):
-    """Planificateur 3 escouades & Solveur de Matchups Governor Duel (TC 30+)."""
-    config_srv = ConfigurationServeur.objects.first()
-    age_srv = config_srv.age_serveur_jours if config_srv else 100
-    kid_srv = config_srv.kingdom_id if config_srv else 2236
-    radar_gen = evaluer_generation_serveur(age_srv, kid_srv)
-
-    profil = (request.GET.get("profil") or request.POST.get("profil") or "F2P").upper()
-    if profil not in ("F2P", "SPENDER"):
-        profil = "F2P"
-
-    gen_raw = request.GET.get("gen") or request.POST.get("gen")
-    if gen_raw and str(gen_raw).isdigit():
-        gen_actuelle = int(gen_raw)
-    else:
-        gen_actuelle = radar_gen["gen_actuelle"]
-
-    plan_gd = generer_composition_governor_duel(
-        heros_qs=request.user.heros.all(),
-        hero_gear_qs=request.user.hero_gear.all() if hasattr(request.user, "hero_gear") else None,
-        gen_actuelle=gen_actuelle,
-        profil=profil,
-    )
-
-    if request.method == "POST" and request.POST.get("action") == "equiper_set_duel":
-        esc_id = request.POST.get("id_escouade", "")
-        esc_cible = next((e for e in plan_gd["escouades"] if e["id_escouade"] == esc_id), None)
-        if esc_cible and hasattr(request.user, "hero_gear"):
-            parts = [int(x) for x in esc_cible["ratio"].split("/") if x.isdigit()]
-            pct_map = {
-                "Infanterie": parts[0] if len(parts) == 3 else 50,
-                "Cavalerie": parts[1] if len(parts) == 3 else 20,
-                "Archers": parts[2] if len(parts) == 3 else 30,
-            }
-            equipes_noms = []
-            for h_item in esc_cible["heros_roster"]:
-                cl = h_item["classe"]
-                if pct_map.get(cl, 0) > 0:
-                    request.user.hero_gear.filter(classe=cl).update(hero_porteur=h_item["nom"])
-                    equipes_noms.append(f"{h_item['nom']} ({cl[:3]})")
-                else:
-                    # Libère le set principal sur la classe à 0% pour le prêter à une autre escouade
-                    request.user.hero_gear.filter(classe=cl, hero_porteur=h_item["nom"]).update(hero_porteur="")
-
-            messages.success(
-                request,
-                f"🗡️ Sets Principaux équipés pour {esc_cible['titre']} ({esc_cible['ratio']}) : {' · '.join(equipes_noms)} !",
-            )
-        return redirect(f"{request.path}?profil={profil}&gen={gen_actuelle}")
-
-    return render(
-        request,
-        "progression/governor_duel.html",
-        {
-            "plan_gd": plan_gd,
-            "radar_gen": radar_gen,
-            "generations_choices": (3, 4, 5, 6, 7, 8),
         },
     )
 

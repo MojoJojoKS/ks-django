@@ -32,6 +32,9 @@ from core.mobilisation_engine import (
 from core.mystic_divination_engine import analyser_plateau_mystic_divination
 from core.synergy_engine import construire_matrice_synergies
 
+from core.governor_duel_engine import generer_composition_governor_duel
+from core.hero_engine import evaluer_generation_serveur
+
 from .models import (
     BoutiqueEvenement,
     Evenement,
@@ -2184,6 +2187,38 @@ def dashboard_evenements(request):
                 }
             )
     contexte["surplus_champagne"] = surplus_champagne
+
+    simulateurs_en_cours = []
+    urls_deja_vues = {"/events/kvk/", "/events/sog/"}
+
+    for prog_ev in ProgrammationEvenementAlliance.objects.filter(
+        date_debut__lte=maintenant,
+        date_fin__gte=maintenant,
+    ).order_by("date_debut"):
+        url_sim = (prog_ev.url_outil or "").strip()
+        if url_sim and url_sim not in urls_deja_vues:
+            urls_deja_vues.add(url_sim)
+            simulateurs_en_cours.append(
+                {
+                    "titre": prog_ev.titre_personnalise or prog_ev.type_event,
+                    "url": url_sim,
+                }
+            )
+
+    for item_all in evenements_alliance:
+        if item_all["est_en_cours"]:
+            ev_obj = item_all["obj"]
+            url_sim = f"/events/?event={ev_obj.outil_slug}" if ev_obj.outil_slug else ""
+            if url_sim and url_sim not in urls_deja_vues:
+                urls_deja_vues.add(url_sim)
+                simulateurs_en_cours.append(
+                    {
+                        "titre": ev_obj.titre,
+                        "url": url_sim,
+                    }
+                )
+
+    contexte["simulateurs_en_cours"] = simulateurs_en_cours
 
     return render(request, "events/dashboard.html", contexte)
 
@@ -4501,5 +4536,66 @@ def mystic_trial_hub(request):
             "numero_essai": numero_essai,
             "ratio_propose": ratio_propose,
             "ratios_proposes": ratios_proposes,
+        },
+    )
+
+
+@login_required
+def governor_duel(request):
+    """Planificateur 3 escouades & Solveur de Matchups Governor Duel (TC 30+)."""
+    config_srv = ConfigurationServeur.objects.first()
+    age_srv = config_srv.age_serveur_jours if config_srv else 100
+    kid_srv = config_srv.kingdom_id if config_srv else 2236
+    radar_gen = evaluer_generation_serveur(age_srv, kid_srv)
+
+    profil = (request.GET.get("profil") or request.POST.get("profil") or "F2P").upper()
+    if profil not in ("F2P", "SPENDER"):
+        profil = "F2P"
+
+    gen_raw = request.GET.get("gen") or request.POST.get("gen")
+    if gen_raw and str(gen_raw).isdigit():
+        gen_actuelle = int(gen_raw)
+    else:
+        gen_actuelle = radar_gen["gen_actuelle"]
+
+    plan_gd = generer_composition_governor_duel(
+        heros_qs=request.user.heros.all(),
+        hero_gear_qs=request.user.hero_gear.all() if hasattr(request.user, "hero_gear") else None,
+        gen_actuelle=gen_actuelle,
+        profil=profil,
+    )
+
+    if request.method == "POST" and request.POST.get("action") == "equiper_set_duel":
+        esc_id = request.POST.get("id_escouade", "")
+        esc_cible = next((e for e in plan_gd["escouades"] if e["id_escouade"] == esc_id), None)
+        if esc_cible and hasattr(request.user, "hero_gear"):
+            parts = [int(x) for x in esc_cible["ratio"].split("/") if x.isdigit()]
+            pct_map = {
+                "Infanterie": parts[0] if len(parts) == 3 else 50,
+                "Cavalerie": parts[1] if len(parts) == 3 else 20,
+                "Archers": parts[2] if len(parts) == 3 else 30,
+            }
+            equipes_noms = []
+            for h_item in esc_cible["heros_roster"]:
+                cl = h_item["classe"]
+                if pct_map.get(cl, 0) > 0:
+                    request.user.hero_gear.filter(classe=cl).update(hero_porteur=h_item["nom"])
+                    equipes_noms.append(f"{h_item['nom']} ({cl[:3]})")
+                else:
+                    request.user.hero_gear.filter(classe=cl, hero_porteur=h_item["nom"]).update(hero_porteur="")
+
+            messages.success(
+                request,
+                f"🗡️ Sets Principaux équipés pour {esc_cible['titre']} ({esc_cible['ratio']}) : {' · '.join(equipes_noms)} !",
+            )
+        return redirect(f"{request.path}?profil={profil}&gen={gen_actuelle}")
+
+    return render(
+        request,
+        "events/governor_duel.html",
+        {
+            "plan_gd": plan_gd,
+            "radar_gen": radar_gen,
+            "generations_choices": (3, 4, 5, 6, 7, 8),
         },
     )

@@ -756,7 +756,9 @@ def commandement_r4_r5(request):
         ("champagne-fair", "🥂 Champagne Fair", 2, "/events/?event=champagne-fair", 10),
         ("buccaneer-bounty", "🏴‍☠️ Buccaneer Bounty", 7, "/events/buccaneer/", 11),
         ("waypost-sojourner", "🧭 Waypost Sojourner", 5, "/events/waypost/", 12),
+        ("governor-duel", "⚔️ Governor Duel (3v3)", 6, "/events/governor-duel/", 13),
     ]
+
     for code, nom, duree, url_sim, ordre in presets_init:
         CategorieEvenement.objects.update_or_create(
             code=code,
@@ -789,6 +791,7 @@ def commandement_r4_r5(request):
         ("", "Aucun outil lié (Annonce simple)"),
         ("/events/kvk/", "👑 Planificateur KvK Prep (J1–J5)"),
         ("/events/sog/", "👑 Planificateur Strongest Governor (7 Jours)"),
+        ("/events/governor-duel/", "⚔️ Governor Duel (3 Escouades & Solveur 3v3)"),
         ("/events/buccaneer/", "🏴‍☠️ Simulateur Buccaneer Bounty"),
         ("/events/waypost/", "🧭 Simulateur Waypost Sojourner & Adventure Stall"),
         ("/events/?event=champagne-fair", "🥂 Champagne Fair (Recyclage & Foire)"),
@@ -798,6 +801,7 @@ def commandement_r4_r5(request):
         ("/events/synergies/", "🔀 Matrice Multi-Événements"),
         ("/alliance/bear-trap/", "🐻 Bear Trap & OCR"),
     ]
+
 
 
 

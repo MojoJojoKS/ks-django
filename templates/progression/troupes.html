@@ -1,655 +1,413 @@
 {% extends "base.html" %}
 {% load humanize %}
-
-{% block title %}Troupes, Formations & Promotions — KingTrack{% endblock %}
+{% block title %}Troupes &amp; Formations — KingTrack{% endblock %}
 
 {% block content %}
-<div class="space-y-8">
+<div style="max-width:1200px; margin:0 auto; padding:24px 16px 80px; color:#e2e8f0;">
 
-    <!-- En-tête -->
-    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2 text-[11px] font-bold tracking-widest text-amber-400 uppercase mb-2">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-                Troupes · Ratios par Génération, Contres PvP & Promotions KvK
-            </div>
-            <h1 class="text-3xl font-extrabold text-white tracking-tight">⚔️ Troupes & Formations Tactiques</h1>
-            <p class="text-sm text-slate-400 mt-1">
-                Calculez vos compositions exactes selon la génération active de votre royaume (<strong>Gen {{ radar_gen.gen_actuelle }}</strong>) et préparez vos promotions pour le <strong>Jour 3 KvK Prep</strong>.
-            </p>
-        </div>
-
-        <a href="{% url 'progression:dashboard' %}" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-bold">
-            ← Retour au Tableau de Bord
-        </a>
-        <a href="{% url 'progression:governor_duel' %}"
-        class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-extrabold border border-slate-700">
-            ⚔️ Governor Duel (3v3)
-        </a>
-
-    </div>
-
-    <!-- KPIs Casernes & Promotions -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-        <div class="card-surface rounded-2xl p-4 space-y-1">
-            <div class="text-slate-400">Effectif Total Cumulé</div>
-            <div class="text-2xl font-extrabold text-white">{{ bilan.total_unites|intcomma }}</div>
-            <div class="text-[11px] text-amber-400 font-bold">~{{ bilan.puissance_estimee|intcomma }} pts estimés</div>
-        </div>
-        <div class="card-surface rounded-2xl p-4 space-y-1">
-            <div class="text-slate-400">Unités à Promouvoir (T-1)</div>
-            <div class="text-2xl font-extrabold text-amber-400">{{ bilan.total_a_promouvoir|intcomma }}</div>
-            <div class="text-[11px] text-slate-400">Temps requis : {{ bilan.jours_promo_totaux }} jours</div>
-        </div>
-        <div class="card-surface rounded-2xl p-4 space-y-1">
-            <div class="text-slate-400">Accél. Entraînement + Univ.</div>
-            <div class="text-2xl font-extrabold text-white">{{ bilan.jours_acc_dispo }} j.</div>
-            <div class="text-[11px] {% if bilan.couverture_promo_ok %}text-emerald-400 font-bold{% else %}text-rose-400{% endif %}">
-                {% if bilan.couverture_promo_ok %}✅ Promotions couvertes{% else %}⏳ Stock partiel{% endif %}
-            </div>
-        </div>
-        <div class="card-surface rounded-2xl p-4 space-y-1">
-            <div class="text-slate-400">Ratio Rallye Gen {{ radar_gen.gen_actuelle }}</div>
-            <div class="text-2xl font-extrabold text-emerald-400">
-                {% if radar_gen.gen_actuelle >= 4 %}1 / 10 / 89{% elif radar_gen.gen_actuelle == 3 %}10 / 10 / 80{% elif radar_gen.gen_actuelle == 2 %}10 / 20 / 70{% else %}10 / 30 / 60{% endif %}
-            </div>
-            <div class="text-[11px] text-slate-400">Inf / Cav / Arc</div>
-        </div>
-    </div>
-        <!-- ======================================================================= -->
-    <!-- SIMULATEUR MULTI-MARCHES BEAR HUNT (1 LEADER + N JOINERS)               -->
-    <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
-        <!-- BANDEAU ÉTAT DES 3 SETS D'ÉQUIPEMENT PRINCIPAUX -->
-<section class="card" style="margin: 1rem 0; padding: 0.85rem 1.1rem; border-left: 4px solid #10b981;">
-  <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;">
+  <!-- En-tête compact + KPIs essentiels -->
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px;">
     <div>
-      <strong>🗡️ Porteurs actuels des 3 Sets Principaux (Hero Gear)</strong><br>
-      <small style="opacity: 0.85;">Vérifiez que vos équipements sont bien sur le bon trio avant de lancer vos marches :</small>
+      <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#f59e0b;">Gen {{ radar_gen.gen_actuelle }} · Casernes &amp; Stratégie</div>
+      <h1 style="font-size:1.65rem; font-weight:800; color:#fff; margin:2px 0 0;">⚔️ Troupes &amp; Formations Tactiques</h1>
     </div>
-
-    <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
-      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.06); font-size: 0.85rem;">
-        🛡️ <strong>Set #1 Infanterie :</strong>
-        {% if porteurs_actuels.Infanterie %}
-          <span style="color: #34d399; font-weight: 600;">{{ porteurs_actuels.Infanterie }}</span>
-        {% else %}
-          <span style="color: #fbbf24;">Non assigné</span>
-        {% endif %}
-      </span>
-
-      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.06); font-size: 0.85rem;">
-        🐎 <strong>Set #2 Cavalerie :</strong>
-        {% if porteurs_actuels.Cavalerie %}
-          <span style="color: #34d399; font-weight: 600;">{{ porteurs_actuels.Cavalerie }}</span>
-        {% else %}
-          <span style="color: #fbbf24;">Non assigné</span>
-        {% endif %}
-      </span>
-
-      <span style="padding: 0.35rem 0.75rem; border-radius: 6px; background: rgba(255,255,255,0.06); font-size: 0.85rem;">
-        🏹 <strong>Set #3 Archers :</strong>
-        {% if porteurs_actuels.Archers %}
-          <span style="color: #34d399; font-weight: 600;">{{ porteurs_actuels.Archers }}</span>
-        {% else %}
-          <span style="color: #fbbf24;">Non assigné</span>
-        {% endif %}
-      </span>
+    <div style="display:flex; gap:8px;">
+      <a href="/" style="padding:8px 14px; border-radius:8px; background:#1e293b; color:#f8fafc; text-decoration:none; font-weight:700; font-size:0.84rem; border:1px solid rgba(255,255,255,0.12);">⬅ Accueil</a>
     </div>
   </div>
-</section>
 
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🐻 Optimisation Chasse à l'Ours</span>
-                <h2 class="text-lg font-bold text-white">Simulateur Multi-Marches Bear Hunt ({{ bilan.bear_multimarches.nb_marches }} files simultanées)</h2>
-            </div>
-
-            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
-                <input type="hidden" name="cap" value="{{ capacite_marche }}">
-                <input type="hidden" name="preset" value="{{ preset_id }}">
-                <label class="text-slate-400">Nombre de marches :</label>
-                <select name="marches" onchange="this.form.submit()" class="font-bold">
-                    <option value="4" {% if nb_marches == 4 %}selected{% endif %}>4 marches (1 Lead + 3 Joiners)</option>
-                    <option value="5" {% if nb_marches == 5 %}selected{% endif %}>5 marches (1 Lead + 4 Joiners)</option>
-                    <option value="6" {% if nb_marches == 6 %}selected{% endif %}>6 marches (1 Lead + 5 Joiners)</option>
-                </select>
-                <label style="display: inline-flex; align-items: center; gap: 0.4rem; margin-left: 0.75rem; font-size: 0.85rem; cursor: pointer;">
-  <input type="hidden" name="lim_arc" value="0">
-  <input type="checkbox" name="lim_arc" value="1" {% if limiter_joiners_archers %}checked{% endif %} onchange="this.form.submit()">
-  🎯 Limiter aux Archers dispo (éviter dilution Inf)
-</label>
-
-            </form>
-
-            <form method="post" style="display: inline-block; margin-left: 0.75rem;">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="equiper_trio_evenement">
-                <input type="hidden" name="mode_combat" value="BEAR">
-                <button type="submit" class="btn btn-sm" style="background: #d97706; color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
-                    🗡️ Équiper le Trio Bear Hunt (Sets #1–#3)
-                </button>
-            </form>
-
-        </div>
-
-        <!-- Bilan des réserves nécessaires pour déployer les N marches pleines -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                <div class="text-slate-400">🏹 Archers requis ({{ bilan.bear_multimarches.nb_marches }} marches)</div>
-                <div class="text-base font-extrabold text-amber-400 mt-0.5">{{ bilan.bear_multimarches.besoin_arc|intcomma }}</div>
-                <div class="text-[11px] mt-0.5 {% if bilan.bear_multimarches.manque_arc == 0 %}text-emerald-400{% else %}text-rose-400 font-bold{% endif %}">
-                    {% if bilan.bear_multimarches.manque_arc == 0 %}✅ Réserve suffisante{% else %}⚠️ Manque {{ bilan.bear_multimarches.manque_arc|intcomma }} Archers{% endif %}
-                </div>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                <div class="text-slate-400">🐎 Cavaliers requis</div>
-                <div class="text-base font-extrabold text-white mt-0.5">{{ bilan.bear_multimarches.besoin_cav|intcomma }}</div>
-                <div class="text-[11px] mt-0.5 {% if bilan.bear_multimarches.manque_cav == 0 %}text-emerald-400{% else %}text-rose-400 font-bold{% endif %}">
-                    {% if bilan.bear_multimarches.manque_cav == 0 %}✅ Réserve suffisante{% else %}⚠️ Manque {{ bilan.bear_multimarches.manque_cav|intcomma }} Cavaliers{% endif %}
-                </div>
-            </div>
-
-            <div class="p-3.5 rounded-xl bg-[#141A27] border border-slate-800">
-                <div class="text-slate-400">🛡️ Infanterie requise</div>
-                <div class="text-base font-extrabold text-white mt-0.5">{{ bilan.bear_multimarches.besoin_inf|intcomma }}</div>
-                <div class="text-[11px] mt-0.5 {% if bilan.bear_multimarches.manque_inf == 0 %}text-emerald-400{% else %}text-rose-400 font-bold{% endif %}">
-                    {% if bilan.bear_multimarches.manque_inf == 0 %}✅ Réserve suffisante{% else %}⚠️ Manque {{ bilan.bear_multimarches.manque_inf|intcomma }} Infanterie{% endif %}
-                </div>
-            </div>
-        </div>
-
-        <!-- Tableau des marches prêtes à enregistrer en presets en jeu -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
-                    <tr>
-                        <th class="py-2.5 pr-4">Preset</th>
-                        <th class="py-2.5 pr-4">Héros de tête</th>
-                        <th class="py-2.5 pr-4">🛡️ Inf</th>
-                        <th class="py-2.5 pr-4">🐎 Cav</th>
-                        <th class="py-2.5 pr-4">🏹 Arc</th>
-                        <th class="py-2.5">Remplissage</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/60">
-                    {% for m in bilan.bear_multimarches.marches %}
-                    <tr>
-                        <td class="py-3 pr-4 font-bold {% if m.numero == 1 %}text-amber-400{% else %}text-white{% endif %}">
-                            {{ m.role }}
-                        </td>
-                        <td class="py-3 pr-4">
-                            <div class="font-bold text-slate-200">{{ m.hero_lead }}</div>
-                            {% if m.alerte_hero %}
-                            <div class="text-[10px] text-rose-400 font-bold">{{ m.alerte_hero }}</div>
-                            {% endif %}
-                        </td>
-                        <td class="py-3 pr-4 text-slate-300">{{ m.inf|intcomma }}</td>
-                        <td class="py-3 pr-4 text-slate-300">{{ m.cav|intcomma }}</td>
-                        <td class="py-3 pr-4 font-extrabold text-amber-400">{{ m.arc|intcomma }}</td>
-                        <td class="py-3">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold {% if m.taux_remplissage >= 100 %}bg-emerald-500/15 text-emerald-400{% else %}bg-rose-500/15 text-rose-400{% endif %}">
-                                {{ m.taux_remplissage }}% ({{ m.total|intcomma }})
-                            </span>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+  <!-- Barre des 4 KPIs synthétiques -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:18px;">
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8;">Effectif Total Cumulé</div>
+      <div style="font-size:1.35rem; font-weight:800; color:#fff; margin-top:2px;">{{ bilan.total_unites|intcomma }}</div>
+      <div style="font-size:0.75rem; color:#34d399;">~{{ bilan.puissance_estimee|intcomma }} pts</div>
     </div>
-
-        <!-- ======================================================================= -->
-    <!-- SIMULATEUR VIKING VENGEANCE : GARDE, ESCOUADES RENFORTS & VAGUES QG     -->
-    <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🪓 Événement Alliance · 20 Vagues</span>
-                <h2 class="text-lg font-bold text-white">Viking Vengeance : Calcul des Troupes & Formation des Escouades</h2>
-            </div>
-
-            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
-                <input type="hidden" name="cap" value="{{ capacite_marche }}">
-                <input type="hidden" name="preset" value="{{ preset_id }}">
-                <input type="hidden" name="marches" value="{{ nb_marches }}">
-
-                <div>
-                    <label class="text-slate-400 mr-1">Rally Cap QG :</label>
-                    <input type="number" name="cap_hq" value="{{ capacite_rallye_hq }}" step="50000" min="150000"
-                           class="w-28 font-bold text-white text-center">
-                </div>
-
-                <div>
-                    <label class="text-slate-400 mr-1">Difficulté :</label>
-                    <select name="diff_vik" class="font-bold">
-                        <option value="18" {% if difficulte_vikings < 21 %}selected{% endif %}>≤ Difficulté 20</option>
-                        <option value="21" {% if difficulte_vikings >= 21 %}selected{% endif %}>Difficulté 21+</option>
-                    </select>
-                </div>
-
-                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
-                    Calculer
-                </button>
-            </form>
-        </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.75rem 0;">
-  <form method="post" style="margin: 0;">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="equiper_trio_evenement">
-    <input type="hidden" name="mode_combat" value="DEFENSIF">
-    <button type="submit" class="btn btn-sm" style="background: #2563eb; color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
-      🛡️ Équiper Garde de Ville (Vagues 1–19)
-    </button>
-  </form>
-
-  <form method="post" style="margin: 0;">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="equiper_trio_evenement">
-    <input type="hidden" name="mode_combat" value="BEAR">
-    <button type="submit" class="btn btn-sm" style="background: #d97706; color: #fff; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: 600;">
-      ⚔️ Équiper Trio Rallye QG (Vagues 10 & 20)
-    </button>
-  </form>
-</div>
-
-        <!-- 1. Garnison de Ville (Garde) & État de vidage de la cité -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1.5">
-                <div class="text-slate-400">🏰 Garde de Ville (Top 3 à garder chez soi)</div>
-                <div class="font-extrabold text-white">
-                    {% for h in bilan.vikings_plan.garde_ville %}
-                        {{ h.nom }} ({{ h.etoiles|floatformat:1 }}⭐){% if not forloop.last %} · {% endif %}
-                    {% empty %}
-                        Configurez vos héros dans /heros/
-                    {% endfor %}
-                </div>
-                <div class="text-[11px] text-slate-400">Ne jamais les envoyer en renfort.</div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1.5">
-                <div class="text-slate-400">🏠 Troupes restant dans votre Ville</div>
-                <div class="font-extrabold {% if bilan.vikings_plan.ville_videe_ok %}text-emerald-400{% else %}text-amber-400{% endif %}">
-                    {{ bilan.vikings_plan.inf_restante_ville|intcomma }} Inf · {{ bilan.vikings_plan.cav_restante_ville|intcomma }} Cav · {{ bilan.vikings_plan.arc_restants_ville|intcomma }} Arc
-                </div>
-                <div class="text-[11px] text-slate-400">
-                    {% if bilan.vikings_plan.ville_videe_ok %}✅ Inf/Cav vidées : score maximal chez vos alliés{% else %}⚠️ Il reste des Inf/Cav en ville (augmentez les marches){% endif %}
-                </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-amber-400/40 space-y-1.5">
-                <div class="text-slate-400">🏛️ Vagues QG #10 & #20 (Plafond ÷ 15)</div>
-                <div class="font-extrabold text-amber-400">Max {{ bilan.vikings_plan.cap_hq_par_joueur|intcomma }} troupes / joueur</div>
-                <div class="text-[11px] text-slate-300">
-                    <strong>Vague 10 :</strong> {{ bilan.vikings_plan.hq10.inf|intcomma }} Inf / {{ bilan.vikings_plan.hq10.cav|intcomma }} Cav<br>
-                    <strong>Vague 20 ({{ bilan.vikings_plan.hq20.ratio }}) :</strong> {{ bilan.vikings_plan.hq20.inf|intcomma }} Inf / {{ bilan.vikings_plan.hq20.cav|intcomma }} Cav / {{ bilan.vikings_plan.hq20.arc|intcomma }} Arc
-                </div>
-            </div>
-        </div>
-
-        <!-- 2. Escouades de Renfort à déployer chez les alliés en ligne -->
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
-                    <tr>
-                        <th class="py-2.5 pr-4">Escouade Renfort</th>
-                        <th class="py-2.5 pr-4">Chef d'Escouade (Lead)</th>
-                        <th class="py-2.5 pr-4">🛡️ Inf (75%+)</th>
-                        <th class="py-2.5 pr-4">🐎 Cav (25%)</th>
-                        <th class="py-2.5 pr-4">🏹 Arc (0%)</th>
-                        <th class="py-2.5">Remplissage</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/60">
-                    {% for e in bilan.vikings_plan.escouades %}
-                    <tr>
-                        <td class="py-3 pr-4 font-bold text-white">Escouade #{{ e.numero }}</td>
-                        <td class="py-3 pr-4">
-                            <div class="font-bold text-amber-400">{{ e.lead_hero }}</div>
-                            <div class="text-[10px] text-slate-400">{{ e.note_hero }}</div>
-                        </td>
-                        <td class="py-3 pr-4 font-extrabold text-white">{{ e.inf|intcomma }}</td>
-                        <td class="py-3 pr-4 text-slate-300">{{ e.cav|intcomma }}</td>
-                        <td class="py-3 pr-4 text-slate-500">0</td>
-                        <td class="py-3">
-                            <span class="px-2 py-0.5 rounded text-[10px] font-extrabold {% if e.taux_remplissage >= 95 %}bg-emerald-500/15 text-emerald-400{% else %}bg-amber-500/15 text-amber-400{% endif %}">
-                                {{ e.taux_remplissage }}% ({{ e.total|intcomma }})
-                            </span>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <div class="p-3 rounded-xl bg-[#0D121D] border border-slate-800 text-[11px] text-slate-400">
-            ⏱️ <strong>Calendrier critique :</strong> Pré-chargez vos escouades 1–2h avant l'événement · Priorisez les alliés connectés avant les <strong>Vagues 7, 14 et 17</strong> (points bonus) · Rappelez vos marches proches pour les <strong>Vagues QG 10 et 20</strong>.
-        </div>
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8;">Accél. Entraînement + Univ.</div>
+      <div style="font-size:1.35rem; font-weight:800; color:#38bdf8; margin-top:2px;">{{ bilan.jours_acc_dispo }} j.</div>
+      <div style="font-size:0.75rem; color:#94a3b8;">En sac</div>
     </div>
-
-
-        <!-- ======================================================================= -->
-    <!-- CALCULATEUR DE VITESSE D'ENTRAÎNEMENT & ACCÉLÉRATEURS                   -->
-    <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-5 border-slate-800">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div>
-                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">⏱️ Temps Réel & KvK Jour 3</span>
-                <h2 class="text-lg font-bold text-white">Calculateur de Vitesse d'Entraînement & Accélérateurs</h2>
-            </div>
-
-            <form method="get" class="flex flex-wrap items-center gap-2.5 text-xs">
-                <input type="hidden" name="cap" value="{{ capacite_marche }}">
-                <input type="hidden" name="preset" value="{{ preset_id }}">
-                <input type="hidden" name="marches" value="{{ nb_marches }}">
-
-                <div>
-                    <label class="text-slate-400 mr-1">Vitesse base (%) :</label>
-                    <input type="number" name="vitesse" value="{{ bonus_vitesse_pct|floatformat:0 }}" min="0" step="5"
-                           class="w-20 font-bold text-white text-center" title="Tech Académie + VIP + Maîtres + Familiers + Île">
-                </div>
-
-                <div>
-                    <label class="text-slate-400 mr-1">Tier :</label>
-                    <select name="tier_train" class="font-bold">
-                        {% for tr in tiers_choices %}
-                        <option value="{{ tr }}" {% if tr == tier_entrainement %}selected{% endif %}>{{ tr }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div>
-                    <label class="text-slate-400 mr-1">Quantité :</label>
-                    <input type="number" name="qte_train" value="{{ qte_train_raw }}" min="0" step="1000"
-                           placeholder="Auto ({{ bilan.calc_entrainement.unites|intcomma }})"
-                           class="w-36 font-bold text-amber-400">
-                    <label style="font-size: 0.85rem;">
-                        Jours avant KvK J4 :
-                        <input type="number" name="jours_kvk" value="{{ jours_avant_kvk_j4 }}" min="0" max="60" style="width: 60px;">
-                    </label>
-
-                </div>
-
-                <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141A27] border border-slate-800 text-slate-200 cursor-pointer">
-                    <input type="hidden" name="ministre" value="0">
-                    <input type="checkbox" name="ministre" value="1" {% if ministre_education %}checked{% endif %} class="accent-amber-400">
-                    <span>Ministre Éducation (+50%)</span>
-                </label>
-
-                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
-                    Estimer
-                </button>
-            </form>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">Unités à former ({{ bilan.calc_entrainement.tier }})</div>
-                <div class="text-2xl font-extrabold text-white">{{ bilan.calc_entrainement.unites|intcomma }}</div>
-                <div class="text-[11px] text-slate-400">
-                    {% if qte_train_raw %}Quantité personnalisée{% else %}Manque total Bear Hunt{% endif %}
-                </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">Bonus Total Appliqué</div>
-                <div class="text-2xl font-extrabold text-sky-400">+{{ bilan.calc_entrainement.bonus_total_pct }}%</div>
-                <div class="text-[11px] text-slate-400">
-                    Base {{ bilan.calc_entrainement.bonus_base_pct }}% {% if bilan.calc_entrainement.ministre_education %}+ 50% Ministre{% endif %}
-                </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">Accélérateurs Requis</div>
-                <div class="text-2xl font-extrabold text-amber-400">{{ bilan.calc_entrainement.jours_reels }} j.</div>
-                <div class="text-[11px] text-emerald-400 font-bold">
-                    Économie Ministre : {{ bilan.calc_entrainement.economie_ministre_jours }} j.
-                </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">Verdict Stock Sac</div>
-                <div class="text-2xl font-extrabold {% if bilan.calc_entrainement.couvert %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                    {% if bilan.calc_entrainement.couvert %}✅ Couvert{% else %}-{{ bilan.calc_entrainement.manque_acc_jours }} j.{% endif %}
-                </div>
-                <div class="text-[11px] text-slate-400">
-                    En sac : {{ bilan.jours_acc_dispo }} j. (Entraînement + Univ.)
-                </div>
-            </div>
-        </div>
-        {% with kv=bilan.plan_kvk_j4 %}
-<div class="card border-primary mt-4">
-  <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center flex-wrap gap-2">
-    <strong>📅 Capacité Réelle de Formation Hors-KvK ({{ kv.tier_hors_kvk }}) ➡ Promotions KvK Jour 4 ({{ kv.tier_cible }})</strong>
-    <span class="badge bg-light text-dark">
-      Stock projeté J4 : {{ kv.stock_projete_kvk_jours }} j. ({{ kv.stock_actuel_jours }} j. sac + {{ kv.gain_futur_jours }} j. récoltés)
-    </span>
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8;">Ratio Bear Gen {{ radar_gen.gen_actuelle }}</div>
+      <div style="font-size:1.35rem; font-weight:800; color:#fbbf24; margin-top:2px;">
+        {% if radar_gen.gen_actuelle >= 4 %}1 / 10 / 89{% elif radar_gen.gen_actuelle == 3 %}10 / 10 / 80{% elif radar_gen.gen_actuelle == 2 %}10 / 20 / 70{% else %}10 / 30 / 60{% endif %}
+      </div>
+      <div style="font-size:0.75rem; color:#94a3b8;">Inf / Cav / Arc</div>
+    </div>
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px;">
+      <div style="font-size:0.75rem; color:#94a3b8;">Porteurs Sets Principaux</div>
+      <div style="font-size:0.82rem; font-weight:700; color:#fff; margin-top:4px; line-height:1.4;">
+        🛡 {{ porteurs_actuels.Infanterie|default:"—" }} · 🐎 {{ porteurs_actuels.Cavalerie|default:"—" }} · 🏹 {{ porteurs_actuels.Archers|default:"—" }}
+      </div>
+    </div>
   </div>
-  <div class="card-body">
-        <p class="mb-3">
-      ⚙️ <strong>Production naturelle continue :</strong> vos 3 casernes entraînent des <strong>{{ kv.tier_hors_kvk }}</strong> en parallèle sans speedups (~{{ kv.troupes_par_caserne|intcomma }} par caserne).<br>
-      🎯 <strong>Ratio d'ajustement des speedups (uniquement pendant les événements à points : SG / Brawl / KvK) :</strong>
-      <span class="badge bg-info text-dark">{{ kv.ratio_formation_ajuste }}</span>
-      — Si vous disposez d'un surplus de speedups au-delà de la réserve du KvK J4, concentrez-les sur ce ratio pendant un événement à points pour combler vos déficits <strong>Radiant Spire (Inf)</strong> et <strong>Bear Hunt (Arc)</strong>.
-    </p>
 
+  <!-- Navigation par onglets (1 seul outil affiché à la fois) -->
+  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:12px;">
+    <a href="?tab=casernes" style="padding:9px 16px; border-radius:10px; font-weight:700; font-size:0.88rem; text-decoration:none; {% if onglet_troupes == 'casernes' %}background:#f59e0b; color:#090d16;{% else %}background:#111827; color:#cbd5e1; border:1px solid rgba(255,255,255,0.08);{% endif %}">
+      🏰 Mes Casernes (Multi-Tiers)
+    </a>
+    <a href="?tab=bear" style="padding:9px 16px; border-radius:10px; font-weight:700; font-size:0.88rem; text-decoration:none; {% if onglet_troupes == 'bear' %}background:#f59e0b; color:#090d16;{% else %}background:#111827; color:#cbd5e1; border:1px solid rgba(255,255,255,0.08);{% endif %}">
+      🐻 Bear Hunt (Multi-Marches)
+    </a>
+    <a href="?tab=vikings" style="padding:9px 16px; border-radius:10px; font-weight:700; font-size:0.88rem; text-decoration:none; {% if onglet_troupes == 'vikings' %}background:#f59e0b; color:#090d16;{% else %}background:#111827; color:#cbd5e1; border:1px solid rgba(255,255,255,0.08);{% endif %}">
+      🪓 Viking Vengeance
+    </a>
+    <a href="?tab=entrainement" style="padding:9px 16px; border-radius:10px; font-weight:700; font-size:0.88rem; text-decoration:none; {% if onglet_troupes == 'entrainement' %}background:#f59e0b; color:#090d16;{% else %}background:#111827; color:#cbd5e1; border:1px solid rgba(255,255,255,0.08);{% endif %}">
+      ⏱ Entraînement KvK &amp; Calculateur Marche
+    </a>
+  </div>
 
-    <div class="row g-3">
-      <div class="col-md-3">
-        <div class="p-3 border rounded h-100">
-          <div class="small text-muted">1. Production naturelle ({{ kv.jours_avant_kvk_j4 }} j. en {{ kv.tier_hors_kvk }})</div>
-          <div class="fs-5 fw-bold text-info">+{{ kv.troupes_formees_hors_kvk|intcomma }} {{ kv.tier_hors_kvk }}</div>
-          <div class="small text-muted">~{{ kv.troupes_par_caserne|intcomma }} / caserne (0 speedup dépensé)</div>
-        </div>
+  <!-- ONGLET 1 : MES CASERNES MULTI-TIERS -->
+  {% if onglet_troupes == 'casernes' %}
+  <form method="post" style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="save_casernes">
+    <input type="hidden" name="tab" value="casernes">
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+      <div>
+        <h2 style="font-size:1.15rem; font-weight:800; color:#fff; margin:0;">🏰 Effectifs par Caserne &amp; Palier (Tier)</h2>
+        <div style="font-size:0.82rem; color:#94a3b8;">Utilisez le bouton <strong>+</strong> pour séparer vos troupes de haut niveau et vos troupes à promouvoir en KvK.</div>
       </div>
+      <button type="submit" style="background:linear-gradient(135deg, #10b981, #059669); color:#fff; border:none; border-radius:8px; padding:9px 16px; font-weight:700; cursor:pointer;">
+        💾 Enregistrer mes casernes
+      </button>
+    </div>
 
-      <div class="col-md-3">
-        <div class="p-3 border rounded h-100">
-          <div class="small text-muted">2. Surplus utilisable en Event Hors-KvK ({{ kv.tier_hors_kvk }})</div>
-          {% if kv.peut_depenser_ailleurs %}
-            <div class="fs-5 fw-bold text-success">{{ kv.speedups_utilisables_event_jours }} j. (+{{ kv.troupes_t_moins_1_event_hors_kvk|intcomma }} {{ kv.tier_hors_kvk }})</div>
-            <div class="small text-muted">
-              Répartition : {{ kv.alloc_event_inf|intcomma }} Inf · {{ kv.alloc_event_cav|intcomma }} Cav · {{ kv.alloc_event_arc|intcomma }} Arc
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:14px;">
+      {% for rc in bilan.resume_classes %}
+      <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.06);">
+          <div>
+            <strong style="font-size:1rem; color:#fff;">{{ rc.classe }}</strong>
+            <div style="font-size:0.78rem; color:#94a3b8;">
+              Total : <strong style="color:#f8fafc;">{{ rc.effectif_total|intcomma }}</strong>
+              {% if rc.effectif_a_promouvoir_auto > 0 %}
+                · <span style="color:#fbbf24;">{{ rc.effectif_a_promouvoir_auto|intcomma }} à promouvoir ➔ {{ rc.tier_max }}</span>
+              {% endif %}
             </div>
-          {% else %}
-            <div class="fs-5 fw-bold text-warning">0 j. (Garder 100% pour KvK)</div>
-            <div class="small text-muted">Tout votre stock est requis pour promouvoir au J4</div>
-          {% endif %}
-        </div>
-      </div>
-
-      <div class="col-md-3">
-        <div class="p-3 border rounded h-100">
-          <div class="small text-muted">3. Réserve sanctuarisée (Promotions KvK J4)</div>
-          <div class="fs-5 fw-bold text-warning">{{ kv.speedups_reserves_promo_jours }} j. réservés</div>
-          <div class="small text-muted">Promotions {{ kv.tier_hors_kvk }} ➡ {{ kv.tier_cible }} le Jour 4 (+Ministre)</div>
-        </div>
-      </div>
-
-      <div class="col-md-3">
-        <div class="p-3 border rounded h-100">
-          <div class="small text-muted">4. Volume Réaliste Promu au KvK J4</div>
-          <div class="fs-5 fw-bold text-primary">{{ kv.total_a_promouvoir_j4|intcomma }} {{ kv.tier_cible }}</div>
-          <div class="small text-muted">
-            🏆 ~{{ kv.points_kvk_total_j4|intcomma }} pts KvK J4
-            {% if kv.olander_bonus_pct %}(+{{ kv.olander_bonus_pct }}% Olander){% endif %}
           </div>
+          <button type="button" onclick="ajouterLigneCaserne('{{ rc.classe }}')"
+                  style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.45); border-radius:6px; width:28px; height:28px; font-weight:800; cursor:pointer;"
+                  title="Ajouter un palier">+</button>
+        </div>
+
+        <div id="caserne-zone-{{ rc.classe }}" style="display:flex; flex-direction:column; gap:8px;">
+          {% for c in rc.lignes %}
+          <div class="ligne-caserne" style="display:grid; grid-template-columns: 86px 1fr 28px; gap:6px; align-items:center;">
+            <select name="tier_{{ c.id }}" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:7px; font-weight:700;">
+              {% for tr in tiers_all %}
+              <option value="{{ tr }}" {% if c.tier == tr %}selected{% endif %}>{{ tr }}</option>
+              {% endfor %}
+            </select>
+            <input type="number" name="eff_{{ c.id }}" value="{{ c.effectif }}" min="0"
+                   style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:7px 10px; font-weight:700; width:100%; box-sizing:border-box;">
+            <input type="hidden" name="del_{{ c.id }}" value="0" class="flag-del">
+            <button type="button" onclick="supprimerLigneCaserne(this)"
+                    style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; height:32px; cursor:pointer; font-weight:700;">×</button>
+          </div>
+          {% endfor %}
         </div>
       </div>
+      {% endfor %}
     </div>
-  </div>
-</div>
-{% endwith %}
+  </form>
 
-
-    </div>
-
-    
-    <!-- ======================================================================= -->
-    <!-- SIMULATEUR DE MARCHE EXACTE & RÈGLE DES 5 000 INFANTERIE                -->
-    <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-5 border-amber-400">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🧮 Calculateur de Marche</span>
-                <h2 class="text-lg font-bold text-white">Répartition exacte de vos soldats (Inf / Cav / Arc)</h2>
-            </div>
-
-            <form method="get" class="flex flex-wrap items-center gap-2 text-xs">
-                <div>
-                    <label class="text-slate-400 mr-1">Capacité de marche :</label>
-                    <input type="number" name="cap" value="{{ capacite_marche }}" min="10000" step="5000" class="w-28 font-bold text-white">
-                </div>
-                <select name="preset" onchange="this.form.submit()" class="font-bold">
-                    {% for pr in bilan.catalogue_formations %}
-                    <option value="{{ pr.id }}" {% if pr.id == preset_id %}selected{% endif %}>
-                        {{ pr.nom }} ({{ pr.ratio_str }})
-                    </option>
-                    {% endfor %}
-                </select>
-                <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-extrabold">
-                    Calculer
-                </button>
-            </form>
-        </div>
-
-        {% if bilan.simulation_marche.alerte_plancher %}
-        <div class="p-3.5 rounded-xl bg-[#141A27] border border-amber-400 text-xs text-slate-200">
-            <strong class="text-amber-400">⚠️ Règle du plancher de 5 000 Infanterie appliquée :</strong>
-            Avec une marche de {{ capacite_marche|intcomma }}, 1% d'Infanterie représentait moins de 5 000 soldats. Le calculateur a verrouillé <strong>5 000 Infanterie</strong> (ratio effectif <strong>{{ bilan.simulation_marche.ratio_affiche }}</strong>) pour éviter la pénalité de dégâts et activer les passifs de votre héros Infanterie.
-        </div>
-        {% endif %}
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">🛡️ Infanterie ({{ bilan.preset_actif.r_inf }}%)</div>
-                <div class="text-2xl font-extrabold text-white">{{ bilan.simulation_marche.infanterie.requis|intcomma }}</div>
-                <div class="text-[11px] {% if bilan.simulation_marche.infanterie.manque == 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                    En caserne : {{ bilan.simulation_marche.infanterie.dispo|intcomma }}
-                    {% if bilan.simulation_marche.infanterie.manque > 0 %}(Manque {{ bilan.simulation_marche.infanterie.manque|intcomma }}){% endif %}
-                </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">🐎 Cavalerie ({{ bilan.preset_actif.r_cav }}%)</div>
-                <div class="text-2xl font-extrabold text-white">{{ bilan.simulation_marche.cavalerie.requis|intcomma }}</div>
-                <div class="text-[11px] {% if bilan.simulation_marche.cavalerie.manque == 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                    En caserne : {{ bilan.simulation_marche.cavalerie.dispo|intcomma }}
-                    {% if bilan.simulation_marche.cavalerie.manque > 0 %}(Manque {{ bilan.simulation_marche.cavalerie.manque|intcomma }}){% endif %}
-                </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-1">
-                <div class="text-slate-400">🏹 Archers ({{ bilan.preset_actif.r_arc }}%)</div>
-                <div class="text-2xl font-extrabold text-amber-400">{{ bilan.simulation_marche.archers.requis|intcomma }}</div>
-                <div class="text-[11px] {% if bilan.simulation_marche.archers.manque == 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
-                    En caserne : {{ bilan.simulation_marche.archers.dispo|intcomma }}
-                    {% if bilan.simulation_marche.archers.manque > 0 %}(Manque {{ bilan.simulation_marche.archers.manque|intcomma }}){% endif %}
-                </div>
-            </div>
-        </div>
-
-        <div class="p-3.5 rounded-xl bg-[#090D16] border border-slate-800 text-xs text-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span><strong class="text-amber-400">Héros recommandés :</strong> {{ bilan.preset_actif.heros_conseilles }}</span>
-            <span class="text-slate-400">{{ bilan.preset_actif.note }}</span>
-        </div>
-    </div>
-
-    
-
-        <!-- ======================================================================= -->
-    <!-- GESTION DES 3 CASERNES & PROMOTIONS KVK                                 -->
-    <!-- ======================================================================= -->
-    <form method="post" class="card-surface rounded-2xl p-6 space-y-5">
+  <!-- ONGLET 2 : BEAR HUNT -->
+  {% elif onglet_troupes == 'bear' %}
+  <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+      <h2 style="font-size:1.15rem; font-weight:800; color:#fff; margin:0;">🐻 Simulateur Multi-Marches Bear Hunt</h2>
+      <form method="post" action="?tab=bear" style="margin:0;">
         {% csrf_token %}
-        <input type="hidden" name="action" value="save_casernes">
+        <input type="hidden" name="action" value="equiper_trio_evenement">
+        <input type="hidden" name="mode_combat" value="BEAR">
+        <button type="submit" style="background:linear-gradient(135deg, #f59e0b, #d97706); color:#090d16; border:none; border-radius:8px; padding:8px 14px; font-weight:800; cursor:pointer; font-size:0.83rem;">
+          🗡️ Équiper le Trio Bear Hunt (Sets #1–#3)
+        </button>
+      </form>
+    </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-                <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">🏰 Casernes & Entraînement</span>
-                <h2 class="text-lg font-bold text-white">Effectifs actifs & File de Promotion (SG Jours 4/6 · KvK Jour 3)</h2>
-            </div>
-            <span class="text-xs text-amber-400 font-bold">💡 Activez Ministre de l'Éducation avant de promouvoir</span>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-            {% for c in bilan.casernes %}
-            <div class="p-4 rounded-xl bg-[#141A27] border border-slate-800 space-y-3">
-                <div class="flex items-center justify-between">
-                    <span class="text-sm font-extrabold text-white">{{ c.classe }}</span>
-                    <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 font-bold">{{ c.tier }}</span>
-                </div>
-
-                <div>
-                    <label class="block text-slate-400 mb-1">Tier actuel</label>
-                    <select name="tier_{{ c.id }}" class="w-full">
-                        {% for tr in tiers_choices %}
-                        <option value="{{ tr }}" {% if tr == c.tier %}selected{% endif %}>{{ tr }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-slate-400 mb-1">Effectif total entraîné</label>
-                    <input type="number" name="eff_{{ c.id }}" value="{{ c.effectif }}" min="0" class="w-full font-bold text-white">
-                </div>
-
-                <div>
-                    <label class="block text-slate-400 mb-1">Unités T-1 à promouvoir</label>
-                    <input type="number" name="prom_{{ c.id }}" value="{{ c.a_promouvoir }}" min="0" class="w-full">
-                    <div class="text-[10px] text-slate-400 mt-1">Temps promo estimé : ~{{ c.jours_promo }} jour(s)</div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-
-        <div class="flex justify-end">
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs">
-                💾 Enregistrer mes effectifs & promotions
-            </button>
-        </div>
+    <form method="get" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:rgba(9,13,22,0.7); padding:12px; border-radius:10px; margin-bottom:16px;">
+      <input type="hidden" name="tab" value="bear">
+      <label style="font-size:0.82rem; color:#cbd5e1;">Marches :
+        <select name="marches" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; margin-left:4px;">
+          {% for n in "4567"|make_list %}
+          <option value="{{ n }}" {% if nb_marches|stringformat:"s" == n %}selected{% endif %}>{{ n }} marches</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label style="font-size:0.82rem; color:#cbd5e1;">Capacité marche :
+        <input type="number" name="cap" value="{{ capacite_marche }}" min="10000" step="1000"
+               style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:105px; margin-left:4px;">
+      </label>
+      <label style="font-size:0.82rem; color:#cbd5e1; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+        <input type="hidden" name="lim_arc" value="0">
+        <input type="checkbox" name="lim_arc" value="1" {% if limiter_joiners_archers %}checked{% endif %}>
+        Ratio DPS pur (éviter dilution Inf)
+      </label>
+      <button type="submit" style="background:#3b82f6; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-weight:700; cursor:pointer; font-size:0.82rem;">Recalculer</button>
     </form>
 
-    <!-- ======================================================================= -->
-    <!-- TABLEAU DES PRESETS PAR MODE DE BATAILLE                                -->
-    <!-- ======================================================================= -->
-    <div class="card-surface rounded-2xl p-6 space-y-4">
-        <div>
-            <span class="text-[10px] font-bold tracking-widest text-amber-400 uppercase">📐 Référentiel Kingshot Mastery</span>
-            <h2 class="text-lg font-bold text-white">Presets recommandés pour votre serveur (Gen {{ radar_gen.gen_actuelle }})</h2>
-        </div>
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8; text-align:left;">
+            <th style="padding:8px;">Marche</th>
+            <th style="padding:8px;">Héros de tête</th>
+            <th style="padding:8px; text-align:right;">🛡 Inf</th>
+            <th style="padding:8px; text-align:right;">🐎 Cav</th>
+            <th style="padding:8px; text-align:right;">🏹 Arc</th>
+            <th style="padding:8px; text-align:right;">Remplissage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in bilan.bear_multimarches.marches %}
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <td style="padding:9px 8px; font-weight:700; color:#fff;">{{ m.role }}</td>
+            <td style="padding:9px 8px;">
+              <div style="color:#f8fafc; font-weight:600;">{{ m.hero_lead }}</div>
+              {% if m.alerte_hero %}<div style="font-size:0.75rem; color:#fbbf24;">{{ m.alerte_hero }}</div>{% endif %}
+            </td>
+            <td style="padding:9px 8px; text-align:right; color:#cbd5e1;">{{ m.inf|intcomma }}</td>
+            <td style="padding:9px 8px; text-align:right; color:#cbd5e1;">{{ m.cav|intcomma }}</td>
+            <td style="padding:9px 8px; text-align:right; color:#34d399; font-weight:700;">{{ m.arc|intcomma }}</td>
+            <td style="padding:9px 8px; text-align:right; font-weight:700; color:#38bdf8;">{{ m.taux_remplissage }}% ({{ m.total|intcomma }})</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-                <thead class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
-                    <tr>
-                        <th class="py-2.5 pr-4">Mode / Situation</th>
-                        <th class="py-2.5 pr-4">Ratio (Inf/Cav/Arc)</th>
-                        <th class="py-2.5 pr-4">Note Tactique</th>
-                        <th class="py-2.5">Simuler</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800/60">
-                    {% for f in bilan.catalogue_formations %}
-                    <tr>
-                        <td class="py-3 pr-4">
-                            <div class="font-bold text-white">{{ f.nom }}</div>
-                            <div class="text-[10px] text-slate-400">{{ f.categorie }}</div>
-                        </td>
-                        <td class="py-3 pr-4 font-extrabold text-amber-400">{{ f.ratio_str }}</td>
-                        <td class="py-3 pr-4 text-slate-300">{{ f.note }}</td>
-                        <td class="py-3">
-                            <a href="?cap={{ capacite_marche }}&preset={{ f.id }}" class="px-3 py-1 rounded-lg bg-slate-800 text-amber-400 font-bold">
-                                Appliquer
-                            </a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+  <!-- ONGLET 3 : VIKING VENGEANCE -->
+  {% elif onglet_troupes == 'vikings' %}
+  <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px;">
+      <h2 style="font-size:1.15rem; font-weight:800; color:#fff; margin:0;">🪓 Viking Vengeance (Renforts &amp; Vagues QG #10 / #20)</h2>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <form method="post" action="?tab=vikings" style="margin:0;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="equiper_trio_evenement">
+          <input type="hidden" name="mode_combat" value="DEFENSIF">
+          <button type="submit" style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid rgba(56,189,248,0.4); border-radius:8px; padding:7px 12px; font-weight:700; cursor:pointer; font-size:0.8rem;">
+            🛡 Équiper Garde de Ville (Vagues 1–19)
+          </button>
+        </form>
+        <form method="post" action="?tab=vikings" style="margin:0;">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="equiper_trio_evenement">
+          <input type="hidden" name="mode_combat" value="OFFENSIF">
+          <button type="submit" style="background:rgba(245,158,11,0.16); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); border-radius:8px; padding:7px 12px; font-weight:700; cursor:pointer; font-size:0.8rem;">
+            ⚔️ Équiper Trio Rallye QG (Vagues 10 &amp; 20)
+          </button>
+        </form>
+      </div>
     </div>
 
+    <form method="get" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:rgba(9,13,22,0.7); padding:12px; border-radius:10px; margin-bottom:16px;">
+      <input type="hidden" name="tab" value="vikings">
+      <label style="font-size:0.82rem; color:#cbd5e1;">Marches :
+        <input type="number" name="marches" value="{{ nb_marches }}" min="1" max="7" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:55px; margin-left:4px;">
+      </label>
+      <label style="font-size:0.82rem; color:#cbd5e1;">Cap. Marche :
+        <input type="number" name="cap" value="{{ capacite_marche }}" min="10000" step="1000" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:100px; margin-left:4px;">
+      </label>
+      <label style="font-size:0.82rem; color:#cbd5e1;">Rally Cap QG :
+        <input type="number" name="cap_hq" value="{{ capacite_rallye_hq }}" min="150000" step="10000" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:110px; margin-left:4px;">
+      </label>
+      <label style="font-size:0.82rem; color:#cbd5e1;">Difficulté :
+        <select name="diff_vik" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; margin-left:4px;">
+          <option value="20" {% if difficulte_vikings < 21 %}selected{% endif %}>≤ Difficulté 20</option>
+          <option value="21" {% if difficulte_vikings >= 21 %}selected{% endif %}>Difficulté 21+</option>
+        </select>
+      </label>
+      <button type="submit" style="background:#3b82f6; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-weight:700; cursor:pointer; font-size:0.82rem;">Calculer</button>
+    </form>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:16px;">
+      <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+        <div style="font-size:0.78rem; font-weight:700; color:#fbbf24;">🏰 Garde de Ville (À garder chez soi)</div>
+        <div style="font-size:0.88rem; color:#fff; font-weight:700; margin-top:4px;">
+          {% for h in bilan.vikings_plan.garde_ville %}{{ h.nom }} ({{ h.etoiles|floatformat:1 }}⭐){% if not forloop.last %} · {% endif %}{% endfor %}
+        </div>
+        <div style="font-size:0.75rem; color:#94a3b8; margin-top:3px;">
+          Reste en ville : {{ bilan.vikings_plan.inf_restante_ville|intcomma }} Inf · {{ bilan.vikings_plan.cav_restante_ville|intcomma }} Cav · {{ bilan.vikings_plan.arc_restants_ville|intcomma }} Arc
+        </div>
+      </div>
+
+      <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+        <div style="font-size:0.78rem; font-weight:700; color:#38bdf8;">🏛 Vagues QG #10 &amp; #20 (Max {{ bilan.vikings_plan.cap_hq_par_joueur|intcomma }})</div>
+        <div style="font-size:0.83rem; color:#e2e8f0; margin-top:4px;">
+          <strong>V10 :</strong> {{ bilan.vikings_plan.hq10.inf|intcomma }} Inf / {{ bilan.vikings_plan.hq10.cav|intcomma }} Cav<br>
+          <strong>V20 ({{ bilan.vikings_plan.hq20.ratio }}) :</strong> {{ bilan.vikings_plan.hq20.inf|intcomma }} Inf / {{ bilan.vikings_plan.hq20.cav|intcomma }} Cav / {{ bilan.vikings_plan.hq20.arc|intcomma }} Arc
+        </div>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;">
+      <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
+        <thead>
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:#94a3b8; text-align:left;">
+            <th style="padding:8px;">Escouade Renfort</th>
+            <th style="padding:8px;">Chef d'Escouade</th>
+            <th style="padding:8px; text-align:right;">🛡 Inf (75%)</th>
+            <th style="padding:8px; text-align:right;">🐎 Cav (25%)</th>
+            <th style="padding:8px; text-align:right;">Remplissage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in bilan.vikings_plan.escouades %}
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <td style="padding:9px 8px; font-weight:700; color:#fff;">Escouade #{{ e.numero }}</td>
+            <td style="padding:9px 8px;">
+              <strong>{{ e.lead_hero }}</strong>
+              <span style="color:#94a3b8; font-size:0.78rem;">{{ e.note_hero }}</span>
+            </td>
+            <td style="padding:9px 8px; text-align:right; color:#cbd5e1;">{{ e.inf|intcomma }}</td>
+            <td style="padding:9px 8px; text-align:right; color:#cbd5e1;">{{ e.cav|intcomma }}</td>
+            <td style="padding:9px 8px; text-align:right; font-weight:700; color:#34d399;">{{ e.taux_remplissage }}% ({{ e.total|intcomma }})</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ONGLET 4 : ENTRAÎNEMENT KVK & CALCULATEUR DE MARCHE -->
+  {% elif onglet_troupes == 'entrainement' %}
+  <div style="display:flex; flex-direction:column; gap:18px;">
+
+    <!-- Carte Planificateur KvK J4 -->
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <h2 style="font-size:1.15rem; font-weight:800; color:#fff; margin:0;">⏱ Planificateur Entraînement &amp; Promotions KvK Jour 4</h2>
+      </div>
+
+      <form method="get" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:rgba(9,13,22,0.7); padding:12px; border-radius:10px; margin-bottom:16px;">
+        <input type="hidden" name="tab" value="entrainement">
+        <label style="font-size:0.82rem; color:#cbd5e1;">Vitesse base (%) :
+          <input type="number" name="vitesse" value="{{ bonus_vitesse_pct|floatformat:0 }}" min="0" max="1000"
+                 style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:75px; margin-left:4px;">
+        </label>
+        <label style="font-size:0.82rem; color:#cbd5e1;">Tier cible :
+          <select name="tier_train" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; margin-left:4px;">
+            {% for tr in tiers_choices %}
+            <option value="{{ tr }}" {% if tier_entrainement == tr %}selected{% endif %}>{{ tr }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label style="font-size:0.82rem; color:#cbd5e1;">Jours avant KvK J4 :
+          <input type="number" name="jours_kvk" value="{{ jours_avant_kvk_j4 }}" min="0" max="60"
+                 style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:65px; margin-left:4px;">
+        </label>
+        <label style="font-size:0.82rem; color:#cbd5e1; display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+          <input type="hidden" name="ministre" value="0">
+          <input type="checkbox" name="ministre" value="1" {% if ministre_education %}checked{% endif %}>
+          Ministre Éducation (+50%)
+        </label>
+        <button type="submit" style="background:#3b82f6; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-weight:700; cursor:pointer; font-size:0.82rem;">Estimer</button>
+      </form>
+
+      {% with kv=bilan.plan_kvk_j4 %}
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px;">
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.75rem; color:#94a3b8;">1. Production naturelle ({{ kv.jours_avant_kvk_j4 }} j. en {{ kv.tier_hors_kvk }})</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#fff; margin-top:3px;">+{{ kv.troupes_formees_hors_kvk|intcomma }} {{ kv.tier_hors_kvk }}</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">~{{ kv.troupes_par_caserne|intcomma }} / caserne (0 speedup)</div>
+        </div>
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.75rem; color:#94a3b8;">2. Surplus Event Hors-KvK</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#38bdf8; margin-top:3px;">{{ kv.speedups_utilisables_event_jours }} j. (+{{ kv.troupes_t_moins_1_event_hors_kvk|intcomma }} {{ kv.tier_hors_kvk }})</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">Ratio : {{ kv.ratio_formation_ajuste }}</div>
+        </div>
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.75rem; color:#94a3b8;">3. Réserve Sanctuarisée KvK J4</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#fbbf24; margin-top:3px;">{{ kv.speedups_reserves_promo_jours }} j. réservés</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">Promotions {{ kv.tier_hors_kvk }} ➔ {{ kv.tier_cible }} (+Ministre)</div>
+        </div>
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.75rem; color:#94a3b8;">4. Volume Promu au KvK J4</div>
+          <div style="font-size:1.15rem; font-weight:800; color:#34d399; margin-top:3px;">{{ kv.total_a_promouvoir_j4|intcomma }} {{ kv.tier_cible }}</div>
+          <div style="font-size:0.75rem; color:#fbbf24;">🏆 ~{{ kv.points_kvk_total_j4|intcomma }} pts KvK J4</div>
+        </div>
+      </div>
+      {% endwith %}
+    </div>
+
+    <!-- Carte Calculateur de Marche -->
+    <div style="background:#111827; border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:20px;">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px;">
+        <h2 style="font-size:1.15rem; font-weight:800; color:#fff; margin:0;">🧮 Calculateur de Marche &amp; Contres PvP</h2>
+      </div>
+
+      <form method="get" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:rgba(9,13,22,0.7); padding:12px; border-radius:10px; margin-bottom:16px;">
+        <input type="hidden" name="tab" value="entrainement">
+        <label style="font-size:0.82rem; color:#cbd5e1;">Capacité :
+          <input type="number" name="cap" value="{{ capacite_marche }}" min="10000" step="1000"
+                 style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:5px 8px; width:105px; margin-left:4px;">
+        </label>
+        <select name="preset" style="background:#111827; border:1px solid rgba(255,255,255,0.15); color:#fff; border-radius:6px; padding:6px 10px;">
+          {% for pr in bilan.catalogue_formations %}
+          <option value="{{ pr.id }}" {% if pr.id == preset_id %}selected{% endif %}>{{ pr.nom }} ({{ pr.ratio_str }})</option>
+          {% endfor %}
+        </select>
+        <button type="submit" style="background:#3b82f6; color:#fff; border:none; border-radius:6px; padding:6px 14px; font-weight:700; cursor:pointer; font-size:0.82rem;">Calculer</button>
+      </form>
+
+      <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:12px;">
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.78rem; color:#94a3b8;">🛡 Infanterie ({{ bilan.preset_actif.r_inf }}%)</div>
+          <div style="font-size:1.25rem; font-weight:800; color:#fff; margin-top:2px;">{{ bilan.simulation_marche.infanterie.requis|intcomma }}</div>
+        </div>
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.78rem; color:#94a3b8;">🐎 Cavalerie ({{ bilan.preset_actif.r_cav }}%)</div>
+          <div style="font-size:1.25rem; font-weight:800; color:#fff; margin-top:2px;">{{ bilan.simulation_marche.cavalerie.requis|intcomma }}</div>
+        </div>
+        <div style="background:rgba(9,13,22,0.8); border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+          <div style="font-size:0.78rem; color:#94a3b8;">🏹 Archers ({{ bilan.preset_actif.r_arc }}%)</div>
+          <div style="font-size:1.25rem; font-weight:800; color:#fff; margin-top:2px;">{{ bilan.simulation_marche.archers.requis|intcomma }}</div>
+        </div>
+      </div>
+
+      <div style="font-size:0.83rem; color:#cbd5e1; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:8px; padding:10px 12px;">
+        <strong>Héros recommandés :</strong> {{ bilan.preset_actif.heros_conseilles }} — {{ bilan.preset_actif.note }}
+      </div>
+    </div>
+
+  </div>
+  {% endif %}
+
 </div>
+
+<script>
+function ajouterLigneCaserne(classeNom) {
+  const zone = document.getElementById("caserne-zone-" + classeNom);
+  if (!zone) return;
+  const row = document.createElement("div");
+  row.style.cssText = "display:grid; grid-template-columns: 86px 1fr 28px; gap:6px; align-items:center;";
+  row.innerHTML = `<input type="hidden" name="new_classe[]" value="${classeNom}">
+    <select name="new_tier[]" style="background:#111827; border:1px solid rgba(245,158,11,0.45); color:#fbbf24; border-radius:6px; padding:7px; font-weight:700;">
+      <option value="T6">T6</option>
+      <option value="T7">T7</option>
+      <option value="T8" selected>T8</option>
+      <option value="T9">T9</option>
+      <option value="T10">T10</option>
+      <option value="T11">T11</option>
+    </select>
+    <input type="number" name="new_eff[]" placeholder="Effectif..." min="0" style="background:#111827; border:1px solid rgba(245,158,11,0.45); color:#fff; border-radius:6px; padding:7px 10px; font-weight:700; width:100%; box-sizing:border-box;">
+    <button type="button" onclick="this.parentElement.remove()" style="background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.35); border-radius:6px; height:32px; cursor:pointer; font-weight:700;">×</button>`;
+  zone.appendChild(row);
+}
+
+function supprimerLigneCaserne(btn) {
+  const row = btn.closest(".ligne-caserne");
+  if (!row) return;
+  const flag = row.querySelector(".flag-del");
+  if (flag) flag.value = "1";
+  row.style.display = "none";
+}
+</script>
 {% endblock %}

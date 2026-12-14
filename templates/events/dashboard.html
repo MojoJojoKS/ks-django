@@ -34,47 +34,30 @@
       <p>Anticipez les événements, combinez vos objectifs et dépensez au bon moment. Jouez malin, pas plus.</p>
     </div>
 
-    <div class="events-actions-bar">
-      <a href="{% url 'events:kvk_planner' %}"
-         style="background-color: #d97706; color: #0f172a;"
-         class="px-4 py-2.5 rounded-xl text-xs font-extrabold hover:opacity-90">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+      <a href="{% url 'events:kvk_planner' %}" style="padding:8px 14px; border-radius:8px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#090d16; text-decoration:none; font-weight:800; font-size:0.84rem;">
         ⚔️ Planificateur KvK (J1–J5)
       </a>
-      <a href="/events/sog/" class="btn" style="background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4);">👑 Planificateur SoG (7j)</a>
+      <a href="{% url 'events:sog_planner' %}" style="padding:8px 14px; border-radius:8px; background:rgba(245,158,11,0.12); color:#fbbf24; text-decoration:none; font-weight:700; font-size:0.84rem; border:1px solid rgba(245,158,11,0.4);">
+        👑 Planificateur SoG (7j)
+      </a>
 
       {% if event_roulette_actif %}
-      <a href="{% url 'events:hero_roulette' %}"
-         style="background-color: #b45309; color: #ffffff;"
-         class="px-4 py-2.5 rounded-xl text-xs font-bold hover:opacity-90 border border-amber-400/50">
+      <a href="{% url 'events:hero_roulette_planner' %}" style="padding:8px 14px; border-radius:8px; background:rgba(139,92,246,0.16); color:#c4b5fd; text-decoration:none; font-weight:700; font-size:0.84rem; border:1px solid rgba(139,92,246,0.4);">
         🎡 Hero Roulette
       </a>
       {% endif %}
-
-      {% if event_mystic_actif %}
-      <a href="{% url 'events:mystic_divination' %}"
-         style="background-color: #6d28d9; color: #ffffff;"
-         class="px-4 py-2.5 rounded-xl text-xs font-bold hover:opacity-90 border border-purple-400/50">
-        🔮 Mystic Divination
-      </a>
-      {% endif %}
-
       {% if event_officer_project_actif %}
-      <a href="{% url 'events:officer_project' %}?type={{ officer_project_type_actif }}"
-         style="background-color: #0369a1; color: #ffffff;"
-         class="px-4 py-2.5 rounded-xl text-xs font-bold hover:opacity-90 border border-sky-400/50">
+      <a href="{% url 'events:officer_project_planner' %}" style="padding:8px 14px; border-radius:8px; background:rgba(139,92,246,0.16); color:#c4b5fd; text-decoration:none; font-weight:700; font-size:0.84rem; border:1px solid rgba(139,92,246,0.4);">
         🎖️ Officer Project (Type {{ officer_project_type_actif }})
       </a>
       {% endif %}
 
-      <a href="{% url 'events:synergies' %}"
-         class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700">
-        🔀 Matrice Synergies
+      {% for sim in simulateurs_en_cours %}
+      <a href="{{ sim.url }}" style="padding:8px 14px; border-radius:8px; background:rgba(56,189,248,0.16); color:#38bdf8; text-decoration:none; font-weight:700; font-size:0.84rem; border:1px solid rgba(56,189,248,0.4);">
+        🎯 {{ sim.titre }}
       </a>
-
-      <div class="server-time">
-        <span>Heure Serveur (UTC)</span>
-        <strong id="clockUtc">--:--:--</strong>
-      </div>
+      {% endfor %}
     </div>
   </header>
 
